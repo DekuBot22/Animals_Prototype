@@ -1,9 +1,11 @@
 // Feature M0-001
+// Feature M0-002
 // App de M0 para las pruebas e2e: núcleo + autenticación + el módulo REAL de identidad (controllers,
 // casos de uso, firma con jose, bcrypt) con acceso a datos y reloj en memoria. Sin PostgreSQL.
 import { DynamicModule, Global, Module } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { CLINICA_REPOSITORY_PORT } from '../../src/domain/ports/out/clinicas/clinica.repository.port';
 import { CODIGO_AUTORIZACION_REPOSITORY_PORT } from '../../src/domain/ports/out/identidad/codigo-autorizacion.repository.port';
 import { RELOJ_PORT } from '../../src/domain/ports/out/identidad/reloj.port';
 import { SESION_SSO_REPOSITORY_PORT } from '../../src/domain/ports/out/identidad/sesion-sso.repository.port';
@@ -19,9 +21,11 @@ import {
   parsearEntornoIdentidad,
 } from '../../src/infrastructure/config/entorno-identidad';
 import { AuthModule } from '../../src/infrastructure/config/auth.module';
+import { ClinicasModule } from '../../src/infrastructure/config/clinicas.module';
 import { IdentidadModule } from '../../src/infrastructure/config/identidad.module';
 import { NucleoModule } from '../../src/infrastructure/config/nucleo.module';
 import { entornoDePrueba } from './app-e2e';
+import { ClinicasMemoria } from './clinicas-memoria';
 import { TransaccionMemoria } from './dobles';
 import {
   CodigoAutorizacionMemoria,
@@ -54,6 +58,8 @@ export interface OpcionesAppIdentidad {
   /** Clave anterior que M0 conserva: se publica en el JWKS y sigue validando. */
   claveAnterior?: ParRsa;
   appsPermitidas?: string[];
+  /** M0-002: agrega el módulo real de clínicas con su acceso a datos en memoria. */
+  conClinicas?: boolean;
 }
 
 export interface AppIdentidad {
@@ -63,6 +69,8 @@ export interface AppIdentidad {
   sesiones: SesionSsoMemoria;
   codigos: CodigoAutorizacionMemoria;
   reloj: RelojControlable;
+  /** Solo con `conClinicas`. */
+  clinicas: ClinicasMemoria;
   claveVigente: ParRsa;
   claveAnterior?: ParRsa;
 }
@@ -78,6 +86,8 @@ export async function crearAppIdentidad(
   const transaccion = new TransaccionMemoria();
   transaccion.registrar(usuarios);
   transaccion.registrar(sesiones as unknown as { guardar(): () => void });
+  const clinicas = new ClinicasMemoria(usuarios);
+  transaccion.registrar(clinicas);
 
   const entornoIdentidad = parsearEntornoIdentidad({
     JWT_PRIVATE_KEY_PEM: claveVigente.privada,
@@ -99,6 +109,7 @@ export async function crearAppIdentidad(
       NucleoModule,
       AuthModule,
       IdentidadModule,
+      ...(opciones.conClinicas ? [ClinicasModule] : []),
     ],
   })
     .overrideProvider(ENTORNO_IDENTIDAD)
@@ -111,6 +122,8 @@ export async function crearAppIdentidad(
     .useValue(codigos)
     .overrideProvider(RELOJ_PORT)
     .useValue(reloj)
+    .overrideProvider(CLINICA_REPOSITORY_PORT)
+    .useValue(clinicas)
     .compile();
 
   const app = modulo.createNestApplication<NestExpressApplication>();
@@ -127,6 +140,7 @@ export async function crearAppIdentidad(
     sesiones,
     codigos,
     reloj,
+    clinicas,
     claveVigente,
     claveAnterior: opciones.claveAnterior,
   };

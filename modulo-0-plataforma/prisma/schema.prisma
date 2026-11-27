@@ -1,5 +1,6 @@
 // Feature BASE
 // Feature M0-001
+// Feature M0-002
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,6 +11,8 @@ datasource db {
 }
 
 // Tablas de la base de M0 (plan-tecnico-base.md): clinica, sede, usuario, usuario_sede.
+// M0-002: `creado_en` lo pone la base de datos (FR-007): `dbgenerated` en lugar de `now()`, que Prisma
+// puede calcular por su cuenta al insertar.
 // Las restricciones que Prisma no expresa (UNIQUE sobre lower(nombre), CHECK de roles) viven en
 // la migración SQL escrita a mano.
 
@@ -26,7 +29,7 @@ model Clinica {
   direccion        String?
   ciudad           String?
   version          Int      @default(1)
-  creadoEn         DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+  creadoEn         DateTime @default(dbgenerated("CURRENT_TIMESTAMP")) @map("creado_en") @db.Timestamptz(6)
   creadoPor        String?  @map("creado_por") @db.Uuid
   actualizadoEn    DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
   actualizadoPor   String?  @map("actualizado_por") @db.Uuid
@@ -48,7 +51,7 @@ model Sede {
   telefono       String?
   activa         Boolean  @default(true)
   version        Int      @default(1)
-  creadoEn       DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+  creadoEn       DateTime @default(dbgenerated("CURRENT_TIMESTAMP")) @map("creado_en") @db.Timestamptz(6)
   creadoPor      String?  @map("creado_por") @db.Uuid
   actualizadoEn  DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
   actualizadoPor String?  @map("actualizado_por") @db.Uuid
@@ -73,7 +76,7 @@ model Usuario {
   intentosFallidos      Int       @default(0) @map("intentos_fallidos")
   bloqueadoHasta        DateTime? @map("bloqueado_hasta") @db.Timestamptz(6)
   version               Int       @default(1)
-  creadoEn              DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+  creadoEn              DateTime  @default(dbgenerated("CURRENT_TIMESTAMP")) @map("creado_en") @db.Timestamptz(6)
   creadoPor             String?   @map("creado_por") @db.Uuid
   actualizadoEn         DateTime  @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
   actualizadoPor        String?   @map("actualizado_por") @db.Uuid

@@ -22,6 +22,9 @@ describe('validaciones', () => {
     expect(esZonaHorariaValida('America/Bogota')).toBe(true);
     expect(esZonaHorariaValida('Marte/Olimpo')).toBe(false);
     expect(esZonaHorariaValida('')).toBe(false);
+    expect(esZonaHorariaValida('UTC')).toBe(true);
+    // El backend compara la zona tal cual: no acepta otra escritura de la misma zona.
+    expect(esZonaHorariaValida('america/bogota')).toBe(false);
   });
   it('texto opcional vacío se omite', () => {
     expect(aTextoOpcional('  ')).toBeUndefined();

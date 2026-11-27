@@ -1,5 +1,6 @@
 // Feature BASE
 // Feature M0-001
+// Feature M0-002
 // Regla 8 (cada archivo empieza con la marca de feature) y aislamiento por clínica.
 import { leerFuentes, sinComentarios } from '../support/fuentes';
 
@@ -38,6 +39,40 @@ describe('marca de feature', () => {
       .filter((f) => !f.texto.split(/\r?\n/, 3).slice(0, 2).includes('// Feature M0-001'))
       .map((f) => f.ruta);
     expect(sinMarca).toEqual([]);
+  });
+
+  it('M0-002: los archivos de clínicas llevan "Feature M0-002" (primera línea, o debajo de las marcas de la base)', () => {
+    const deClinicas = archivos.filter((f) =>
+      /\/clinicas\/|clinicas\.module|generador-contrasena-temporal|clinicas-memoria|registrar-clinica-y-suscripcion/.test(
+        f.ruta,
+      ),
+    );
+    expect(deClinicas.length).toBeGreaterThan(20);
+    const sinMarca = deClinicas
+      .filter((f) => !f.texto.split(/\r?\n/, 3).includes('// Feature M0-002'))
+      .map((f) => f.ruta);
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('M0-002 / NFR-002: el código de clínicas no escribe en logs ni en consola (la contraseña temporal no se registra)', () => {
+    const sospechosos = leerFuentes('src')
+      .filter((f) => /\/clinicas\/|clinicas\.module|generador-contrasena-temporal/.test(f.ruta))
+      .filter((f) => /console\.|\bLogger\b|process\.stdout/.test(sinComentarios(f.texto)))
+      .map((f) => f.ruta);
+    expect(sospechosos).toEqual([]);
+  });
+
+  it('M0-002 / caso límite: una clínica nunca se borra (ningún código de src/ borra de la tabla clinica)', () => {
+    const borran = leerFuentes('src')
+      .filter((f) => {
+        const codigo = sinComentarios(f.texto);
+        return (
+          /\.clinica\.(delete|deleteMany)\b/.test(codigo) ||
+          /DELETE\s+FROM\s+"?clinica\b/i.test(codigo)
+        );
+      })
+      .map((f) => f.ruta);
+    expect(borran).toEqual([]);
   });
 
   it('FR-008: el código de identidad no escribe en logs ni en consola (no hay dónde filtrar contraseñas)', () => {

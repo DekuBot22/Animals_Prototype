@@ -1,7 +1,9 @@
 // Feature BASE
 // Feature M0-001
+// Feature M0-002
 import { Module } from '@nestjs/common';
 import { AuthModule } from './infrastructure/config/auth.module';
+import { ClinicasModule } from './infrastructure/config/clinicas.module';
 import { ClientesHttpModule } from './infrastructure/config/clientes-http.module';
 import { ConfiguracionModule } from './infrastructure/config/configuracion.module';
 import { IdentidadModule } from './infrastructure/config/identidad.module';
@@ -21,6 +23,7 @@ import { SaludModule } from './infrastructure/config/salud.module';
     ClientesHttpModule,
     SaludModule,
     IdentidadModule,
+    ClinicasModule,
   ],
 })
 export class AppModule {}

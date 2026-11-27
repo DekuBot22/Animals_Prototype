@@ -21,14 +21,17 @@ export interface Pagina<T> {
   total: number;
 }
 
-// GET /admin/clinicas/{id}: el contrato solo garantiza `version`; el resto de campos son los de la
-// tabla `clinica` y se muestran solo si llegan.
+// GET /admin/clinicas/{id} (y la respuesta de los PATCH): el resumen más la ficha completa. Los
+// campos se declaran opcionales para que la pantalla tolere respuestas parciales; `version` siempre llega.
+// Las fechas llegan con el offset de la zona horaria de la clínica.
 export interface DetalleClinica extends Partial<ResumenClinica> {
   clinicaId: string;
   version: number;
   razonSocial?: string;
   zonaHoraria?: string;
   motivoSuspension?: string | null;
+  creadoEn?: string;
+  actualizadoEn?: string;
 }
 
 export interface RegistroClinica {

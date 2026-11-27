@@ -1,4 +1,5 @@
 // Feature M0-001
+// Feature M0-002
 // Contexto `identidad`: conecta cada puerto con su adaptador (regla 4) y cada caso de uso con sus
 // puertos. Es global porque aporta a la base dos extensiones: las claves públicas locales del
 // guard de M0 y las búsquedas previas a la autenticación del verificador de aislamiento.
@@ -157,6 +158,14 @@ import {
       inject: [TRANSACCION_PORT, USUARIO_IDENTIDAD_REPOSITORY_PORT, HASHEADOR_CONTRASENA_PORT],
     },
   ],
-  exports: [ENTORNO_IDENTIDAD, CLAVES_PUBLICAS_LOCALES, BUSQUEDAS_SIN_CLINICA],
+  // M0-002 (clinicas) reutiliza el hasheador, el generador de ids y el reloj.
+  exports: [
+    ENTORNO_IDENTIDAD,
+    CLAVES_PUBLICAS_LOCALES,
+    BUSQUEDAS_SIN_CLINICA,
+    HASHEADOR_CONTRASENA_PORT,
+    GENERADOR_SECRETOS_PORT,
+    RELOJ_PORT,
+  ],
 })
 export class IdentidadModule {}

@@ -25,6 +25,7 @@ import { Pill } from '../../components/ui/Pill';
 import pantalla from '../../components/ui/Pantalla.module.css';
 import tabla from '../../components/ui/Tabla.module.css';
 import { erroresPorCampo } from '../../lib/errores';
+import { formatearFechaHora } from '../../lib/fechas';
 import { ETIQUETA_PLAN, etiquetaPlan, Plan, PLANES } from '../../lib/planes';
 import { aTextoOpcional, esCorreoValido, esZonaHorariaValida, zonasHorarias } from '../../lib/validaciones';
 
@@ -361,6 +362,8 @@ function DetalleModal({ id, onCerrar, onCambio }: { id: string; onCerrar(): void
             {detalle.plan && (<><dt>Plan</dt><dd>{etiquetaPlan(detalle.plan)}</dd></>)}
             {detalle.estado && (<><dt>Estado</dt><dd>{suspendida ? 'Suspendida' : 'Activa'}</dd></>)}
             {detalle.motivoSuspension && (<><dt>Motivo de suspensión</dt><dd>{detalle.motivoSuspension}</dd></>)}
+            {detalle.creadoEn && (<><dt>Registrada</dt><dd>{formatearFechaHora(detalle.creadoEn, detalle.zonaHoraria)}</dd></>)}
+            {detalle.actualizadoEn && (<><dt>Última modificación</dt><dd>{formatearFechaHora(detalle.actualizadoEn, detalle.zonaHoraria)}</dd></>)}
           </dl>
           {ok && <Notice variant="success" title={ok} />}
           {error && <Notice variant="danger" title="No se pudo completar la operación" description={error} />}

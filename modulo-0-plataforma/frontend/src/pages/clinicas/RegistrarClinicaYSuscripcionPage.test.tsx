@@ -71,6 +71,22 @@ describe('Clínicas suscritas (M0-002)', () => {
     expect(await within(d).findByRole('alert')).toHaveTextContent('Ya existe una clínica con ese NIT.');
   });
 
+  it('el detalle muestra las fechas en la zona horaria de la clínica, no en la del navegador', async () => {
+    instalarFetch({
+      'GET /admin/clinicas': pagina([fila]),
+      'GET /admin/clinicas/c-9': {
+        status: 200,
+        body: { ...fila, razonSocial: 'Patitas SAS', zonaHoraria: 'America/Lima', version: 1, creadoEn: '2026-12-01T15:30:00-05:00', actualizadoEn: '2026-12-02T09:05:00-05:00' },
+      },
+    });
+    renderizarApp('/admin/clinicas', superadmin);
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('button', { name: 'Gestionar Patitas' }));
+    const d = await screen.findByRole('dialog');
+    expect(await within(d).findByText('01 dic 2026 · 15:30')).toBeInTheDocument();
+    expect(within(d).getByText('02 dic 2026 · 09:05')).toBeInTheDocument();
+  });
+
   it('suspende con motivo usando la versión del detalle y recarga ante conflicto', async () => {
     let version = 3;
     const llamadas = instalarFetch({

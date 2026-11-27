@@ -1,4 +1,5 @@
 // Feature M0-001
+// Feature M0-002
 // Validaciones del formulario con las mismas reglas que describen las specs. El backend manda:
 // estas reglas solo evitan viajes inútiles y marcan el campo antes de enviar.
 
@@ -17,14 +18,16 @@ export function esCorreoValido(valor: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor.trim());
 }
 
+// Misma regla que el backend (`ZonaHoraria`, M0-002): una zona de la lista IANA del navegador o UTC,
+// escrita tal cual (America/Bogota sí; america/bogota no).
 export function esZonaHorariaValida(valor: string): boolean {
   if (!valor.trim() || /\s/.test(valor)) return false;
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: valor.trim() });
-    return true;
   } catch {
     return false;
   }
+  return valor === 'UTC' || zonasHorarias().includes(valor);
 }
 
 const ZONAS_BASICAS = [
@@ -33,7 +36,7 @@ const ZONAS_BASICAS = [
   'America/Mexico_City',
   'America/Caracas',
   'America/Santiago',
-  'America/Argentina/Buenos_Aires',
+  'America/Buenos_Aires',
   'America/Sao_Paulo',
   'America/New_York',
   'Europe/Madrid',

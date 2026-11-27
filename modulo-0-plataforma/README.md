@@ -55,6 +55,15 @@ M0 firma el token con RS256 y publica su clave pública en `GET /.well-known/jwk
 - Rotación de claves: la pública anterior va en `JWT_PREVIOUS_PUBLIC_KEY_PEM` con su `JWT_PREVIOUS_KID`; se publica en el JWKS y sigue validando hasta que vencen sus tokens (60 min).
 - Inicio de sesión único: `APPS_PERMITIDAS` lista las apps (M1 a M4) a las que M0 puede devolver al usuario.
 
+## Clínicas suscritas (M0-002)
+
+Solo el superadministrador (`/admin/clinicas`): registra una clínica con su plan, su primera sede y su primer administrador, y la suspende, la reactiva o le cambia el plan.
+
+- `POST /admin/clinicas` entrega la contraseña temporal del administrador **una sola vez**; solo se guarda su hash.
+- Para probarlo a mano: `npm run seed`, iniciar sesión como superadministrador en `/docs` y usar el token en `POST /admin/clinicas`.
+- Los límites del plan (Básico: 2 sedes y 10 usuarios activos; Pro: 10 y 50) se validan al cambiar de plan; M0-003 y M0-004 los validan al crear sedes y usuarios.
+- Pantalla «Clínicas suscritas»: `npm run dev` en `frontend/` y <http://localhost:5170/admin/clinicas>.
+
 ## Pruebas
 
 ```bash
