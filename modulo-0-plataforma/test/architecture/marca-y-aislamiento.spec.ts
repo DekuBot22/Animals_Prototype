@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M0-001
 // Regla 8 (cada archivo empieza con la marca de feature) y aislamiento por clínica.
 import { leerFuentes, sinComentarios } from '../support/fuentes';
 
@@ -18,11 +19,37 @@ describe('marca de feature', () => {
     expect(sinMarca).toEqual([]);
   });
 
-  it('los archivos de la base llevan exactamente "Feature BASE" (las features usarán "Feature MN-NNN")', () => {
-    const noBase = archivos
+  it('los archivos de la base llevan "Feature BASE"; los demás, la marca de una feature de M0 (Feature M0-NNN)', () => {
+    const ajenos = archivos
       .filter((f) => !f.texto.startsWith('// Feature BASE'))
+      .filter((f) => !/^\/\/ Feature M0-\d{3}(\s|$)/.test(f.texto.split(/\r?\n/, 1)[0]))
       .map((f) => f.ruta);
-    expect(noBase).toEqual([]);
+    expect(ajenos).toEqual([]);
+  });
+
+  it('M0-001: los archivos de identidad llevan "Feature M0-001" (primera línea, o debajo de "Feature BASE" si ya existían)', () => {
+    const deIdentidad = archivos.filter((f) =>
+      /\/identidad\/|identidad\.module|entorno-identidad|hasheador-bcrypt|emisor-token-jose|generador-secretos-crypto|reloj-sistema|generar-claves|sembrar-superadmin|iniciar-sesion/.test(
+        f.ruta,
+      ),
+    );
+    expect(deIdentidad.length).toBeGreaterThan(30);
+    const sinMarca = deIdentidad
+      .filter((f) => !f.texto.split(/\r?\n/, 3).slice(0, 2).includes('// Feature M0-001'))
+      .map((f) => f.ruta);
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('FR-008: el código de identidad no escribe en logs ni en consola (no hay dónde filtrar contraseñas)', () => {
+    const sospechosos = leerFuentes('src')
+      .filter((f) =>
+        /\/identidad\/|identidad\.module|entorno-identidad|hasheador-bcrypt|emisor-token-jose|generador-secretos-crypto/.test(
+          f.ruta,
+        ),
+      )
+      .filter((f) => /console\.|\bLogger\b|process\.stdout/.test(sinComentarios(f.texto)))
+      .map((f) => f.ruta);
+    expect(sospechosos).toEqual([]);
   });
 });
 

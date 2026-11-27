@@ -5,9 +5,10 @@
 export const MENSAJE_CONTRASENA_DEBIL =
   'La contraseña debe tener al menos 10 caracteres, una letra y un número.';
 
-// FR-006 de M0-001: 10 caracteres, al menos una letra y un número.
+// FR-006 de M0-001: 10 caracteres, al menos una letra y un número. Se cuenta igual que el backend
+// (`ContrasenaPolicy`): caracteres Unicode, no unidades UTF-16, y cualquier dígito decimal.
 export function validarContrasenaNueva(valor: string): string | null {
-  return valor.length >= 10 && /\p{L}/u.test(valor) && /\d/.test(valor)
+  return [...valor].length >= 10 && /\p{L}/u.test(valor) && /\p{Nd}/u.test(valor)
     ? null
     : MENSAJE_CONTRASENA_DEBIL;
 }

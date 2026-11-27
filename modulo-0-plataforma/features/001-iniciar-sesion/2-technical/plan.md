@@ -268,12 +268,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M0-001-iniciar-sesion` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_iniciar_sesion` con `sesion_sso`, `codigo_autorizacion` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/identidad.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Generar el par de claves RS256 de desarrollo (`scripts/generar-claves.ts`) y leer `JWT_PRIVATE_KEY_PEM`, `JWT_KID` y `JWT_PREVIOUS_PUBLIC_KEY_PEM` desde el entorno; la app no arranca sin clave privada
-- [ ] T005 Crear `scripts/token-dev.ts` (firma tokens de desarrollo con los mismos claims) y documentar su uso en el README para que M1–M4 no dependan de M0 mientras se construye
-- [ ] T006 Seed del `SUPERADMIN` con `SEED_SUPERADMIN_EMAIL` y `SEED_SUPERADMIN_PASSWORD`
+- [ ] T001 Crear la rama `feature/M0-001-iniciar-sesion` desde `develop` (la ejecuta el usuario)
+- [ ] T002 Migración Prisma `<fecha>_iniciar_sesion` con `sesion_sso`, `codigo_autorizacion` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (migración escrita y esquema validado con `prisma validate`; pendiente de aplicarla y probar sus restricciones en PostgreSQL real)
+- [x] T003 Registrar en `src/infrastructure/config/identidad.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T004 Generar el par de claves RS256 de desarrollo (`scripts/generar-claves.ts`) y leer `JWT_PRIVATE_KEY_PEM`, `JWT_KID` y `JWT_PREVIOUS_PUBLIC_KEY_PEM` desde el entorno; la app no arranca sin clave privada
+- [x] T005 Crear `scripts/token-dev.ts` (firma tokens de desarrollo con los mismos claims) y documentar su uso en el README para que M1–M4 no dependan de M0 mientras se construye
+- [x] T006 Seed del `SUPERADMIN` con `SEED_SUPERADMIN_EMAIL` y `SEED_SUPERADMIN_PASSWORD`
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -285,10 +285,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T007 [P] Modelo de dominio en `src/domain/model/identidad/`: `Usuario`, `SesionNavegador`, `CodigoAutorizacion` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T008 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `CREDENCIALES_INVALIDAS` → 401, `USUARIO_BLOQUEADO` → 401, `USUARIO_INACTIVO` → 401, `CLINICA_SUSPENDIDA` → 403, `CONTRASENA_DEBIL` → 400, `CONTRASENA_ACTUAL_INCORRECTA` → 400, `VOLVER_A_NO_PERMITIDO` → 400, `CODIGO_AUTORIZACION_INVALIDO` → 400
-- [ ] T009 Puerto de entrada `IniciarSesionUseCase` y puertos de salida (acceso a datos de `sesion_sso`, `codigo_autorizacion`)
-- [ ] T010 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T007 [P] Modelo de dominio en `src/domain/model/identidad/`: `Usuario`, `SesionNavegador`, `CodigoAutorizacion` con sus invariantes (sin NestJS ni Prisma)
+- [x] T008 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `CREDENCIALES_INVALIDAS` → 401, `USUARIO_BLOQUEADO` → 401, `USUARIO_INACTIVO` → 401, `CLINICA_SUSPENDIDA` → 403, `CONTRASENA_DEBIL` → 400, `CONTRASENA_ACTUAL_INCORRECTA` → 400, `VOLVER_A_NO_PERMITIDO` → 400, `CODIGO_AUTORIZACION_INVALIDO` → 400
+- [x] T009 Puerto de entrada `IniciarSesionUseCase` y puertos de salida (acceso a datos de `sesion_sso`, `codigo_autorizacion`)
+- [ ] T010 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (adaptadores escritos y probados con la prueba de integración de T018; pendiente de ejecutarla con PostgreSQL real)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -302,24 +302,24 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T011 [P] [US1] Prueba «Inicio de sesión exitoso»: dado un usuario activo de una clínica activa, cuando envía su correo y su contraseña correctos, entonces recibe una sesión de 60 minutos con sus roles, sus sedes y la zona horaria de su clínica — técnico: token JWT (`test/e2e/iniciar-sesion.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Usuario inactivo»: dado un usuario desactivado por el administrador, cuando inicia sesión con datos correctos, entonces se rechaza con `USUARIO_INACTIVO` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Credenciales incorrectas»: dado un correo existente, cuando envía una contraseña incorrecta, entonces se rechaza con `CREDENCIALES_INVALIDAS`, sin decir cuál dato falló, y suma un intento fallido (`test/e2e/iniciar-sesion.e2e-spec.ts`)
-- [ ] T014 [P] [US1] Prueba «Bloqueo temporal»: dado un usuario con 4 intentos fallidos seguidos, cuando falla por quinta vez, entonces queda bloqueado 15 minutos y cualquier intento en ese tiempo responde `USUARIO_BLOQUEADO` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
-- [ ] T015 [P] [US1] Prueba «Clínica suspendida»: dado un usuario de una clínica suspendida, cuando inicia sesión con datos correctos, entonces se rechaza con `CLINICA_SUSPENDIDA` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
-- [ ] T016 [P] [US1] Prueba «Primer ingreso»: dado un usuario creado con contraseña temporal, cuando inicia sesión, entonces recibe la sesión con cambio de contraseña obligatorio y la app lo lleva a cambiarla antes de seguir — técnico: el token trae `debeCambiarContrasena = true` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
-- [ ] T017 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/identidad/iniciar-sesion.service.spec.ts`)
-- [ ] T018 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/identidad/iniciar-sesion.repository.spec.ts`)
+- [x] T011 [P] [US1] Prueba «Inicio de sesión exitoso»: dado un usuario activo de una clínica activa, cuando envía su correo y su contraseña correctos, entonces recibe una sesión de 60 minutos con sus roles, sus sedes y la zona horaria de su clínica — técnico: token JWT (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Usuario inactivo»: dado un usuario desactivado por el administrador, cuando inicia sesión con datos correctos, entonces se rechaza con `USUARIO_INACTIVO` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T013 [P] [US1] Prueba «Credenciales incorrectas»: dado un correo existente, cuando envía una contraseña incorrecta, entonces se rechaza con `CREDENCIALES_INVALIDAS`, sin decir cuál dato falló, y suma un intento fallido (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T014 [P] [US1] Prueba «Bloqueo temporal»: dado un usuario con 4 intentos fallidos seguidos, cuando falla por quinta vez, entonces queda bloqueado 15 minutos y cualquier intento en ese tiempo responde `USUARIO_BLOQUEADO` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T015 [P] [US1] Prueba «Clínica suspendida»: dado un usuario de una clínica suspendida, cuando inicia sesión con datos correctos, entonces se rechaza con `CLINICA_SUSPENDIDA` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T016 [P] [US1] Prueba «Primer ingreso»: dado un usuario creado con contraseña temporal, cuando inicia sesión, entonces recibe la sesión con cambio de contraseña obligatorio y la app lo lleva a cambiarla antes de seguir — técnico: el token trae `debeCambiarContrasena = true` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T017 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/identidad/iniciar-sesion.service.spec.ts`)
+- [ ] T018 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/identidad/iniciar-sesion.repository.spec.ts`) (escrita; se omite sin `TEST_DATABASE_URL`: pendiente de ejecutarla con PostgreSQL real)
 
 ### Implementation for User Story 1
 
-- [ ] T019 [US1] `POST /auth/login` (Inicia sesión): controller con `@Roles(PUBLICO)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `CREDENCIALES_INVALIDAS`, `USUARIO_BLOQUEADO`, `USUARIO_INACTIVO`, `CLINICA_SUSPENDIDA`
-- [ ] T020 [US1] `GET /auth/yo` (Datos del usuario del token): controller con `@Roles(CUALQUIER_ROL)` → caso de uso → acceso a datos — errores: `NO_AUTENTICADO`
-- [ ] T021 [US1] Implementar `ContrasenaPolicy` y el conteo de intentos fallidos con bloqueo de 15 minutos dentro de una transacción con `SELECT … FOR UPDATE` del usuario
-- [ ] T022 [US1] Firmar el token con `jose` (RS256, `kid` en la cabecera) incluyendo la `zonaHoraria` de la clínica
-- [ ] T023 [US1] Emitir el JWT RS256 de 60 minutos con los claims `sub`, `clinicaId`, `nombre`, `roles`, `sedes`, `zonaHoraria` y, si es veterinario, `tarjetaProfesional`
-- [ ] T024 [US1] Pantalla «Inicio de sesión» (`/login`) en `frontend/src/pages/identidad/IniciarSesionPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
-- [ ] T025 [US1] Pantalla de login de M0 con soporte de `volverA`, y librería `sso.ts` reutilizable por las apps de M1–M4 (redirigir, recibir `codigo`, canjearlo)
+- [x] T019 [US1] `POST /auth/login` (Inicia sesión): controller con `@Roles(PUBLICO)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `CREDENCIALES_INVALIDAS`, `USUARIO_BLOQUEADO`, `USUARIO_INACTIVO`, `CLINICA_SUSPENDIDA`
+- [x] T020 [US1] `GET /auth/yo` (Datos del usuario del token): controller con `@Roles(CUALQUIER_ROL)` → caso de uso → acceso a datos — errores: `NO_AUTENTICADO`
+- [x] T021 [US1] Implementar `ContrasenaPolicy` y el conteo de intentos fallidos con bloqueo de 15 minutos dentro de una transacción con `SELECT … FOR UPDATE` del usuario (el bloqueo FOR UPDATE contra PostgreSQL real queda cubierto por T018, pendiente de ejecutar)
+- [x] T022 [US1] Firmar el token con `jose` (RS256, `kid` en la cabecera) incluyendo la `zonaHoraria` de la clínica
+- [x] T023 [US1] Emitir el JWT RS256 de 60 minutos con los claims `sub`, `clinicaId`, `nombre`, `roles`, `sedes`, `zonaHoraria` y, si es veterinario, `tarjetaProfesional`
+- [x] T024 [US1] Pantalla «Inicio de sesión» (`/login`) en `frontend/src/pages/identidad/IniciarSesionPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica (login con estados de carga y errores; recarga ante VERSION_EN_CONFLICTO y fechas en zona de la clínica no aplican a esta pantalla)
+- [x] T025 [US1] Pantalla de login de M0 con soporte de `volverA`, y librería `sso.ts` reutilizable por las apps de M1–M4 (redirigir, recibir `codigo`, canjearlo)
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -333,15 +333,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T026 [P] [US2] Prueba «Clave pública disponible»: dado M0 en funcionamiento, cuando un módulo pide la clave pública para validar la sesión, entonces recibe la clave pública vigente — técnico: consulta `GET /.well-known/jwks.json`; con su `kid` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
-- [ ] T027 [P] [US2] Prueba «Sesión vencida»: dada una sesión ya vencida, cuando llega a cualquier módulo, entonces el módulo la rechaza y pide iniciar sesión de nuevo — técnico: token con `exp` en el pasado; responde `401 NO_AUTENTICADO` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
-- [ ] T028 [P] [US2] Prueba «Cambio de clave»: dada una clave nueva en M0 que conserva la anterior, cuando llega una sesión firmada con la anterior antes de vencer, entonces se sigue aceptando hasta su vencimiento — técnico: rotación de clave (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T026 [P] [US2] Prueba «Clave pública disponible»: dado M0 en funcionamiento, cuando un módulo pide la clave pública para validar la sesión, entonces recibe la clave pública vigente — técnico: consulta `GET /.well-known/jwks.json`; con su `kid` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T027 [P] [US2] Prueba «Sesión vencida»: dada una sesión ya vencida, cuando llega a cualquier módulo, entonces el módulo la rechaza y pide iniciar sesión de nuevo — técnico: token con `exp` en el pasado; responde `401 NO_AUTENTICADO` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T028 [P] [US2] Prueba «Cambio de clave»: dada una clave nueva en M0 que conserva la anterior, cuando llega una sesión firmada con la anterior antes de vencer, entonces se sigue aceptando hasta su vencimiento — técnico: rotación de clave (`test/e2e/iniciar-sesion.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T029 [US2] `GET /.well-known/jwks.json` (Claves públicas para validar tokens): controller con `@Roles(PUBLICO)` → caso de uso → acceso a datos
-- [ ] T030 [US2] Publicar JWKS con la clave vigente y la anterior, una entrada con su `kid` por clave; documentar en `docs/plan-plataforma.md` (raíz del repositorio) cómo los demás módulos configuran `PLATAFORMA_JWKS_URL`
-- [ ] T031 [US2] Entregar el `JwtGuard` de referencia (Passport-JWT con `jwks-rsa`) y el `SedeGuard` (`X-Sede-Id` ∈ claim `sedes`) como fragmentos copiables para los demás módulos
+- [x] T029 [US2] `GET /.well-known/jwks.json` (Claves públicas para validar tokens): controller con `@Roles(PUBLICO)` → caso de uso → acceso a datos
+- [x] T030 [US2] Publicar JWKS con la clave vigente y la anterior, una entrada con su `kid` por clave; documentar en `docs/plan-plataforma.md` (raíz del repositorio) cómo los demás módulos configuran `PLATAFORMA_JWKS_URL` (el JWKS publica vigente y anterior; la configuración de `PLATAFORMA_JWKS_URL` ya está en `docs/plan-plataforma.md` de la raíz, solo lectura, y se amplía en el README del módulo)
+- [x] T031 [US2] Entregar el `JwtGuard` de referencia (Passport-JWT con `jwks-rsa`) y el `SedeGuard` (`X-Sede-Id` ∈ claim `sedes`) como fragmentos copiables para los demás módulos (el `JwtAuthGuard`/`JwtEstrategia`/`proveedor-clave-jwt` y el `SedeGuard` de `src/infrastructure/auth/` son la referencia copiable, con sus pruebas)
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -355,16 +355,16 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 3
 
-- [ ] T032 [P] [US3] Prueba «Paso a otra app»: dado un usuario con sesión de navegador vigente en M0, cuando la app de M1 lo manda a M0 para autorizar el acceso, entonces M0 lo devuelve con un código de un solo uso y la app lo cambia por su sesión — técnico: redirige a `/auth/autorizar?volverA=…` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
-- [ ] T033 [P] [US3] Prueba «URL de retorno no permitida»: dada una dirección de retorno que no está en la lista de apps permitidas, cuando se pide autorizar, entonces se rechaza con `VOLVER_A_NO_PERMITIDO` — técnico: parámetro `volverA` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
-- [ ] T034 [P] [US3] Prueba «Código reutilizado»: dado un código ya canjeado, cuando se intenta canjear otra vez, entonces se rechaza con `CODIGO_AUTORIZACION_INVALIDO` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T032 [P] [US3] Prueba «Paso a otra app»: dado un usuario con sesión de navegador vigente en M0, cuando la app de M1 lo manda a M0 para autorizar el acceso, entonces M0 lo devuelve con un código de un solo uso y la app lo cambia por su sesión — técnico: redirige a `/auth/autorizar?volverA=…` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T033 [P] [US3] Prueba «URL de retorno no permitida»: dada una dirección de retorno que no está en la lista de apps permitidas, cuando se pide autorizar, entonces se rechaza con `VOLVER_A_NO_PERMITIDO` — técnico: parámetro `volverA` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T034 [P] [US3] Prueba «Código reutilizado»: dado un código ya canjeado, cuando se intenta canjear otra vez, entonces se rechaza con `CODIGO_AUTORIZACION_INVALIDO` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
 
 ### Implementation for User Story 3
 
-- [ ] T035 [US3] `GET /auth/autorizar` (Inicio de sesión único: entrega un código a la app que lo pide): controller con `@Roles(PUBLICO)` → caso de uso → acceso a datos — errores: `VOLVER_A_NO_PERMITIDO`
-- [ ] T036 [US3] `POST /auth/token` (Canjea el código por un token): controller con `@Roles(PUBLICO)` → caso de uso → acceso a datos — errores: `CODIGO_AUTORIZACION_INVALIDO`
-- [ ] T037 [US3] `POST /auth/cerrar-sesion` (Revoca la sesión de navegador): controller con `@Roles(CUALQUIER_ROL)` → caso de uso → acceso a datos
-- [ ] T038 [US3] Implementar `/auth/autorizar` y `/auth/token` con `codigo_autorizacion` (hash SHA-256, 60 s, un uso) y la cookie `vet_sso`
+- [x] T035 [US3] `GET /auth/autorizar` (Inicio de sesión único: entrega un código a la app que lo pide): controller con `@Roles(PUBLICO)` → caso de uso → acceso a datos — errores: `VOLVER_A_NO_PERMITIDO`
+- [x] T036 [US3] `POST /auth/token` (Canjea el código por un token): controller con `@Roles(PUBLICO)` → caso de uso → acceso a datos — errores: `CODIGO_AUTORIZACION_INVALIDO`
+- [x] T037 [US3] `POST /auth/cerrar-sesion` (Revoca la sesión de navegador): controller con `@Roles(CUALQUIER_ROL)` → caso de uso → acceso a datos
+- [x] T038 [US3] Implementar `/auth/autorizar` y `/auth/token` con `codigo_autorizacion` (hash SHA-256, 60 s, un uso) y la cookie `vet_sso`
 
 **Checkpoint**: la historia 3 funciona y se puede demostrar sola.
 
@@ -378,12 +378,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 4
 
-- [ ] T039 [P] [US4] Prueba «Cambio exitoso»: dado un usuario autenticado, cuando envía su contraseña actual y una nueva que cumple la política, entonces la nueva queda vigente y ya no se le pide cambiarla — técnico: `debeCambiarContrasena` pasa a `false` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
-- [ ] T040 [P] [US4] Prueba «Contraseña débil»: dado un usuario autenticado, cuando envía una nueva de menos de 10 caracteres, entonces se rechaza con `CONTRASENA_DEBIL` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T039 [P] [US4] Prueba «Cambio exitoso»: dado un usuario autenticado, cuando envía su contraseña actual y una nueva que cumple la política, entonces la nueva queda vigente y ya no se le pide cambiarla — técnico: `debeCambiarContrasena` pasa a `false` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
+- [x] T040 [P] [US4] Prueba «Contraseña débil»: dado un usuario autenticado, cuando envía una nueva de menos de 10 caracteres, entonces se rechaza con `CONTRASENA_DEBIL` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
 
 ### Implementation for User Story 4
 
-- [ ] T041 [US4] `POST /auth/cambiar-contrasena` (Cambia la contraseña propia): controller con `@Roles(CUALQUIER_ROL)` → caso de uso → acceso a datos — errores: `CONTRASENA_DEBIL`, `CONTRASENA_ACTUAL_INCORRECTA`
+- [x] T041 [US4] `POST /auth/cambiar-contrasena` (Cambia la contraseña propia): controller con `@Roles(CUALQUIER_ROL)` → caso de uso → acceso a datos — errores: `CONTRASENA_DEBIL`, `CONTRASENA_ACTUAL_INCORRECTA`
 
 **Checkpoint**: la historia 4 funciona y se puede demostrar sola.
 
@@ -393,10 +393,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T042 Cubrir con prueba y código: El correo se compara sin distinguir mayúsculas y sin espacios al inicio o al final.
-- [ ] T043 Cubrir con prueba y código: Un usuario desactivado mientras tiene una sesión vigente conserva el acceso hasta que esa sesión vence (60 min); la desactivación aplica al siguiente inicio de sesión. — *técnico*: la sesión es el token de 60 min
-- [ ] T044 Cubrir con prueba y código: Un superadministrador no pertenece a ninguna clínica ni tiene sedes: su sesión solo sirve para administrar las clínicas suscritas. — *técnico*: `SUPERADMIN` sin `clinicaId` ni sedes; su token solo sirve en las rutas `/admin/clinicas` de M0
-- [ ] T045 Cubrir con prueba y código: Cerrar sesión revoca la sesión de navegador; las sesiones ya entregadas a las apps vencen solas. — *técnico*: los tokens ya entregados vencen solos
+- [x] T042 Cubrir con prueba y código: El correo se compara sin distinguir mayúsculas y sin espacios al inicio o al final.
+- [x] T043 Cubrir con prueba y código: Un usuario desactivado mientras tiene una sesión vigente conserva el acceso hasta que esa sesión vence (60 min); la desactivación aplica al siguiente inicio de sesión. — *técnico*: la sesión es el token de 60 min
+- [x] T044 Cubrir con prueba y código: Un superadministrador no pertenece a ninguna clínica ni tiene sedes: su sesión solo sirve para administrar las clínicas suscritas. — *técnico*: `SUPERADMIN` sin `clinicaId` ni sedes; su token solo sirve en las rutas `/admin/clinicas` de M0 (token sin `clinicaId` ni sedes; que solo sirva en `/admin/clinicas` lo impone `@Roles` de M0-002)
+- [x] T045 Cubrir con prueba y código: Cerrar sesión revoca la sesión de navegador; las sesiones ya entregadas a las apps vencen solas. — *técnico*: los tokens ya entregados vencen solos
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -404,13 +404,13 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T046 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T047 Verificar NFR-001 — Seguridad: las contraseñas se guardan protegidas, su comparación no revela información y la sesión de navegador no es accesible desde las páginas ni viaja por conexiones no seguras. — *técnico*: bcrypt con costo 10; comparación en tiempo constante; la cookie de sesión es `httpOnly`, `Secure` y `SameSite=Lax`
-- [ ] T048 Verificar NFR-002 — Rendimiento: el inicio de sesión se siente inmediato para el usuario. — *técnico*: responde en menos de 500 ms p95
-- [ ] T049 Verificar NFR-003 — Disponibilidad: si M0 se cae, las sesiones vigentes siguen funcionando en los demás módulos. — *técnico*: los tokens vigentes se validan con la clave pública ya descargada
-- [ ] T050 Medir los criterios de éxito SC-001, SC-002, SC-003, SC-004 con las pruebas de esta feature
-- [ ] T051 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-iniciar-sesion.md` con `docs/test-case-template.md`
-- [ ] T052 Revisar la marca `// Feature M0-001` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T046 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T047 Verificar NFR-001 — Seguridad: las contraseñas se guardan protegidas, su comparación no revela información y la sesión de navegador no es accesible desde las páginas ni viaja por conexiones no seguras. — *técnico*: bcrypt con costo 10; comparación en tiempo constante; la cookie de sesión es `httpOnly`, `Secure` y `SameSite=Lax`
+- [x] T048 Verificar NFR-002 — Rendimiento: el inicio de sesión se siente inmediato para el usuario. — *técnico*: responde en menos de 500 ms p95
+- [x] T049 Verificar NFR-003 — Disponibilidad: si M0 se cae, las sesiones vigentes siguen funcionando en los demás módulos. — *técnico*: los tokens vigentes se validan con la clave pública ya descargada (prueba e2e: con M0 apagado un token ya emitido se sigue validando con la clave descargada)
+- [x] T050 Medir los criterios de éxito SC-001, SC-002, SC-003, SC-004 con las pruebas de esta feature
+- [x] T051 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-iniciar-sesion.md` con `docs/test-case-template.md`
+- [x] T052 Revisar la marca `// Feature M0-001` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

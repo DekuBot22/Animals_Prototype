@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M0-001
 // Arranca el AppModule REAL (todo el cableado: configuración, auth, núcleo, persistencia,
 // mensajería, clientes HTTP, health) con PrismaService sustituido por un doble y RabbitMQ
 // desactivado. Comprueba que la inyección de dependencias cierra y que el servicio sube.
@@ -32,6 +33,10 @@ beforeAll(async () => {
     DATABASE_URL: 'postgresql://vet:vet@localhost:5432/agenda',
     RABBITMQ_URL: '',
     PLATAFORMA_PUBLIC_KEY_PEM: par.publicaPem,
+    // M0-001: la clave con la que M0 firma sus tokens y las apps a las que devuelve al usuario.
+    JWT_PRIVATE_KEY_PEM: par.privada,
+    JWT_KID: par.kid,
+    APPS_PERMITIDAS: 'http://localhost:5171',
     CORS_ORIGIN: 'http://localhost:5172',
     // Una URL por cada cliente REST que declare el módulo instanciado.
     ...Object.fromEntries(
@@ -100,5 +105,33 @@ describe('AppModule completo', () => {
       .set('Origin', 'http://localhost:5172')
       .expect(200);
     expect(r.headers['access-control-allow-origin']).toBe('http://localhost:5172');
+  });
+
+  it('M0-001: las rutas de identidad están cableadas (login y JWKS públicos, /auth/yo protegida)', async () => {
+    const jwks = await request(app.getHttpServer()).get('/.well-known/jwks.json').expect(200);
+    expect(jwks.body.keys).toHaveLength(1);
+    expect(jwks.body.keys[0]).toMatchObject({ kid: par.kid, alg: 'RS256' });
+    await request(app.getHttpServer()).get('/auth/yo').expect(401);
+    const login = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: 'x@y.co' })
+      .expect(400);
+    expect(login.body.codigoError).toBe('DATOS_INVALIDOS');
+  });
+
+  it('M0-001: sin JWT_PRIVATE_KEY_PEM la app no arranca (mensaje claro)', async () => {
+    const clave = process.env.JWT_PRIVATE_KEY_PEM;
+    delete process.env.JWT_PRIVATE_KEY_PEM;
+    try {
+      const { AppModule } = await import('../../src/app.module');
+      await expect(
+        Test.createTestingModule({ imports: [AppModule] })
+          .overrideProvider(PrismaService)
+          .useValue(prismaFalso)
+          .compile(),
+      ).rejects.toThrow(/JWT_PRIVATE_KEY_PEM es obligatoria/);
+    } finally {
+      process.env.JWT_PRIVATE_KEY_PEM = clave;
+    }
   });
 });

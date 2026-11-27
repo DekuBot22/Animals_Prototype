@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M0-001
 // Reglas de arquitectura 1 a 5 del plan de plataforma, verificadas leyendo los imports de src/.
 import { leerFuentes, sinComentarios } from '../support/fuentes';
 
@@ -146,6 +147,7 @@ describe('arquitectura hexagonal', () => {
       'src/main.ts',
       'src/infrastructure/config/entorno.ts',
       'src/infrastructure/config/configuracion.module.ts',
+      'src/infrastructure/config/identidad.module.ts',
       'src/infrastructure/adapters/out/persistence/prisma.service.ts',
     ];
     const ofensas = fuentes

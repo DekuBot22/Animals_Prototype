@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M0-001
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,4 +9,126 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Este servicio no usa tablas de la base técnica; las features agregan sus modelos aquí.
+// Tablas de la base de M0 (plan-tecnico-base.md): clinica, sede, usuario, usuario_sede.
+// Las restricciones que Prisma no expresa (UNIQUE sobre lower(nombre), CHECK de roles) viven en
+// la migración SQL escrita a mano.
+
+model Clinica {
+  id               String   @id @db.Uuid
+  nombreComercial  String   @map("nombre_comercial")
+  razonSocial      String   @map("razon_social")
+  nit              String   @unique
+  zonaHoraria      String   @default("America/Bogota") @map("zona_horaria")
+  plan             String
+  estado           String
+  motivoSuspension String?  @map("motivo_suspension")
+  telefono         String?
+  direccion        String?
+  ciudad           String?
+  version          Int      @default(1)
+  creadoEn         DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+  creadoPor        String?  @map("creado_por") @db.Uuid
+  actualizadoEn    DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  actualizadoPor   String?  @map("actualizado_por") @db.Uuid
+
+  sedes               Sede[]
+  usuarios            Usuario[]
+  sesionesSso         SesionSso[]
+  codigosAutorizacion CodigoAutorizacion[]
+
+  @@map("clinica")
+}
+
+model Sede {
+  id             String   @id @db.Uuid
+  clinicaId      String   @map("clinica_id") @db.Uuid
+  nombre         String
+  direccion      String?
+  ciudad         String?
+  telefono       String?
+  activa         Boolean  @default(true)
+  version        Int      @default(1)
+  creadoEn       DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+  creadoPor      String?  @map("creado_por") @db.Uuid
+  actualizadoEn  DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  actualizadoPor String?  @map("actualizado_por") @db.Uuid
+
+  clinica  Clinica       @relation(fields: [clinicaId], references: [id])
+  usuarios UsuarioSede[]
+
+  @@index([clinicaId])
+  @@map("sede")
+}
+
+model Usuario {
+  id                    String    @id @db.Uuid
+  clinicaId             String?   @map("clinica_id") @db.Uuid
+  email                 String    @unique
+  nombre                String
+  contrasenaHash        String    @map("contrasena_hash")
+  roles                 String[]
+  tarjetaProfesional    String?   @map("tarjeta_profesional")
+  activo                Boolean   @default(true)
+  debeCambiarContrasena Boolean   @default(true) @map("debe_cambiar_contrasena")
+  intentosFallidos      Int       @default(0) @map("intentos_fallidos")
+  bloqueadoHasta        DateTime? @map("bloqueado_hasta") @db.Timestamptz(6)
+  version               Int       @default(1)
+  creadoEn              DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+  creadoPor             String?   @map("creado_por") @db.Uuid
+  actualizadoEn         DateTime  @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  actualizadoPor        String?   @map("actualizado_por") @db.Uuid
+
+  clinica             Clinica?             @relation(fields: [clinicaId], references: [id])
+  sedes               UsuarioSede[]
+  sesionesSso         SesionSso[]
+  codigosAutorizacion CodigoAutorizacion[]
+
+  @@index([clinicaId])
+  @@map("usuario")
+}
+
+model UsuarioSede {
+  usuarioId String @map("usuario_id") @db.Uuid
+  sedeId    String @map("sede_id") @db.Uuid
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  sede    Sede    @relation(fields: [sedeId], references: [id], onDelete: Cascade)
+
+  @@id([usuarioId, sedeId])
+  @@index([sedeId])
+  @@map("usuario_sede")
+}
+
+// M0-001: sesión de navegador del inicio de sesión único (cookie httpOnly `vet_sso`).
+model SesionSso {
+  id         String    @id @db.Uuid
+  usuarioId  String    @map("usuario_id") @db.Uuid
+  clinicaId  String?   @map("clinica_id") @db.Uuid
+  creadaEn   DateTime  @default(now()) @map("creada_en") @db.Timestamptz(6)
+  expiraEn   DateTime  @map("expira_en") @db.Timestamptz(6)
+  revocadaEn DateTime? @map("revocada_en") @db.Timestamptz(6)
+
+  usuario Usuario  @relation(fields: [usuarioId], references: [id])
+  clinica Clinica? @relation(fields: [clinicaId], references: [id])
+
+  @@index([usuarioId])
+  @@index([clinicaId])
+  @@map("sesion_sso")
+}
+
+// M0-001: código de un solo uso (SHA-256) para entregar el token a la app de otro módulo.
+model CodigoAutorizacion {
+  codigoHash String    @id @map("codigo_hash")
+  usuarioId  String    @map("usuario_id") @db.Uuid
+  clinicaId  String?   @map("clinica_id") @db.Uuid
+  volverA    String    @map("volver_a")
+  expiraEn   DateTime  @map("expira_en") @db.Timestamptz(6)
+  usadoEn    DateTime? @map("usado_en") @db.Timestamptz(6)
+
+  usuario Usuario  @relation(fields: [usuarioId], references: [id])
+  clinica Clinica? @relation(fields: [clinicaId], references: [id])
+
+  @@index([usuarioId])
+  @@index([clinicaId])
+  @@map("codigo_autorizacion")
+}

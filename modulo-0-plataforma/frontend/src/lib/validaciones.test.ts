@@ -9,6 +9,13 @@ describe('validaciones', () => {
     expect(validarContrasenaNueva('1234567890123')).not.toBeNull();
     expect(validarContrasenaNueva('Clave12345')).toBeNull();
   });
+  it('contraseña: cuenta caracteres como el backend (ContrasenaPolicy), no unidades UTF-16', () => {
+    expect(validarContrasenaNueva('abcdefgh1')).not.toBeNull(); // 9 caracteres
+    expect(validarContrasenaNueva('abcdefgh12')).toBeNull(); // 10 caracteres exactos
+    expect(validarContrasenaNueva('ñandú12345')).toBeNull(); // letras y dígitos fuera de ASCII
+    expect(validarContrasenaNueva('abcdefgh١٢')).toBeNull(); // dígitos decimales Unicode
+    expect(validarContrasenaNueva('😀😀😀😀😀a1😀😀😀')).toBeNull(); // 10 caracteres, 14 unidades UTF-16
+  });
   it('correo y zona IANA', () => {
     expect(esCorreoValido(' a@b.co ')).toBe(true);
     expect(esCorreoValido('a@b')).toBe(false);

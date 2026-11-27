@@ -36,12 +36,24 @@ docker compose up -d --wait     # en la raíz del repositorio
 cd modulo-0-plataforma
 cp .env.example .env        # en PowerShell: Copy-Item .env.example .env
 npm install
+npm run claves:dev          # genera .claves-dev/ y muestra JWT_PRIVATE_KEY_PEM: pégala en el .env
 npm run prisma:generate
 npm run prisma:migrate
+npm run seed                # superadministrador inicial (SEED_SUPERADMIN_EMAIL / _PASSWORD del .env)
 npm run start:dev
 ```
 
-El servicio queda en `http://localhost:3000` y la documentación Swagger en `http://localhost:3000/docs`.
+El servicio queda en `http://localhost:3000` y la documentación Swagger en `http://localhost:3000/docs`. M0 no arranca sin `JWT_PRIVATE_KEY_PEM` válida.
+
+## Sesión única: claves y tokens de desarrollo (M0-001)
+
+M0 firma el token con RS256 y publica su clave pública en `GET /.well-known/jwks.json`; los otros cuatro módulos la leen con `PLATAFORMA_JWKS_URL=http://localhost:3000/.well-known/jwks.json` (o `PLATAFORMA_PUBLIC_KEY_PEM` en local) y validan sin llamar a M0.
+
+- `npm run claves:dev`: crea (o reutiliza) el par RSA en `.claves-dev/` (carpeta ignorada por git) y muestra las líneas del `.env`.
+- `npm run seed`: crea el superadministrador con `SEED_SUPERADMIN_EMAIL` y `SEED_SUPERADMIN_PASSWORD` si no existe (contraseña temporal: se pide cambiarla al entrar).
+- `npm run token:dev -- --roles ADMIN_CLINICA,CAJERO --sedes <uuid>,<uuid>`: firma un token de desarrollo con los mismos claims, para que M1 a M4 trabajen sin esperar a M0. Con `--claves <carpeta>` los cinco servicios comparten la misma clave.
+- Rotación de claves: la pública anterior va en `JWT_PREVIOUS_PUBLIC_KEY_PEM` con su `JWT_PREVIOUS_KID`; se publica en el JWKS y sigue validando hasta que vencen sus tokens (60 min).
+- Inicio de sesión único: `APPS_PERMITIDAS` lista las apps (M1 a M4) a las que M0 puede devolver al usuario.
 
 ## Pruebas
 

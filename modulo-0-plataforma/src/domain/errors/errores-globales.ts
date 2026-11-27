@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M0-001
 // Errores globales de la plataforma. Los códigos, el HTTP y el mensaje salen de
 // `errores-globales.json` (generado del modelo SDD); aquí viven como constantes TypeScript para
 // no leer el JSON en tiempo de ejecución. `RUTA_NO_ENCONTRADA` es la única extensión local:
@@ -10,7 +11,7 @@ export const ERRORES_GLOBALES = {
   },
   NO_AUTENTICADO: {
     http: 401,
-    mensaje: 'Falta el token o no es válido.',
+    mensaje: 'Su sesión no es válida o venció; inicie sesión de nuevo.',
   },
   PROHIBIDO: {
     http: 403,
