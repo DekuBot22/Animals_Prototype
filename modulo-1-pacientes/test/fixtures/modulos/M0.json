@@ -1,0 +1,15 @@
+{
+  "codigo": "M0",
+  "servicio": "plataforma",
+  "codigoOrigen": "PLATAFORMA",
+  "titulo": "M0 · Plataforma (núcleo SaaS)",
+  "carpeta": "modulo-0-plataforma",
+  "puerto": 3000,
+  "puertoFrontend": 5170,
+  "baseDeDatos": "plataforma",
+  "tablasBase": ["clinica", "sede", "usuario", "usuario_sede"],
+  "eventosPublicados": [],
+  "colasConsumidas": [],
+  "clientesRest": [],
+  "contextos": ["identidad", "clinicas", "usuarios"]
+}

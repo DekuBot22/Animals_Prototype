@@ -1,0 +1,3 @@
+src/infrastructure/config/modulo.config.ts
+node_modules
+dist

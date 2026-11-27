@@ -1,0 +1,43 @@
+{
+  "codigo": "M1",
+  "servicio": "pacientes",
+  "codigoOrigen": "PACIENTES",
+  "titulo": "M1 · Pacientes e Historia Clínica",
+  "carpeta": "modulo-1-pacientes",
+  "puerto": 3001,
+  "puertoFrontend": 5171,
+  "baseDeDatos": "pacientes",
+  "tablasBase": ["contador_consecutivo", "outbox_evento"],
+  "eventosPublicados": [
+    {
+      "tipoEvento": "ATENCION_FINALIZADA",
+      "routingKey": "pacientes.atencion.finalizada"
+    },
+    {
+      "tipoEvento": "MASCOTA_INACTIVADA",
+      "routingKey": "pacientes.mascota.inactivada"
+    },
+    {
+      "tipoEvento": "RECETA_EMITIDA",
+      "routingKey": "pacientes.receta.emitida"
+    },
+    {
+      "tipoEvento": "TUTOR_ACTUALIZADO",
+      "routingKey": "pacientes.tutor.actualizado"
+    },
+    {
+      "tipoEvento": "VACUNA_APLICADA",
+      "routingKey": "pacientes.vacuna.aplicada"
+    }
+  ],
+  "colasConsumidas": [],
+  "clientesRest": [
+    {
+      "modulo": "M4",
+      "prefijoEnv": "FARMACIA",
+      "baseUrlLocal": "http://localhost:3004",
+      "codigoNoDisponible": "FARMACIA_NO_DISPONIBLE"
+    }
+  ],
+  "contextos": ["catalogos", "registro", "clinica"]
+}

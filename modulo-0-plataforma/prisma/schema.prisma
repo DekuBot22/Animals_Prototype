@@ -1,0 +1,11 @@
+// Feature BASE
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Este servicio no usa tablas de la base técnica; las features agregan sus modelos aquí.

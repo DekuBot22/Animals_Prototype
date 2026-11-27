@@ -1,0 +1,13 @@
+# Solo en el equipo de cada uno: no se sube
+/CLAUDE.md
+.claude/
+_to_delete/
+.idea/
+.vscode/
+
+# Dependencias, compilados y secretos (cada módulo repite esto en su propio .gitignore)
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env

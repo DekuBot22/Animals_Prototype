@@ -1,0 +1,55 @@
+# M0 · Plataforma (núcleo SaaS)
+
+Es dueño de: Clínicas, sedes, usuarios, roles y el inicio de sesión (token único).
+
+- Servicio `plataforma` en el puerto 3000 · frontend en 5170 · base `plataforma`.
+- Diagrama de casos de uso: https://claude.ai/artifact/CfjfFFt4w7aV6uHshnMhE3
+- Empiece por [`docs/plan-plataforma.md`](../docs/plan-plataforma.md) de la raíz, luego [`docs/plan-tecnico-base.md`](docs/plan-tecnico-base.md) (Phase 1 y 2) y después cada feature en el orden de ese plan.
+
+## Features
+
+| ID | Caso de uso | Tipo | Fase | Spec | Plan |
+|---|---|---|---|---|---|
+| `M0-001` | Iniciar sesión | PANTALLA | 0 | [spec](features/001-iniciar-sesion/1-functional/iniciar_sesion.md) | [plan](features/001-iniciar-sesion/2-technical/plan.md) |
+| `M0-002` | Registrar clínica y suscripción | PANTALLA | 0 | [spec](features/002-registrar-clinica-y-suscripcion/1-functional/registrar_clinica_y_suscripcion.md) | [plan](features/002-registrar-clinica-y-suscripcion/2-technical/plan.md) |
+| `M0-003` | Gestionar sedes y datos de la clínica | PANTALLA | 0 | [spec](features/003-gestionar-sedes-y-datos-de-la-clinica/1-functional/gestionar_sedes_y_datos_de_la_clinica.md) | [plan](features/003-gestionar-sedes-y-datos-de-la-clinica/2-technical/plan.md) |
+| `M0-004` | Gestionar usuarios y roles | PANTALLA | 0 | [spec](features/004-gestionar-usuarios-y-roles/1-functional/gestionar_usuarios_y_roles.md) | [plan](features/004-gestionar-usuarios-y-roles/2-technical/plan.md) |
+| `M0-005` | Consultar datos de plataforma | SERVICIO | 0 | [spec](features/005-consultar-datos-de-plataforma/1-functional/consultar_datos_de_plataforma.md) | [plan](features/005-consultar-datos-de-plataforma/2-technical/plan.md) |
+
+## Cómo se implementa una feature
+
+1. Rama `feature/MN-NNN-nombre` desde `develop`.
+2. Leer la spec (`1-functional/`) y el plan (`2-technical/plan.md`); hacer las tareas `T001…` en orden y marcarlas `[x]`.
+3. Escribir `3-implementation/implementacion.md` y `4-testing/TC-NNN-nombre.md` (plantillas en `docs/` de la raíz).
+4. Pull request a `develop` con `npm test` y `npm run lint` en verde.
+
+## Requisitos
+
+- Node 22 LTS (`.nvmrc`), npm y Docker Desktop.
+
+## Cómo ejecutarlo
+
+Desde la raíz del repositorio, levanta PostgreSQL, RabbitMQ y Mailpit (los mismos para los cinco módulos; `--wait` espera a que estén saludables). Luego, dentro de esta carpeta:
+
+```bash
+docker compose up -d --wait     # en la raíz del repositorio
+cd modulo-0-plataforma
+cp .env.example .env        # en PowerShell: Copy-Item .env.example .env
+npm install
+npm run prisma:generate
+npm run prisma:migrate
+npm run start:dev
+```
+
+El servicio queda en `http://localhost:3000` y la documentación Swagger en `http://localhost:3000/docs`.
+
+## Pruebas
+
+```bash
+npm run typecheck
+npm run lint
+npm test               # unitarias, arquitectura y contrato
+npm run test:e2e       # la app completa con adaptadores en memoria
+```
+
+Las pruebas de integración contra PostgreSQL y RabbitMQ reales se omiten hasta que definas `TEST_DATABASE_URL` y `TEST_RABBITMQ_URL`.
