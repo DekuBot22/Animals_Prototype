@@ -13,7 +13,6 @@ import {
   Sede,
 } from '../../api/clinica';
 import { ErrorApi, mensajeDe } from '../../api/http';
-import { consultarClinicaActual } from '../../api/plataforma';
 import { Button } from '../../components/ui/Button';
 import { Campo } from '../../components/ui/Campo';
 import { Cargando, ErrorDeCarga, Vacio } from '../../components/ui/Estados';
@@ -24,13 +23,13 @@ import { Card } from '../../components/ui/Card';
 import pantalla from '../../components/ui/Pantalla.module.css';
 import tabla from '../../components/ui/Tabla.module.css';
 import { erroresPorCampo } from '../../lib/errores';
+import { formatearFechaHora } from '../../lib/fechas';
 import { etiquetaPlan, LIMITES_PLAN, Plan } from '../../lib/planes';
 import { aTextoOpcional, esZonaHorariaValida, zonasHorarias } from '../../lib/validaciones';
 
 export function GestionarSedesYDatosDeLaClinicaPage() {
   const [clinica, setClinica] = useState<DatosEditablesClinica | null>(null);
   const [sedes, setSedes] = useState<Sede[] | null>(null);
-  const [plan, setPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -50,8 +49,6 @@ export function GestionarSedesYDatosDeLaClinicaPage() {
     } finally {
       setCargando(false);
     }
-    // El plan es informativo: si falla, la pantalla sigue.
-    consultarClinicaActual().then((d) => setPlan(d.plan)).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -71,6 +68,8 @@ export function GestionarSedesYDatosDeLaClinicaPage() {
   }
 
   const activas = sedes?.filter((s) => s.activa).length ?? 0;
+  // El plan es de solo lectura y viene con los datos de la clínica.
+  const plan = clinica?.plan ?? null;
   const limite = plan && plan in LIMITES_PLAN ? LIMITES_PLAN[plan as Plan].sedes : null;
 
   return (
@@ -82,6 +81,11 @@ export function GestionarSedesYDatosDeLaClinicaPage() {
       {clinica && (
         <Card aria-labelledby="titulo-datos">
           <h2 id="titulo-datos" className={pantalla.subtitulo}>Datos de la clínica</h2>
+          {clinica.actualizadoEn && (
+            <p className={tabla.secundario}>
+              Última modificación: {formatearFechaHora(clinica.actualizadoEn, clinica.zonaHoraria)}
+            </p>
+          )}
           <FormularioClinica
             clinica={clinica}
             onGuardada={async () => {
@@ -120,6 +124,7 @@ export function GestionarSedesYDatosDeLaClinicaPage() {
                     <th scope="col">Ciudad</th>
                     <th scope="col">Teléfono</th>
                     <th scope="col">Estado</th>
+                    <th scope="col">Última modificación</th>
                     <th scope="col">Acciones</th>
                   </tr>
                 </thead>
@@ -131,6 +136,7 @@ export function GestionarSedesYDatosDeLaClinicaPage() {
                       <td>{s.ciudad || '—'}</td>
                       <td>{s.telefono || '—'}</td>
                       <td><Pill label={s.activa ? 'Activa' : 'Inactiva'} variant={s.activa ? 'success' : 'neutral'} /></td>
+                      <td>{s.actualizadoEn ? formatearFechaHora(s.actualizadoEn, clinica?.zonaHoraria) : '—'}</td>
                       <td>
                         <div className={tabla.acciones}>
                           <Button variant="secondary" aria-label={`Editar ${s.nombre}`} onClick={() => setFormSede({ sede: s })}>Editar</Button>

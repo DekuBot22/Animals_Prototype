@@ -4,10 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { error, instalarFetch, renderizarApp, sesionDePrueba } from '../../test/helpers';
 
-const clinica = { nombreComercial: 'Patitas', telefono: '300', direccion: 'Calle 1', ciudad: 'Santa Marta', zonaHoraria: 'America/Bogota', version: 2 };
+const clinica = { clinicaId: 'c-1', nombreComercial: 'Patitas', telefono: '300', direccion: 'Calle 1', ciudad: 'Santa Marta', zonaHoraria: 'America/Bogota', plan: 'BASICO', version: 2, actualizadoEn: '2026-12-01T20:30:00-05:00' };
 const sede = (o = {}) => ({ sedeId: 's-1', nombre: 'Centro', direccion: 'Cra 5', ciudad: 'Santa Marta', telefono: '311', activa: true, version: 1, ...o });
 const base = {
-  'GET /api/clinica': { status: 200, body: { nombreComercial: 'Patitas', plan: 'BASICO' } },
   'GET /admin/clinica': { status: 200, body: clinica },
 };
 
@@ -19,6 +18,18 @@ describe('Mi clínica y sedes (M0-003)', () => {
     expect(screen.queryByLabelText(/NIT/i)).not.toBeInTheDocument();
     expect(await screen.findByText('Plan Básico: 1 de 2 sedes activas')).toBeInTheDocument();
     expect(screen.getByText('Inactiva')).toBeInTheDocument();
+  });
+
+  it('muestra las fechas en la zona horaria de la clínica', async () => {
+    instalarFetch({
+      ...base,
+      'GET /admin/clinica': { status: 200, body: { ...clinica, zonaHoraria: 'Asia/Tokyo' } },
+      'GET /admin/sedes': { status: 200, body: { items: [sede({ actualizadoEn: '2026-12-01T20:30:00-05:00' })] } },
+    });
+    renderizarApp('/clinica', sesionDePrueba());
+    // 20:30 en Bogotá (-05:00) son las 10:30 del día siguiente en Tokio (+09:00).
+    expect(await screen.findByText('Última modificación: 02 dic 2026 · 10:30')).toBeInTheDocument();
+    expect(screen.getByText('02 dic 2026 · 10:30')).toBeInTheDocument();
   });
 
   it('guarda los datos con la versión cargada y valida la zona horaria', async () => {

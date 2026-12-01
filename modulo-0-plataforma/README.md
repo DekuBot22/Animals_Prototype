@@ -64,6 +64,36 @@ Solo el superadministrador (`/admin/clinicas`): registra una clínica con su pla
 - Los límites del plan (Básico: 2 sedes y 10 usuarios activos; Pro: 10 y 50) se validan al cambiar de plan; M0-003 y M0-004 los validan al crear sedes y usuarios.
 - Pantalla «Clínicas suscritas»: `npm run dev` en `frontend/` y <http://localhost:5170/admin/clinicas>.
 
+## Mi clínica y sedes (M0-003)
+
+El administrador de la clínica (`ADMIN_CLINICA`) actualiza los datos de SU clínica y gestiona sus sedes: `GET`/`PUT /admin/clinica` y `GET`/`POST`/`PUT /admin/sedes`, `PATCH /admin/sedes/{sedeId}/estado`.
+
+- La clínica sale siempre del token: no hay forma de nombrar otra. Razón social y NIT no existen en estos cuerpos (si se envían, 400); solo el superadministrador los corrige.
+- Una sede nunca se borra: se desactiva. Crear o reactivar una sede cuenta contra el límite de sedes activas del plan (`LIMITE_PLAN_ALCANZADO`).
+- No se desactiva una sede si algún usuario activo quedaría sin sedes activas ni la última sede activa de la clínica (`USUARIO_SIN_SEDES`).
+- La zona horaria nueva rige desde la siguiente sesión: el token ya emitido conserva la anterior hasta vencer.
+- Pantalla «Mi clínica y sedes»: `npm run dev` en `frontend/` y <http://localhost:5170/clinica>.
+
+## Usuarios y roles (M0-004)
+
+El administrador de la clínica (`ADMIN_CLINICA`) crea los usuarios de SU clínica, les asigna roles y sedes, los desactiva o reactiva y restablece su contraseña: `GET`/`POST /admin/usuarios`, `PUT /admin/usuarios/{usuarioId}`, `PATCH /admin/usuarios/{usuarioId}/estado` y `POST /admin/usuarios/{usuarioId}/restablecer-contrasena`.
+
+- La clínica sale siempre del token. El correo es único en toda la plataforma y se guarda en minúsculas; un usuario necesita al menos un rol (nunca `SUPERADMIN`) y una sede activa, y un veterinario, tarjeta profesional.
+- La contraseña temporal (al crear y al restablecer) se entrega **una sola vez**; solo se guarda su hash y ninguna respuesta lo incluye.
+- Un usuario nunca se borra: se desactiva y su siguiente inicio de sesión se rechaza. Crear y reactivar cuentan contra el límite de usuarios activos del plan (`LIMITE_PLAN_ALCANZADO`); no se desactiva ni se quita el rol al último administrador activo (`ULTIMO_ADMINISTRADOR`).
+- Los cambios de roles y sedes aplican desde la siguiente sesión (máximo 60 minutos).
+- Pantalla «Usuarios y roles»: `npm run dev` en `frontend/` y <http://localhost:5170/usuarios>.
+
+## Consultar datos de plataforma (M0-005, servicio S-M0-01)
+
+Servicio de solo lectura que usan los demás módulos, siempre con el token del usuario (`Authorization: Bearer`; `X-Modulo-Cliente` y `X-Correlacion-Id` opcionales). Los campos son los de `docs/contratos-integracion.md` de la raíz:
+
+- `GET /api/usuarios?rol=VETERINARIO&sedeId=...&activo=true`: solo `ADMIN_CLINICA` (M2 reenvía el token del administrador que usa su pantalla). `rol` es obligatorio (sin él, `400 DATOS_INVALIDOS`); los inactivos solo salen con `activo=false`.
+- `GET /api/sedes?activa=true`: cualquier usuario de la clínica; `telefono` es texto o `null`.
+- `GET /api/clinica`: cualquier usuario de la clínica (nombre comercial, razón social, NIT, zona horaria y plan).
+- La clínica sale del token (nunca de un parámetro) y ninguna respuesta lleva contraseñas, intentos fallidos ni datos de bloqueo. La prueba de contrato está en `test/contract/s-m0-01.e2e-spec.ts` (`npm run test:e2e`).
+- El frontend muestra la sede activa en la barra lateral (`GET /api/sedes`) y la recuerda en la sesión del navegador.
+
 ## Pruebas
 
 ```bash

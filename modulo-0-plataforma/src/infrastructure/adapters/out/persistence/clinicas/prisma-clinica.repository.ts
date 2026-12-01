@@ -1,4 +1,5 @@
 // Feature M0-002
+// Feature M0-003
 // Acceso a datos de la clínica suscrita. La clínica es el tenant: se busca por su id o por su NIT.
 // Todo lo que cuelga de ella (sedes y usuarios) se cuenta y se lee filtrando por `clinicaId`.
 // Los dos UPDATE de estado y plan son SQL crudo porque FR-007 pide la hora de la base de datos
@@ -38,6 +39,9 @@ export function clinicaDeFila(fila: FilaClinica): Clinica {
     plan: fila.plan as PlanSuscripcion,
     estado: fila.estado as EstadoClinica,
     motivoSuspension: fila.motivoSuspension,
+    telefono: fila.telefono,
+    direccion: fila.direccion,
+    ciudad: fila.ciudad,
     version: fila.version,
   });
 }
@@ -137,6 +141,29 @@ export class PrismaClinicaRepository implements ClinicaRepositoryPort {
       creadoEn: fila.creadoEn,
       actualizadoEn: fila.actualizadoEn,
     };
+  }
+
+  async bloquearFicha(clinicaId: string, tx: ContextoTransaccion): Promise<FichaClinica | null> {
+    // El bloqueo de fila no existe en Prisma Client: SQL crudo, como el de M0-001 con el usuario.
+    const bloqueadas = await clienteDe(tx).$queryRaw<Array<{ id: string }>>`
+      SELECT id::text AS "id" FROM clinica WHERE id = ${clinicaId}::uuid FOR UPDATE`;
+    if (bloqueadas.length === 0) return null;
+    return this.buscarFicha(clinicaId, tx);
+  }
+
+  async guardarDatos(clinica: Clinica, actorId: string, tx: ContextoTransaccion): Promise<boolean> {
+    const filas = await clienteDe(tx).$executeRaw`
+      UPDATE clinica
+         SET nombre_comercial = ${clinica.nombreComercial},
+             telefono = ${clinica.telefono},
+             direccion = ${clinica.direccion},
+             ciudad = ${clinica.ciudad},
+             zona_horaria = ${clinica.zonaHoraria},
+             version = version + 1,
+             actualizado_en = now(),
+             actualizado_por = ${actorId}::uuid
+       WHERE id = ${clinica.id}::uuid AND version = ${clinica.version}`;
+    return filas === 1;
   }
 
   async listar(

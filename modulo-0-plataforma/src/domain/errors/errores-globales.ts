@@ -7,7 +7,7 @@
 export const ERRORES_GLOBALES = {
   DATOS_INVALIDOS: {
     http: 400,
-    mensaje: 'Uno o más campos no cumplen las reglas; ver `detalles`.',
+    mensaje: 'Uno o más datos no cumplen las reglas; revise los campos marcados.',
   },
   NO_AUTENTICADO: {
     http: 401,
@@ -19,7 +19,7 @@ export const ERRORES_GLOBALES = {
   },
   SEDE_NO_PERMITIDA: {
     http: 403,
-    mensaje: 'La sede de `X-Sede-Id` falta o no está entre las sedes del usuario.',
+    mensaje: 'No tiene acceso a la sede seleccionada.',
   },
   VERSION_EN_CONFLICTO: {
     http: 409,
@@ -27,19 +27,20 @@ export const ERRORES_GLOBALES = {
   },
   ERROR_INESPERADO: {
     http: 422,
-    mensaje: 'Error inesperado; el mensaje incluye el identificador de correlación.',
+    mensaje:
+      'Ocurrió un error inesperado. Informe al soporte el identificador que aparece en el mensaje.',
   },
   PLATAFORMA_NO_DISPONIBLE: {
     http: 424,
-    mensaje: 'M0 no respondió a tiempo o falló. Reintentable.',
+    mensaje: 'Plataforma no respondió a tiempo. Intente de nuevo en unos segundos.',
   },
   PACIENTES_NO_DISPONIBLE: {
     http: 424,
-    mensaje: 'M1 no respondió a tiempo o falló. Reintentable.',
+    mensaje: 'Pacientes no respondió a tiempo. Intente de nuevo en unos segundos.',
   },
   FARMACIA_NO_DISPONIBLE: {
     http: 424,
-    mensaje: 'M4 no respondió a tiempo o falló. Reintentable.',
+    mensaje: 'Farmacia no respondió a tiempo. Intente de nuevo en unos segundos.',
   },
 } as const;
 

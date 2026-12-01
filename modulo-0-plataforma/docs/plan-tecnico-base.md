@@ -233,7 +233,7 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 - [ ] T010 Migración base con `clinica`, `sede`, `usuario`, `usuario_sede` (migración `prisma/migrations/20261126000000_base` escrita; pendiente de aplicarla y probarla en PostgreSQL real, ver `test/integration/identidad/`)
 - [x] T011 [P] Health checks (`@nestjs/terminus`) de base de datos; OpenAPI en `/docs`
 - [x] T012 [P] Pruebas de arquitectura en `test/architecture/` (reglas 1 a 5 y marca `Feature MN-NNN`)
-- [ ] T013 [P] Frontend base: SSO con M0 (`sso.ts`), barra superior con sede activa (`GET /api/sedes` de M0), cliente HTTP con `X-Sede-Id` y manejo de `ErrorApi` (hecho `sso.ts`, cliente HTTP con `X-Sede-Id` y `ErrorApi`; falta la barra superior con sede activa porque `GET /api/sedes` llega con M0-005)
+- [x] T013 [P] Frontend base: SSO con M0 (`sso.ts`), barra superior con sede activa (`GET /api/sedes` de M0), cliente HTTP con `X-Sede-Id` y manejo de `ErrorApi` (la barra de sede activa se completó con M0-005: `frontend/src/components/layout/SedeActiva.tsx`, en la barra lateral de M0)
 
 **Checkpoint Base**: el servicio arranca, valida tokens de M0 (o de `token-dev`), responde `ErrorApi` y, si aplica, publica y consume eventos de prueba.
 
@@ -243,8 +243,8 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 - [ ] T014 [M0-001 Iniciar sesión](../features/001-iniciar-sesion/2-technical/plan.md) (M0-001 lista salvo T001, T002, T010 y T018 del plan de la feature)
 - [ ] T015 [M0-002 Registrar clínica y suscripción](../features/002-registrar-clinica-y-suscripcion/2-technical/plan.md) (depende de M0-001) (M0-002 lista salvo T001 y T006 del plan de la feature; ninguna tarea pendiente de la base se completó con ella)
-- [ ] T016 [M0-003 Gestionar sedes y datos de la clínica](../features/003-gestionar-sedes-y-datos-de-la-clinica/2-technical/plan.md) (depende de M0-002) (pendiente)
-- [ ] T017 [M0-004 Gestionar usuarios y roles](../features/004-gestionar-usuarios-y-roles/2-technical/plan.md) (depende de M0-003) (pendiente)
+- [ ] T016 [M0-003 Gestionar sedes y datos de la clínica](../features/003-gestionar-sedes-y-datos-de-la-clinica/2-technical/plan.md) (depende de M0-002) (M0-003 lista salvo T001 y T006 del plan de la feature; ninguna tarea pendiente de la base se completó con ella)
+- [ ] T017 [M0-004 Gestionar usuarios y roles](../features/004-gestionar-usuarios-y-roles/2-technical/plan.md) (depende de M0-003) (M0-004 lista salvo T001 y T006 del plan de la feature; ninguna tarea pendiente de la base se completó con ella)
 - [ ] T018 [M0-005 Consultar datos de plataforma](../features/005-consultar-datos-de-plataforma/2-technical/plan.md) (depende de M0-004) (pendiente)
 
 **Checkpoint**: Login único y token aceptado por los cinco servicios.

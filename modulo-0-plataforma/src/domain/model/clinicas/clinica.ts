@@ -1,4 +1,5 @@
 // Feature M0-002
+// Feature M0-003
 // Clínica (tenant) con su plan y su estado. Inmutable: cada cambio devuelve una clínica nueva.
 // Las fechas de auditoría no viven aquí: las pone la base de datos (FR-007).
 import { DatosInvalidosError } from '../../errors/error-dominio';
@@ -19,8 +20,26 @@ export interface DatosClinica {
   plan: PlanSuscripcion;
   estado: EstadoClinica;
   motivoSuspension: string | null;
+  /** Contacto editable por el administrador (M0-003); ausente = sin dato. */
+  telefono?: string | null;
+  direccion?: string | null;
+  ciudad?: string | null;
   /** Versión leída; el acceso a datos la incrementa al guardar (control de concurrencia). */
   version: number;
+}
+
+/** Lo que el administrador de la clínica puede cambiar (FR-004): no incluye razón social ni NIT. */
+export interface CambiosClinica {
+  nombreComercial: string;
+  telefono?: string | null;
+  direccion?: string | null;
+  ciudad?: string | null;
+  zonaHoraria: ZonaHoraria;
+}
+
+function textoONulo(valor: string | null | undefined): string | null {
+  const limpio = valor?.trim() ?? '';
+  return limpio === '' ? null : limpio;
 }
 
 export interface NuevaClinica {
@@ -74,6 +93,15 @@ export class Clinica {
   get motivoSuspension(): string | null {
     return this.datos.motivoSuspension;
   }
+  get telefono(): string | null {
+    return this.datos.telefono ?? null;
+  }
+  get direccion(): string | null {
+    return this.datos.direccion ?? null;
+  }
+  get ciudad(): string | null {
+    return this.datos.ciudad ?? null;
+  }
   get version(): number {
     return this.datos.version;
   }
@@ -100,5 +128,26 @@ export class Clinica {
   conPlan(plan: PlanSuscripcion, uso: UsoDelPlan): Clinica {
     asegurarQueCabeEnPlan(plan, uso);
     return new Clinica({ ...this.datos, plan });
+  }
+
+  /**
+   * FR-004: el administrador cambia nombre comercial, contacto y zona horaria (reemplazo completo:
+   * el contacto que no llega queda en blanco). Razón social, NIT, plan y estado no se tocan.
+   */
+  conDatos(cambios: CambiosClinica): Clinica {
+    const nombreComercial = cambios.nombreComercial?.trim() ?? '';
+    if (nombreComercial === '') {
+      throw new DatosInvalidosError([
+        { campo: 'nombreComercial', problema: 'El nombre comercial es obligatorio' },
+      ]);
+    }
+    return new Clinica({
+      ...this.datos,
+      nombreComercial,
+      telefono: textoONulo(cambios.telefono),
+      direccion: textoONulo(cambios.direccion),
+      ciudad: textoONulo(cambios.ciudad),
+      zonaHoraria: cambios.zonaHoraria.valor,
+    });
   }
 }

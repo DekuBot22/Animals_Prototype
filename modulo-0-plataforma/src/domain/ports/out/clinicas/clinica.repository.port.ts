@@ -1,4 +1,5 @@
 // Feature M0-002
+// Feature M0-003
 // Acceso a datos de la clínica suscrita: la clínica, su primera sede y su primer administrador se
 // guardan juntos (NFR-001), y se leen con cuánto usan de su plan.
 import type { Clinica, EstadoClinica } from '../../../model/clinicas/clinica';
@@ -56,6 +57,20 @@ export interface ClinicaRepositoryPort {
   registrar(registro: RegistroClinica, actorId: string, tx: ContextoTransaccion): Promise<void>;
 
   buscarFicha(clinicaId: string, tx?: ContextoTransaccion): Promise<FichaClinica | null>;
+
+  /**
+   * Igual que `buscarFicha`, pero bloquea la fila de la clínica hasta el final de la transacción
+   * (`SELECT … FOR UPDATE`): las altas y reactivaciones de sedes se serializan y no superan el
+   * límite del plan por una carrera. `null` si la clínica no existe.
+   */
+  bloquearFicha(clinicaId: string, tx: ContextoTransaccion): Promise<FichaClinica | null>;
+
+  /**
+   * Guarda nombre comercial, contacto y zona horaria si la versión en la base sigue siendo la de
+   * `clinica`; la sube en uno y deja autor y hora de la base (FR-005 de M0-003). `false` = otra
+   * persona la modificó antes. No toca ninguna otra columna: lo ya guardado conserva su offset.
+   */
+  guardarDatos(clinica: Clinica, actorId: string, tx: ContextoTransaccion): Promise<boolean>;
 
   listar(
     filtro: FiltroClinicas,

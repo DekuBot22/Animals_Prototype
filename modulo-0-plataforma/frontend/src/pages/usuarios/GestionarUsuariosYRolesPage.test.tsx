@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { error, instalarFetch, renderizarApp, sesionDePrueba } from '../../test/helpers';
 
 const sedes = { status: 200, body: { items: [{ sedeId: 's-1', nombre: 'Centro', activa: true, version: 1 }, { sedeId: 's-2', nombre: 'Norte', activa: false, version: 1 }] } };
-const vet = { usuarioId: 'u-2', nombre: 'Luis Vet', email: 'luis@x.co', roles: ['VETERINARIO'], sedes: ['s-1'], tarjetaProfesional: 'TP-1', activo: true, version: 5 };
+const vet = { usuarioId: 'u-2', nombre: 'Luis Vet', email: 'luis@x.co', roles: ['VETERINARIO'], sedes: ['s-1'], tarjetaProfesional: 'TP-1', activo: true, version: 5, actualizadoEn: '2026-12-01T20:30:00+09:00' };
 const lista = (items: unknown[]) => ({ status: 200, body: { items, pagina: 1, tamanoPagina: 20, total: items.length } });
 const base = { 'GET /api/clinica': { status: 200, body: { nombreComercial: 'P', plan: 'PRO' } }, 'GET /admin/sedes': sedes };
 
@@ -86,5 +86,75 @@ describe('Usuarios y roles (M0-004)', () => {
     await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar usuario' }));
     expect(await screen.findByText('Otra persona modificó el recurso; recárguelo y vuelva a intentar.')).toBeInTheDocument();
     expect(cargas).toBe(2);
+  });
+});
+
+describe('Usuarios y roles (M0-004) · revisión contra el backend', () => {
+  it('muestra la última modificación en la zona horaria de la clínica (T015)', async () => {
+    instalarFetch({ ...base, 'GET /admin/usuarios': lista([vet]) });
+    renderizarApp('/usuarios', sesionDePrueba({ zonaHoraria: 'America/Bogota' }));
+    // El backend la envía con el offset de la clínica; la pantalla la muestra en la zona de la sesión.
+    expect(await screen.findByText('01 dic 2026 · 06:30')).toBeInTheDocument();
+  });
+
+  it('envía los filtros como el backend los espera (q, rol, activo en texto, página y tamaño) y omite los vacíos', async () => {
+    const llamadas = instalarFetch({ ...base, 'GET /admin/usuarios': lista([vet]) });
+    renderizarApp('/usuarios', sesionDePrueba());
+    await screen.findByText('Luis Vet');
+    const inicial = llamadas.find((l) => l.path === '/admin/usuarios')!;
+    expect(Object.fromEntries(inicial.query)).toEqual({ pagina: '1', tamanoPagina: '20' });
+
+    const u = userEvent.setup();
+    await u.type(screen.getByLabelText('Buscar'), ' luis ');
+    await u.selectOptions(screen.getByLabelText('Rol'), 'VETERINARIO');
+    await u.selectOptions(screen.getByLabelText('Estado'), 'false');
+    await u.click(screen.getByRole('button', { name: 'Buscar' }));
+    await screen.findByText('Luis Vet');
+    const filtrada = llamadas.filter((l) => l.path === '/admin/usuarios').at(-1)!;
+    expect(Object.fromEntries(filtrada.query)).toEqual({
+      q: 'luis',
+      rol: 'VETERINARIO',
+      activo: 'false',
+      pagina: '1',
+      tamanoPagina: '20',
+    });
+  });
+
+  it('el correo repetido se marca en el campo con el mensaje del backend', async () => {
+    instalarFetch({
+      ...base,
+      'GET /admin/usuarios': lista([]),
+      'POST /admin/usuarios': error(409, 'EMAIL_DUPLICADO', 'Ya existe un usuario con ese correo.'),
+    });
+    renderizarApp('/usuarios', sesionDePrueba());
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('button', { name: 'Nuevo usuario' }));
+    const d = screen.getByRole('dialog');
+    await u.type(within(d).getByLabelText(/Nombre/), 'Luis');
+    await u.type(within(d).getByLabelText(/Correo/), 'luis@x.co');
+    await u.click(within(d).getByLabelText('Recepcionista'));
+    await u.click(within(d).getByLabelText('Centro'));
+    await u.click(within(d).getByRole('button', { name: 'Guardar usuario' }));
+    expect((await within(d).findAllByText('Ya existe un usuario con ese correo.')).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('al editar, una sede inactiva que el usuario ya tiene sigue marcada y se envía (el backend la acepta si hay otra activa)', async () => {
+    const llamadas = instalarFetch({
+      ...base,
+      'GET /admin/usuarios': lista([{ ...vet, sedes: ['s-1', 's-2'] }]),
+      'PUT /admin/usuarios/u-2': { status: 200, body: { ...vet, version: 6 } },
+    });
+    renderizarApp('/usuarios', sesionDePrueba());
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('button', { name: 'Editar Luis Vet' }));
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar usuario' }));
+    await screen.findByText(/Usuario actualizado/);
+    expect(llamadas.find((l) => l.method === 'PUT')!.body).toEqual({
+      nombre: 'Luis Vet',
+      roles: ['VETERINARIO'],
+      sedes: ['s-1', 's-2'],
+      tarjetaProfesional: 'TP-1',
+      version: 5,
+    });
   });
 });

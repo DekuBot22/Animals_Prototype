@@ -13,6 +13,7 @@ import {
   restablecerContrasena,
   UsuarioClinica,
 } from '../../api/usuarios';
+import { useAuth } from '../../auth/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { Campo } from '../../components/ui/Campo';
 import { ContrasenaTemporal } from '../../components/ui/ContrasenaTemporal';
@@ -24,6 +25,7 @@ import { Pill } from '../../components/ui/Pill';
 import pantalla from '../../components/ui/Pantalla.module.css';
 import tabla from '../../components/ui/Tabla.module.css';
 import { erroresPorCampo } from '../../lib/errores';
+import { formatearFechaHora } from '../../lib/fechas';
 import { etiquetaRol, ROLES_DE_CLINICA } from '../../lib/roles';
 import { aTextoOpcional, esCorreoValido } from '../../lib/validaciones';
 
@@ -36,6 +38,7 @@ interface TemporalMostrada {
 }
 
 export function GestionarUsuariosYRolesPage() {
+  const { sesion } = useAuth();
   const [q, setQ] = useState('');
   const [rol, setRol] = useState('');
   const [activo, setActivo] = useState('');
@@ -158,6 +161,7 @@ export function GestionarUsuariosYRolesPage() {
                   <th scope="col">Sedes</th>
                   <th scope="col">Tarjeta profesional</th>
                   <th scope="col">Estado</th>
+                  <th scope="col">Última modificación</th>
                   <th scope="col">Acciones</th>
                 </tr>
               </thead>
@@ -172,6 +176,7 @@ export function GestionarUsuariosYRolesPage() {
                     <td>{u.sedes.map(nombreSede).join(', ')}</td>
                     <td>{u.tarjetaProfesional || '—'}</td>
                     <td><Pill label={u.activo ? 'Activo' : 'Inactivo'} variant={u.activo ? 'success' : 'neutral'} /></td>
+                    <td>{u.actualizadoEn ? formatearFechaHora(u.actualizadoEn, sesion?.zonaHoraria) : '—'}</td>
                     <td>
                       <div className={tabla.acciones}>
                         <Button variant="secondary" aria-label={`Editar ${u.nombre}`} onClick={() => setFormulario({ usuario: u })}>Editar</Button>
@@ -295,7 +300,12 @@ function FormularioUsuario({
         onConflicto(causa.message);
         return;
       }
-      setErrores(erroresPorCampo(causa));
+      const porCampo = erroresPorCampo(causa);
+      // EMAIL_DUPLICADO no trae `detalles`: se marca el campo del correo con el mensaje del backend.
+      if (causa instanceof ErrorApi && causa.codigoError === 'EMAIL_DUPLICADO') {
+        porCampo.email = causa.message;
+      }
+      setErrores(porCampo);
       setError(mensajeDe(causa));
     } finally {
       setEnviando(false);

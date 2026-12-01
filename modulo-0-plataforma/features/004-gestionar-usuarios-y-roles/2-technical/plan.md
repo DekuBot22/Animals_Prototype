@@ -199,8 +199,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M0-004-gestionar-usuarios-y-roles` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/usuarios.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M0-004-gestionar-usuarios-y-roles` desde `develop` (la ejecuta el usuario)
+- [x] T002 Registrar en `src/infrastructure/config/usuarios.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -212,10 +212,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T003 [P] Modelo de dominio en `src/domain/model/usuarios/`: `Usuario` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T004 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TARJETA_PROFESIONAL_REQUERIDA` → 400, `SEDE_INACTIVA` → 409, `USUARIO_NO_ENCONTRADO` → 404, `ULTIMO_ADMINISTRADOR` → 409. Reutiliza `EMAIL_DUPLICADO` (M0-002), `LIMITE_PLAN_ALCANZADO` (M0-002)
-- [ ] T005 Puerto de entrada `GestionarUsuariosYRolesUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T003 [P] Modelo de dominio en `src/domain/model/usuarios/`: `Usuario` con sus invariantes (sin NestJS ni Prisma)
+- [x] T004 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TARJETA_PROFESIONAL_REQUERIDA` → 400, `SEDE_INACTIVA` → 409, `USUARIO_NO_ENCONTRADO` → 404, `ULTIMO_ADMINISTRADOR` → 409. Reutiliza `EMAIL_DUPLICADO` (M0-002), `LIMITE_PLAN_ALCANZADO` (M0-002)
+- [x] T005 Puerto de entrada `GestionarUsuariosYRolesUseCase` y puertos de salida
+- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho y probado con un cliente falso; la prueba de integración de aislamiento está escrita en `test/integration/usuarios/usuarios.repository.spec.ts` pero se omite sin `TEST_DATABASE_URL`: no se ejecutó contra PostgreSQL)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -229,18 +229,18 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Prueba «Crear veterinario»: dada una clínica con cupo de usuarios, cuando crea un usuario con rol `VETERINARIO`, tarjeta profesional y una sede, entonces el usuario queda activo con contraseña temporal y aparece en la lista de veterinarios que consultan los demás módulos — técnico: `GET /api/usuarios?rol=VETERINARIO` (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
-- [ ] T008 [P] [US1] Prueba «Límite de usuarios del plan»: dada una clínica con plan `BASICO` y 10 usuarios activos, cuando crea un usuario más, entonces se rechaza con `LIMITE_PLAN_ALCANZADO` (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Veterinario sin tarjeta»: dado un formulario con rol `VETERINARIO`, cuando se envía sin tarjeta profesional, entonces se rechaza con `TARJETA_PROFESIONAL_REQUERIDA` (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Varios roles»: dada una clínica pequeña, cuando asigna `RECEPCIONISTA` y `CAJERO` a la misma persona, entonces su sesión trae ambos roles — técnico: el token trae ambos roles (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/usuarios/gestionar-usuarios-y-roles.service.spec.ts`)
+- [x] T007 [P] [US1] Prueba «Crear veterinario»: dada una clínica con cupo de usuarios, cuando crea un usuario con rol `VETERINARIO`, tarjeta profesional y una sede, entonces el usuario queda activo con contraseña temporal y aparece en la lista de veterinarios que consultan los demás módulos — técnico: `GET /api/usuarios?rol=VETERINARIO` (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`) (comprobada con `GET /admin/usuarios?rol=VETERINARIO`; `GET /api/usuarios` es de M0-005)
+- [x] T008 [P] [US1] Prueba «Límite de usuarios del plan»: dada una clínica con plan `BASICO` y 10 usuarios activos, cuando crea un usuario más, entonces se rechaza con `LIMITE_PLAN_ALCANZADO` (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Veterinario sin tarjeta»: dado un formulario con rol `VETERINARIO`, cuando se envía sin tarjeta profesional, entonces se rechaza con `TARJETA_PROFESIONAL_REQUERIDA` (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Varios roles»: dada una clínica pequeña, cuando asigna `RECEPCIONISTA` y `CAJERO` a la misma persona, entonces su sesión trae ambos roles — técnico: el token trae ambos roles (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
+- [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/usuarios/gestionar-usuarios-y-roles.service.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T012 [US1] `GET /admin/usuarios` (Lista usuarios): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T013 [US1] `POST /admin/usuarios` (Crea un usuario): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `EMAIL_DUPLICADO`, `TARJETA_PROFESIONAL_REQUERIDA`, `SEDE_INACTIVA`, `LIMITE_PLAN_ALCANZADO`
-- [ ] T014 [US1] `PUT /admin/usuarios/{usuarioId}` (Edita nombre, roles, sedes y tarjeta): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `USUARIO_NO_ENCONTRADO`, `TARJETA_PROFESIONAL_REQUERIDA`, `ULTIMO_ADMINISTRADOR`, `SEDE_INACTIVA`, `VERSION_EN_CONFLICTO`
-- [ ] T015 [US1] Pantalla «Usuarios y roles» (`/usuarios`) en `frontend/src/pages/usuarios/GestionarUsuariosYRolesPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T012 [US1] `GET /admin/usuarios` (Lista usuarios): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T013 [US1] `POST /admin/usuarios` (Crea un usuario): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `EMAIL_DUPLICADO`, `TARJETA_PROFESIONAL_REQUERIDA`, `SEDE_INACTIVA`, `LIMITE_PLAN_ALCANZADO`
+- [x] T014 [US1] `PUT /admin/usuarios/{usuarioId}` (Edita nombre, roles, sedes y tarjeta): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `USUARIO_NO_ENCONTRADO`, `TARJETA_PROFESIONAL_REQUERIDA`, `ULTIMO_ADMINISTRADOR`, `SEDE_INACTIVA`, `VERSION_EN_CONFLICTO`
+- [x] T015 [US1] Pantalla «Usuarios y roles» (`/usuarios`) en `frontend/src/pages/usuarios/GestionarUsuariosYRolesPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -254,14 +254,14 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T016 [P] [US2] Prueba «Desactivar»: dado un usuario activo, cuando el administrador lo desactiva, entonces su siguiente inicio de sesión responde `USUARIO_INACTIVO` (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
-- [ ] T017 [P] [US2] Prueba «Último administrador»: dada una clínica con un solo administrador activo, cuando se le quita el rol o se desactiva, entonces se rechaza con `ULTIMO_ADMINISTRADOR` (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
-- [ ] T018 [P] [US2] Prueba «Restablecer contraseña»: dado un usuario activo que olvidó su contraseña, cuando el administrador la restablece, entonces el usuario queda con una contraseña temporal, que se muestra una sola vez, y debe cambiarla al entrar (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
+- [x] T016 [P] [US2] Prueba «Desactivar»: dado un usuario activo, cuando el administrador lo desactiva, entonces su siguiente inicio de sesión responde `USUARIO_INACTIVO` (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
+- [x] T017 [P] [US2] Prueba «Último administrador»: dada una clínica con un solo administrador activo, cuando se le quita el rol o se desactiva, entonces se rechaza con `ULTIMO_ADMINISTRADOR` (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
+- [x] T018 [P] [US2] Prueba «Restablecer contraseña»: dado un usuario activo que olvidó su contraseña, cuando el administrador la restablece, entonces el usuario queda con una contraseña temporal, que se muestra una sola vez, y debe cambiarla al entrar (`test/e2e/gestionar-usuarios-y-roles.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T019 [US2] `PATCH /admin/usuarios/{usuarioId}/estado` (Activa o desactiva): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `USUARIO_NO_ENCONTRADO`, `ULTIMO_ADMINISTRADOR`, `LIMITE_PLAN_ALCANZADO`, `VERSION_EN_CONFLICTO`
-- [ ] T020 [US2] `POST /admin/usuarios/{usuarioId}/restablecer-contrasena` (Genera contraseña temporal): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `USUARIO_NO_ENCONTRADO`
+- [x] T019 [US2] `PATCH /admin/usuarios/{usuarioId}/estado` (Activa o desactiva): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `USUARIO_NO_ENCONTRADO`, `ULTIMO_ADMINISTRADOR`, `LIMITE_PLAN_ALCANZADO`, `VERSION_EN_CONFLICTO`
+- [x] T020 [US2] `POST /admin/usuarios/{usuarioId}/restablecer-contrasena` (Genera contraseña temporal): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `USUARIO_NO_ENCONTRADO`
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -271,9 +271,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T021 Cubrir con prueba y código: El correo es único en toda la plataforma (un usuario pertenece a una sola clínica).
-- [ ] T022 Cubrir con prueba y código: Un usuario necesita al menos un rol y al menos una sede activa.
-- [ ] T023 Cubrir con prueba y código: Reactivar un usuario cuenta contra el límite del plan.
+- [x] T021 Cubrir con prueba y código: El correo es único en toda la plataforma (un usuario pertenece a una sola clínica).
+- [x] T022 Cubrir con prueba y código: Un usuario necesita al menos un rol y al menos una sede activa.
+- [x] T023 Cubrir con prueba y código: Reactivar un usuario cuenta contra el límite del plan.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -281,11 +281,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T024 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T025 Verificar NFR-001 — Seguridad: ninguna respuesta incluye el hash de la contraseña.
-- [ ] T026 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T027 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-004-gestionar-usuarios-y-roles.md` con `docs/test-case-template.md`
-- [ ] T028 Revisar la marca `// Feature M0-004` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T024 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T025 Verificar NFR-001 — Seguridad: ninguna respuesta incluye el hash de la contraseña.
+- [x] T026 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
+- [x] T027 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-004-gestionar-usuarios-y-roles.md` con `docs/test-case-template.md`
+- [x] T028 Revisar la marca `// Feature M0-004` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

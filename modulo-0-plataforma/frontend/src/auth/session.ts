@@ -1,9 +1,11 @@
 // Feature M0-001
+// Feature M0-005
 // Sesión del usuario: el token de POST /auth/login y los datos de GET /auth/yo.
 // Se guarda en sessionStorage (se cierra con la pestaña). NUNCA se guarda la contraseña.
 
 import type { DatosUsuario, RespuestaToken } from '../api/auth';
 import { ZONA_POR_DEFECTO } from '../lib/fechas';
+import { guardarSedeActiva } from './sedeActiva';
 
 export interface Sesion {
   token: string;
@@ -89,7 +91,11 @@ export function cargarSesion(): Sesion | null {
 export function guardarSesion(sesion: Sesion | null): void {
   try {
     if (sesion) sessionStorage.setItem(CLAVE, JSON.stringify(sesion));
-    else sessionStorage.removeItem(CLAVE);
+    else {
+      sessionStorage.removeItem(CLAVE);
+      // La sede activa es de la sesión: al cerrarla no queda para el siguiente usuario.
+      guardarSedeActiva(null);
+    }
   } catch {
     // Sin almacenamiento (modo privado estricto): la sesión vive solo en memoria.
   }

@@ -1,12 +1,28 @@
 // Feature BASE
 // Feature M0-001
 // Feature M0-002
+// Feature M0-003
+// Feature M0-004
+// Feature M0-005
 // Regla 8 (cada archivo empieza con la marca de feature) y aislamiento por clínica.
 import { leerFuentes, sinComentarios } from '../support/fuentes';
 
 const MARCA = /^\/\/ Feature (BASE|M\d-\d{3})(\s|$)/;
 const carpetas = ['src', 'test', 'scripts'];
 const archivos = carpetas.flatMap((c) => leerFuentes(c, ['.ts', '.mjs']));
+/** Archivos que nacieron en M0-003 (sedes y datos de la clínica): llevan solo su marca. */
+const DE_M0_003 =
+  /\/sede\.ts$|sede\.repository\.port|prisma-sede\.repository|gestionar-sedes-y-datos-de-la-clinica|sedes-y-datos-clinica|sedes-dominio|sedes-infraestructura|sedes\.repository\.spec/;
+
+/** Archivos que nacieron en M0-004 (usuarios y roles): llevan solo su marca. */
+const DE_M0_004_O_M0_005 =
+  /\/usuarios\/|usuarios\.module|usuarios-memoria|gestionar-usuarios-y-roles|tarjeta-profesional-requerida|sede-inactiva\.error|usuario-no-encontrado|ultimo-administrador|usuario\.repository\.port|prisma-usuario\.repository/;
+
+/** Archivos que nacieron en M0-005 (consultar datos de plataforma): llevan solo su marca. */
+const DE_M0_005 = /consultar-datos-de-plataforma|resumen-usuario|s-m0-01/;
+const DE_M0_004 = {
+  test: (ruta: string) => DE_M0_004_O_M0_005.test(ruta) && !DE_M0_005.test(ruta),
+};
 
 describe('marca de feature', () => {
   it('la prueba no es vacía', () => {
@@ -42,16 +58,132 @@ describe('marca de feature', () => {
   });
 
   it('M0-002: los archivos de clínicas llevan "Feature M0-002" (primera línea, o debajo de las marcas de la base)', () => {
-    const deClinicas = archivos.filter((f) =>
-      /\/clinicas\/|clinicas\.module|generador-contrasena-temporal|clinicas-memoria|registrar-clinica-y-suscripcion/.test(
-        f.ruta,
-      ),
-    );
+    const deClinicas = archivos
+      .filter((f) =>
+        /\/clinicas\/|clinicas\.module|generador-contrasena-temporal|clinicas-memoria|registrar-clinica-y-suscripcion/.test(
+          f.ruta,
+        ),
+      )
+      .filter((f) => !DE_M0_003.test(f.ruta));
     expect(deClinicas.length).toBeGreaterThan(20);
     const sinMarca = deClinicas
       .filter((f) => !f.texto.split(/\r?\n/, 3).includes('// Feature M0-002'))
       .map((f) => f.ruta);
     expect(sinMarca).toEqual([]);
+  });
+
+  it('M0-003: los archivos de sedes y datos de la clínica llevan "Feature M0-003" (primera línea, o debajo de otras marcas)', () => {
+    const deSedes = archivos.filter((f) => DE_M0_003.test(f.ruta));
+    expect(deSedes.length).toBeGreaterThan(8);
+    const sinMarca = deSedes
+      .filter((f) => !f.texto.split(/\r?\n/, 4).includes('// Feature M0-003'))
+      .map((f) => f.ruta);
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('M0-003: los archivos de la base y de M0-002 que la feature tocó llevan también "Feature M0-003"', () => {
+    const tocados = [
+      'src/domain/model/clinicas/clinica.ts',
+      'src/domain/model/clinicas/plan-suscripcion.ts',
+      'src/domain/ports/out/clinicas/clinica.repository.port.ts',
+      'src/infrastructure/adapters/out/persistence/clinicas/prisma-clinica.repository.ts',
+      'src/infrastructure/config/clinicas.module.ts',
+      'test/support/clinicas-memoria.ts',
+      'test/support/app-identidad.ts',
+    ];
+    const sinMarca = tocados.filter((ruta) => {
+      const f = archivos.find((a) => a.ruta === ruta);
+      return !f || !f.texto.split(/\r?\n/, 5).includes('// Feature M0-003');
+    });
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('M0-003 / BR-002: una sede nunca se borra (ningún código de src/ borra de la tabla sede)', () => {
+    const borran = leerFuentes('src')
+      .filter((f) => {
+        const codigo = sinComentarios(f.texto);
+        return (
+          /\.sede\.(delete|deleteMany)\b/.test(codigo) || /DELETE\s+FROM\s+"?sede\b/i.test(codigo)
+        );
+      })
+      .map((f) => f.ruta);
+    expect(borran).toEqual([]);
+  });
+
+  it('M0-003: las consultas crudas de sedes y de datos de la clínica filtran por clínica o por la versión de la fila', () => {
+    const codigo = sinComentarios(
+      leerFuentes('src')
+        .filter((f) => /prisma-sede\.repository/.test(f.ruta))
+        .map((f) => f.texto)
+        .join('\n'),
+    );
+    // Los dos UPDATE de sede llevan `clinica_id` en el WHERE (aislamiento) y la versión.
+    const updates = codigo.match(/UPDATE sede[\s\S]*?`/g) ?? [];
+    expect(updates).toHaveLength(2);
+    for (const u of updates) {
+      expect(u).toMatch(/clinica_id = /);
+      expect(u).toMatch(/version = \$\{/);
+    }
+  });
+
+  it('M0-004: los archivos de usuarios y roles llevan "Feature M0-004" (primera línea)', () => {
+    const deUsuarios = archivos.filter((f) => DE_M0_004.test(f.ruta));
+    expect(deUsuarios.length).toBeGreaterThan(12);
+    const sinMarca = deUsuarios
+      .filter((f) => f.texto.split(/\r?\n/, 1)[0] !== '// Feature M0-004')
+      .map((f) => f.ruta);
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('M0-004: los archivos de la base y de features anteriores que la feature tocó llevan también "Feature M0-004"', () => {
+    const tocados = [
+      'src/app.module.ts',
+      'src/domain/model/clinicas/plan-suscripcion.ts',
+      'src/infrastructure/config/clinicas.module.ts',
+      'test/support/app-identidad.ts',
+      'test/architecture/marca-y-aislamiento.spec.ts',
+    ];
+    const sinMarca = tocados.filter((ruta) => {
+      const f = archivos.find((a) => a.ruta === ruta);
+      return !f || !f.texto.split(/\r?\n/, 6).includes('// Feature M0-004');
+    });
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('M0-004 / BR-002: un usuario nunca se borra (ningún código de src/ borra de la tabla usuario)', () => {
+    const borran = leerFuentes('src')
+      .filter((f) => {
+        const codigo = sinComentarios(f.texto);
+        return (
+          /\.usuario\.(delete|deleteMany)\b/.test(codigo) ||
+          /DELETE\s+FROM\s+"?usuario\b/i.test(codigo)
+        );
+      })
+      .map((f) => f.ruta);
+    expect(borran).toEqual([]);
+  });
+
+  it('M0-004 / NFR-001: el acceso a datos de usuarios nunca lee la contraseña y sus UPDATE filtran por clínica', () => {
+    const codigo = sinComentarios(
+      leerFuentes('src')
+        .filter((f) => /prisma-usuario\.repository/.test(f.ruta))
+        .map((f) => f.texto)
+        .join('\n'),
+    );
+    expect(codigo).not.toMatch(/contrasenaHash:\s*true/);
+    const updates = codigo.match(/UPDATE usuario[\s\S]*?`/g) ?? [];
+    expect(updates).toHaveLength(3);
+    for (const u of updates) expect(u).toMatch(/clinica_id = /);
+    // Los dos que se protegen con la versión (datos y estado) la comparan en el WHERE.
+    expect(updates.filter((u) => /version = \$\{/.test(u))).toHaveLength(2);
+  });
+
+  it('M0-004: el código de usuarios no escribe en logs ni en consola (la contraseña temporal no se registra)', () => {
+    const sospechosos = leerFuentes('src')
+      .filter((f) => DE_M0_004.test(f.ruta))
+      .filter((f) => /console\.|\bLogger\b|process\.stdout/.test(sinComentarios(f.texto)))
+      .map((f) => f.ruta);
+    expect(sospechosos).toEqual([]);
   });
 
   it('M0-002 / NFR-002: el código de clínicas no escribe en logs ni en consola (la contraseña temporal no se registra)', () => {
@@ -127,5 +259,68 @@ describe('aislamiento por clínica', () => {
     const prisma = leerFuentes('src').find((f) => f.ruta.endsWith('prisma.service.ts'));
     expect(prisma?.texto).toContain('VERIFICAR_FILTRO_CLINICA');
     expect(prisma?.texto).toContain('crearVerificadorFiltroClinica');
+  });
+});
+
+describe('M0-005 · consultar datos de plataforma', () => {
+  it('los archivos de S-M0-01 llevan "Feature M0-005" (primera línea)', () => {
+    const deM0005 = archivos.filter((f) => DE_M0_005.test(f.ruta));
+    expect(deM0005.length).toBeGreaterThanOrEqual(8);
+    const sinMarca = deM0005
+      .filter((f) => f.texto.split(/\r?\n/, 1)[0] !== '// Feature M0-005')
+      .map((f) => f.ruta);
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('los archivos de M0-004 y de la base que la feature tocó llevan también "Feature M0-005"', () => {
+    const tocados = [
+      'src/domain/ports/out/usuarios/usuario.repository.port.ts',
+      'src/infrastructure/adapters/out/persistence/usuarios/prisma-usuario.repository.ts',
+      'src/infrastructure/config/usuarios.module.ts',
+      'test/support/usuarios-memoria.ts',
+      'test/architecture/marca-y-aislamiento.spec.ts',
+    ];
+    const sinMarca = tocados.filter((ruta) => {
+      const f = archivos.find((a) => a.ruta === ruta);
+      return !f || !f.texto.split(/\r?\n/, 6).includes('// Feature M0-005');
+    });
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('BR-001: el servicio es de solo lectura: el controller solo tiene @Get y el caso de uso no abre transacciones ni escribe', () => {
+    const controller = sinComentarios(
+      archivos.find((f) => /consultar-datos-de-plataforma\.controller/.test(f.ruta))!.texto,
+    );
+    expect(controller).not.toMatch(/@(Post|Put|Patch|Delete)\(/);
+    expect((controller.match(/@Get\(/g) ?? []).length).toBe(3);
+
+    const servicio = sinComentarios(
+      archivos.find((f) => /consultar-datos-de-plataforma\.service/.test(f.ruta))!.texto,
+    );
+    expect(servicio).not.toMatch(
+      /transaccion|\.(crear|guardar\w*|restablecer\w*|bloquear\w*|registrar|eliminar|borrar)\(/i,
+    );
+  });
+
+  it('FR-003: el resumen de usuario y la respuesta no tienen campos de acceso (contraseña, intentos, bloqueo)', () => {
+    const codigo = sinComentarios(
+      archivos
+        .filter(
+          (f) =>
+            f.ruta.startsWith('src/') &&
+            /resumen-usuario|consultar-datos-de-plataforma\.(dto|service|controller)/.test(f.ruta),
+        )
+        .map((f) => f.texto)
+        .join('\n'),
+    );
+    expect(codigo).not.toMatch(/contrasena|hash|intentos|bloquead|version/i);
+  });
+
+  it('el código de S-M0-01 no escribe en logs ni en consola', () => {
+    const sospechosos = archivos
+      .filter((f) => f.ruta.startsWith('src/') && DE_M0_005.test(f.ruta))
+      .filter((f) => /console\.|\bLogger\b|process\.stdout/.test(sinComentarios(f.texto)))
+      .map((f) => f.ruta);
+    expect(sospechosos).toEqual([]);
   });
 });

@@ -11,6 +11,8 @@ export interface UsuarioClinica {
   tarjetaProfesional: string | null;
   activo: boolean;
   version: number;
+  /** ISO 8601 con el offset de la zona horaria de la clínica (FR-007). */
+  actualizadoEn?: string;
 }
 
 export interface FiltroUsuarios {

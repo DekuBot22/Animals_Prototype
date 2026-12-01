@@ -161,8 +161,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M0-005-consultar-datos-de-plataforma` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/usuarios.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M0-005-consultar-datos-de-plataforma` desde `develop` (la ejecuta el usuario)
+- [x] T002 Registrar en `src/infrastructure/config/usuarios.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -174,9 +174,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T003 [P] Modelo de dominio en `src/domain/model/usuarios/`: `ResumenUsuario` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T004 Puerto de entrada `ConsultarDatosDePlataformaUseCase` y puertos de salida
-- [ ] T005 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T003 [P] Modelo de dominio en `src/domain/model/usuarios/`: `ResumenUsuario` con sus invariantes (sin NestJS ni Prisma)
+- [x] T004 Puerto de entrada `ConsultarDatosDePlataformaUseCase` y puertos de salida
+- [ ] T005 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (los adaptadores ya existían de M0-003 y M0-004 y se agregó `listarPorRol` a `PrismaUsuarioRepository`, probado con un cliente falso; su prueba de integración de aislamiento está escrita en `test/integration/usuarios/consultar-datos-de-plataforma.repository.spec.ts` pero se omite sin `TEST_DATABASE_URL`: no se ejecutó contra PostgreSQL)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -190,18 +190,18 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T006 [P] [US1] Prueba «Veterinarios de una sede»: dada una clínica con tres veterinarios, dos en la sede A, cuando M2, en nombre del administrador que usa su pantalla, pide los veterinarios de la sede A, entonces recibe los dos veterinarios activos de la sede A — técnico: consulta con `rol=VETERINARIO&sedeId=A` (`test/contract/s-m0-01.contract-spec.ts`)
-- [ ] T007 [P] [US1] Prueba «Otra clínica»: dado un usuario de la clínica X, cuando consulta usuarios, entonces nunca recibe usuarios de otra clínica — técnico: token de la clínica X (`test/contract/s-m0-01.contract-spec.ts`)
-- [ ] T008 [P] [US1] Prueba «Datos de la clínica»: dado cualquier usuario autenticado, cuando consulta los datos de la clínica, entonces recibe nombre, NIT, zona horaria y plan — técnico: `GET /api/clinica` (`test/contract/s-m0-01.contract-spec.ts`)
-- [ ] T009 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/usuarios/consultar-datos-de-plataforma.service.spec.ts`)
-- [ ] T010 [P] [US1] Prueba de contrato de `S-M0-01`: cada endpoint responde los campos, tipos y errores del contrato (`test/contract/s-m0-01.contract-spec.ts`)
+- [x] T006 [P] [US1] Prueba «Veterinarios de una sede»: dada una clínica con tres veterinarios, dos en la sede A, cuando M2, en nombre del administrador que usa su pantalla, pide los veterinarios de la sede A, entonces recibe los dos veterinarios activos de la sede A — técnico: consulta con `rol=VETERINARIO&sedeId=A` (`test/contract/s-m0-01.contract-spec.ts`) (la prueba de contrato está en `test/contract/s-m0-01.e2e-spec.ts`, no en `.contract-spec.ts`, para que la corra `npm run test:e2e`; la unitaria, en `test/unit/usuarios/`)
+- [x] T007 [P] [US1] Prueba «Otra clínica»: dado un usuario de la clínica X, cuando consulta usuarios, entonces nunca recibe usuarios de otra clínica — técnico: token de la clínica X (`test/contract/s-m0-01.contract-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Datos de la clínica»: dado cualquier usuario autenticado, cuando consulta los datos de la clínica, entonces recibe nombre, NIT, zona horaria y plan — técnico: `GET /api/clinica` (`test/contract/s-m0-01.contract-spec.ts`)
+- [x] T009 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/usuarios/consultar-datos-de-plataforma.service.spec.ts`)
+- [x] T010 [P] [US1] Prueba de contrato de `S-M0-01`: cada endpoint responde los campos, tipos y errores del contrato (`test/contract/s-m0-01.contract-spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] `GET /api/usuarios` (S-M0-01: Consultar datos de plataforma): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `NO_AUTENTICADO`, `PROHIBIDO`
-- [ ] T012 [US1] `GET /api/sedes` (S-M0-01: Consultar datos de plataforma): controller con `@Roles(CUALQUIER_ROL)` → caso de uso → acceso a datos — errores: `NO_AUTENTICADO`
-- [ ] T013 [US1] `GET /api/clinica` (S-M0-01: Consultar datos de plataforma): controller con `@Roles(CUALQUIER_ROL)` → caso de uso → acceso a datos — errores: `NO_AUTENTICADO`
-- [ ] T014 [US1] M2 consulta `GET /api/usuarios` reenviando el token del administrador de clínica que usa su pantalla (`Authorization: Bearer`); M2 no usa credencial propia ni token de servicio, y el guard valida el rol `ADMIN_CLINICA` sobre ese token
+- [x] T011 [US1] `GET /api/usuarios` (S-M0-01: Consultar datos de plataforma): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `NO_AUTENTICADO`, `PROHIBIDO`
+- [x] T012 [US1] `GET /api/sedes` (S-M0-01: Consultar datos de plataforma): controller con `@Roles(CUALQUIER_ROL)` → caso de uso → acceso a datos — errores: `NO_AUTENTICADO`
+- [x] T013 [US1] `GET /api/clinica` (S-M0-01: Consultar datos de plataforma): controller con `@Roles(CUALQUIER_ROL)` → caso de uso → acceso a datos — errores: `NO_AUTENTICADO`
+- [x] T014 [US1] M2 consulta `GET /api/usuarios` reenviando el token del administrador de clínica que usa su pantalla (`Authorization: Bearer`); M2 no usa credencial propia ni token de servicio, y el guard valida el rol `ADMIN_CLINICA` sobre ese token (comprobado de punta a punta con el token del administrador; el cliente de M2 es de M2-001)
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -211,8 +211,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T015 Cubrir con prueba y código: Si no se indica el rol, la consulta de usuarios se rechaza porque los datos no cumplen las reglas: no se entrega la lista completa por error. — *técnico*: sin `rol`, `GET /api/usuarios` responde `DATOS_INVALIDOS`
-- [ ] T016 Cubrir con prueba y código: Los usuarios inactivos solo aparecen si se pide expresamente. — *técnico*: filtro `activo=false` explícito
+- [x] T015 Cubrir con prueba y código: Si no se indica el rol, la consulta de usuarios se rechaza porque los datos no cumplen las reglas: no se entrega la lista completa por error. — *técnico*: sin `rol`, `GET /api/usuarios` responde `DATOS_INVALIDOS`
+- [x] T016 Cubrir con prueba y código: Los usuarios inactivos solo aparecen si se pide expresamente. — *técnico*: filtro `activo=false` explícito
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -220,12 +220,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T017 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T018 Verificar NFR-001 — Rendimiento: la consulta responde de forma inmediata para quien la usa. — *técnico*: p95 < 200 ms
-- [ ] T019 Verificar NFR-002 — Aislamiento por clínica: cada clínica solo ve sus propios datos. — *técnico*: comprobado con prueba de integración
-- [ ] T020 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-005-consultar-datos-de-plataforma.md` con `docs/test-case-template.md`
-- [ ] T022 Revisar la marca `// Feature M0-005` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T017 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T018 Verificar NFR-001 — Rendimiento: la consulta responde de forma inmediata para quien la usa. — *técnico*: p95 < 200 ms (medido con acceso a datos en memoria: mide la capa HTTP y el caso de uso; contra PostgreSQL no se midió)
+- [ ] T019 Verificar NFR-002 — Aislamiento por clínica: cada clínica solo ve sus propios datos. — *técnico*: comprobado con prueba de integración (el aislamiento está comprobado con pruebas e2e y unitarias en memoria y con el verificador de filtro por clínica; la prueba de integración con PostgreSQL está escrita pero no se ejecutó)
+- [x] T020 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
+- [x] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-005-consultar-datos-de-plataforma.md` con `docs/test-case-template.md`
+- [x] T022 Revisar la marca `// Feature M0-005` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

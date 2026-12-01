@@ -1,4 +1,5 @@
 // Feature M0-002
+// Feature M0-003
 // Dobles en memoria de los puertos de clínicas: las pruebas unitarias y e2e no usan Prisma.
 // `ClinicasMemoria` comparte con `UsuarioIdentidadMemoria` los usuarios de cada clínica, como la
 // base de datos real: el administrador registrado inicia sesión y la suspensión de la clínica le
@@ -6,6 +7,8 @@
 import { Clinica, type EstadoClinica } from '../../src/domain/model/clinicas/clinica';
 import type { FichaClinica } from '../../src/domain/model/clinicas/ficha-clinica';
 import { Nit } from '../../src/domain/model/clinicas/nit';
+import { Sede } from '../../src/domain/model/clinicas/sede';
+import { SedeDuplicadaError } from '../../src/domain/errors/sede-duplicada.error';
 import type { PlanSuscripcion } from '../../src/domain/model/clinicas/plan-suscripcion';
 import { Usuario } from '../../src/domain/model/identidad/usuario';
 import {
@@ -21,6 +24,10 @@ import type {
   ResumenClinicaLeido,
   SedeInicial,
 } from '../../src/domain/ports/out/clinicas/clinica.repository.port';
+import type {
+  SedeLeida,
+  SedeRepositoryPort,
+} from '../../src/domain/ports/out/clinicas/sede.repository.port';
 import type { GeneradorContrasenaTemporalPort } from '../../src/domain/ports/out/clinicas/generador-contrasena-temporal.port';
 import type { ContextoTransaccion } from '../../src/domain/ports/out/transaccion.port';
 import { randomUUID } from 'node:crypto';
@@ -37,6 +44,11 @@ interface FilaClinica {
 interface FilaSede extends SedeInicial {
   clinicaId: string;
   activa: boolean;
+  version: number;
+  creadoPor: string;
+  actualizadoPor: string;
+  creadoEn: Date;
+  actualizadoEn: Date;
 }
 
 export class GeneradorContrasenaTemporalFalso implements GeneradorContrasenaTemporalPort {
@@ -94,6 +106,11 @@ export class ClinicasMemoria implements ClinicaRepositoryPort {
       ...registro.sede,
       clinicaId: registro.clinica.id,
       activa: true,
+      version: 1,
+      creadoPor: actorId,
+      actualizadoPor: actorId,
+      creadoEn: ahora,
+      actualizadoEn: ahora,
     });
     if (this.falloDespuesDeLaSede) throw this.falloDespuesDeLaSede;
     this.usuarios.agregar(
@@ -183,6 +200,9 @@ export class ClinicasMemoria implements ClinicaRepositoryPort {
       plan: clinica.plan,
       estado: clinica.estado,
       motivoSuspension: clinica.motivoSuspension,
+      telefono: clinica.telefono,
+      direccion: clinica.direccion,
+      ciudad: clinica.ciudad,
       version: clinica.version + 1,
     });
     this.filas.set(clinica.id, {
@@ -196,22 +216,37 @@ export class ClinicasMemoria implements ClinicaRepositoryPort {
 
   async guardarEstado(clinica: Clinica, actorId: string): Promise<boolean> {
     const guardada = this.reemplazar(clinica, actorId);
-    if (guardada) this.propagarEstadoAUsuarios(clinica.id, clinica.estado);
+    if (guardada) this.propagarClinicaAUsuarios(clinica.id, clinica.estado, clinica.zonaHoraria);
     return guardada;
+  }
+
+  /** M0-003: la zona nueva la leen los usuarios al iniciar sesión (en la base real, de la fila). */
+  async guardarDatos(clinica: Clinica, actorId: string): Promise<boolean> {
+    const guardada = this.reemplazar(clinica, actorId);
+    if (guardada) this.propagarClinicaAUsuarios(clinica.id, clinica.estado, clinica.zonaHoraria);
+    return guardada;
+  }
+
+  async bloquearFicha(clinicaId: string): Promise<FichaClinica | null> {
+    return this.buscarFicha(clinicaId);
   }
 
   async guardarPlan(clinica: Clinica, actorId: string): Promise<boolean> {
     return this.reemplazar(clinica, actorId);
   }
 
-  /** En la base real los usuarios leen el estado de la fila de su clínica; aquí se copia. */
-  private propagarEstadoAUsuarios(clinicaId: string, estado: EstadoClinica): void {
+  /** En la base real los usuarios leen estado y zona de la fila de su clínica; aquí se copian. */
+  private propagarClinicaAUsuarios(
+    clinicaId: string,
+    estado: EstadoClinica,
+    zonaHoraria: string,
+  ): void {
     for (const u of this.usuarios.usuarios.values()) {
       if (u.clinicaId !== clinicaId || !u.clinica) continue;
       this.usuarios.agregar(
         new Usuario({
           id: u.id,
-          clinica: { ...u.clinica, estado },
+          clinica: { ...u.clinica, estado, zonaHoraria },
           email: u.email,
           nombre: u.nombre,
           contrasenaHash: u.contrasenaHash,
@@ -275,12 +310,130 @@ export class ClinicasMemoria implements ClinicaRepositoryPort {
         ciudad: null,
         telefono: null,
         activa,
+        version: 1,
+        creadoPor: 'semilla',
+        actualizadoPor: 'semilla',
+        creadoEn: new Date(),
+        actualizadoEn: new Date(),
       });
     }
   }
 
   autoresDe(clinicaId: string): { creadoPor: string; actualizadoPor: string } {
     const fila = this.filas.get(clinicaId)!;
+    return { creadoPor: fila.creadoPor, actualizadoPor: fila.actualizadoPor };
+  }
+}
+
+/**
+ * Sedes en memoria (M0-003). Comparte con `ClinicasMemoria` el almacén de sedes (y con él la
+ * restauración de la transacción) y con `UsuarioIdentidadMemoria` los usuarios de cada clínica.
+ */
+export class SedesMemoria implements SedeRepositoryPort {
+  /** Para probar la carrera de dos altas con el mismo nombre: la base rechaza la segunda. */
+  duplicadoDeLaBase = false;
+  /** Cuántos `guardarDatos`/`guardarEstado` devuelven `false` (otra persona se adelantó). */
+  conflictosPendientes = 0;
+
+  constructor(
+    private readonly clinicas: ClinicasMemoria,
+    private readonly usuarios: UsuarioIdentidadMemoria,
+  ) {}
+
+  private aSedeLeida(fila: FilaSede): SedeLeida {
+    return {
+      sede: new Sede({
+        id: fila.id,
+        clinicaId: fila.clinicaId,
+        nombre: fila.nombre,
+        direccion: fila.direccion,
+        ciudad: fila.ciudad,
+        telefono: fila.telefono,
+        activa: fila.activa,
+        version: fila.version,
+      }),
+      creadoEn: fila.creadoEn,
+      actualizadoEn: fila.actualizadoEn,
+    };
+  }
+
+  async listar(clinicaId: string): Promise<SedeLeida[]> {
+    return [...this.clinicas.sedes.values()]
+      .filter((f) => f.clinicaId === clinicaId)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre) || a.id.localeCompare(b.id))
+      .map((f) => this.aSedeLeida(f));
+  }
+
+  async buscar(clinicaId: string, sedeId: string): Promise<SedeLeida | null> {
+    const fila = this.clinicas.sedes.get(sedeId);
+    return fila && fila.clinicaId === clinicaId ? this.aSedeLeida(fila) : null;
+  }
+
+  async crear(sede: Sede, actorId: string): Promise<void> {
+    const repetida = [...this.clinicas.sedes.values()].some(
+      (f) => f.clinicaId === sede.clinicaId && f.nombre.toLowerCase() === sede.nombre.toLowerCase(),
+    );
+    if (repetida || this.duplicadoDeLaBase) throw new SedeDuplicadaError();
+    const ahora = new Date();
+    this.clinicas.sedes.set(sede.id, {
+      id: sede.id,
+      clinicaId: sede.clinicaId,
+      nombre: sede.nombre,
+      direccion: sede.direccion,
+      ciudad: sede.ciudad,
+      telefono: sede.telefono,
+      activa: sede.activa,
+      version: 1,
+      creadoPor: actorId,
+      actualizadoPor: actorId,
+      creadoEn: ahora,
+      actualizadoEn: ahora,
+    });
+  }
+
+  /** Reemplaza la fila (nunca la muta: la transacción restaura copias del mapa). */
+  private reemplazar(sede: Sede, actorId: string): boolean {
+    const fila = this.clinicas.sedes.get(sede.id);
+    if (!fila || fila.clinicaId !== sede.clinicaId) return false;
+    if (this.conflictosPendientes > 0) {
+      this.conflictosPendientes -= 1;
+      return false;
+    }
+    if (fila.version !== sede.version) return false;
+    this.clinicas.sedes.set(sede.id, {
+      ...fila,
+      nombre: sede.nombre,
+      direccion: sede.direccion,
+      ciudad: sede.ciudad,
+      telefono: sede.telefono,
+      activa: sede.activa,
+      version: sede.version + 1,
+      actualizadoPor: actorId,
+      actualizadoEn: new Date(),
+    });
+    return true;
+  }
+
+  async guardarDatos(sede: Sede, actorId: string): Promise<boolean> {
+    return this.reemplazar(sede, actorId);
+  }
+
+  async guardarEstado(sede: Sede, actorId: string): Promise<boolean> {
+    return this.reemplazar(sede, actorId);
+  }
+
+  async contarUsuariosQueQuedanSinSedes(clinicaId: string, sedeId: string): Promise<number> {
+    return [...this.usuarios.usuarios.values()].filter(
+      (u) =>
+        u.clinicaId === clinicaId &&
+        u.activo &&
+        u.sedes.includes(sedeId) &&
+        !u.sedes.some((otra) => otra !== sedeId && this.clinicas.sedes.get(otra)?.activa),
+    ).length;
+  }
+
+  autoresDe(sedeId: string): { creadoPor: string; actualizadoPor: string } {
+    const fila = this.clinicas.sedes.get(sedeId)!;
     return { creadoPor: fila.creadoPor, actualizadoPor: fila.actualizadoPor };
   }
 }

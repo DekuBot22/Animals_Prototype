@@ -1,4 +1,6 @@
 // Feature M0-002
+// Feature M0-003
+// Feature M0-004
 // Plan de suscripción y sus límites (FR-005). Los límites se validan al cambiar de plan (esta
 // feature) y al crear sedes o usuarios (M0-003 y M0-004, BR-002).
 import { LimitePlanAlcanzadoError } from '../../errors/limite-plan-alcanzado.error';
@@ -36,4 +38,24 @@ export function cabeEnPlan(plan: PlanSuscripcion, uso: UsoDelPlan): boolean {
 /** Lanza `LIMITE_PLAN_ALCANZADO` si la clínica supera los límites del plan. */
 export function asegurarQueCabeEnPlan(plan: PlanSuscripcion, uso: UsoDelPlan): void {
   if (!cabeEnPlan(plan, uso)) throw new LimitePlanAlcanzadoError();
+}
+
+/** Una sede más (nueva o reactivada) cabe si las sedes activas actuales están por debajo del límite. */
+export function haySedeDisponible(plan: PlanSuscripcion, sedesActivas: number): boolean {
+  return sedesActivas < LIMITES_PLAN[plan].sedes;
+}
+
+/** FR-002: lanza `LIMITE_PLAN_ALCANZADO` si activar una sede más superaría el límite del plan. */
+export function asegurarCupoDeSede(plan: PlanSuscripcion, sedesActivas: number): void {
+  if (!haySedeDisponible(plan, sedesActivas)) throw new LimitePlanAlcanzadoError();
+}
+
+/** Un usuario más (nuevo o reactivado) cabe si los usuarios activos actuales están por debajo del límite. */
+export function hayUsuarioDisponible(plan: PlanSuscripcion, usuariosActivos: number): boolean {
+  return usuariosActivos < LIMITES_PLAN[plan].usuariosActivos;
+}
+
+/** FR-005 (M0-004): lanza `LIMITE_PLAN_ALCANZADO` si activar un usuario más superaría el límite del plan. */
+export function asegurarCupoDeUsuario(plan: PlanSuscripcion, usuariosActivos: number): void {
+  if (!hayUsuarioDisponible(plan, usuariosActivos)) throw new LimitePlanAlcanzadoError();
 }
