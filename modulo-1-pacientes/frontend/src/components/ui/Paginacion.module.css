@@ -1,0 +1,18 @@
+/* Feature BASE */
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.texto {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.botones {
+  display: flex;
+  gap: 8px;
+}

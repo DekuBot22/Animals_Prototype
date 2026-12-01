@@ -1,0 +1,78 @@
+/* Feature M1-001 */
+.maestroDetalle {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.fila {
+  cursor: pointer;
+}
+
+.seleccionada {
+  background: var(--color-accent-bg);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.apagada {
+  color: var(--color-text-tertiary);
+}
+
+.dosis {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.dosis th {
+  padding: 8px 10px;
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.dosis td {
+  padding: 8px 10px;
+  border-top: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.dosis input {
+  width: 100%;
+}
+
+.errorCelda {
+  margin-top: 4px;
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+}
+
+.retiradas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.retirada {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-control);
+}

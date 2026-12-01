@@ -1,0 +1,103 @@
+// Feature BASE
+// Feature M1-001
+// Feature M1-002
+// Feature M1-003
+import { ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useAuth } from './auth/AuthContext';
+import { AppLayout } from './components/layout/AppLayout';
+import { Notice } from './components/ui/Notice';
+import { pantallasDe, puedeVer } from './lib/roles';
+import { ConfigurarEspeciesYEsquemasDeVacunasPage } from './pages/catalogos/ConfigurarEspeciesYEsquemasDeVacunasPage';
+import { GestionarServiciosYPrecioBasePage } from './pages/catalogos/GestionarServiciosYPrecioBasePage';
+import { AccesoPage } from './pages/identidad/AccesoPage';
+import { GestionarTutoresPage } from './pages/registro/GestionarTutoresPage';
+// Feature M1-004
+import { GestionarMascotasPage } from './pages/registro/GestionarMascotasPage';
+
+// Sin sesión todo lleva al acceso, que manda al usuario al inicio de sesión único de M0.
+function RequiereSesion({ children }: { children: ReactNode }) {
+  const { sesion } = useAuth();
+  const location = useLocation();
+  if (!sesion) {
+    return <Navigate to="/acceso" replace state={{ desde: location.pathname + location.search }} />;
+  }
+  return <>{children}</>;
+}
+
+function RequiereRol({ ruta, children }: { ruta: string; children: ReactNode }) {
+  const { sesion } = useAuth();
+  if (!sesion || !puedeVer(sesion.roles, ruta)) {
+    return (
+      <Notice
+        variant="danger"
+        title="Sin permiso"
+        description="El rol de su sesión no permite abrir esta pantalla."
+      />
+    );
+  }
+  return <>{children}</>;
+}
+
+function Inicio() {
+  const { sesion } = useAuth();
+  const primera = sesion ? pantallasDe(sesion.roles)[0] : undefined;
+  if (primera) return <Navigate to={primera.ruta} replace />;
+  return (
+    <Notice
+      variant="info"
+      title="Sin pantallas en Pacientes"
+      description="Su rol no tiene pantallas en M1 Pacientes por ahora. Use la aplicación de su módulo."
+    />
+  );
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/acceso" element={<AccesoPage />} />
+      <Route
+        element={
+          <RequiereSesion>
+            <AppLayout />
+          </RequiereSesion>
+        }
+      >
+        <Route
+          path="/configuracion/especies"
+          element={
+            <RequiereRol ruta="/configuracion/especies">
+              <ConfigurarEspeciesYEsquemasDeVacunasPage />
+            </RequiereRol>
+          }
+        />
+        <Route
+          path="/configuracion/servicios"
+          element={
+            <RequiereRol ruta="/configuracion/servicios">
+              <GestionarServiciosYPrecioBasePage />
+            </RequiereRol>
+          }
+        />
+        <Route
+          path="/tutores"
+          element={
+            <RequiereRol ruta="/tutores">
+              <GestionarTutoresPage />
+            </RequiereRol>
+          }
+        />
+        {/* Feature M1-004 */}
+        <Route
+          path="/mascotas"
+          element={
+            <RequiereRol ruta="/mascotas">
+              <GestionarMascotasPage />
+            </RequiereRol>
+          }
+        />
+        <Route path="*" element={<Inicio />} />
+      </Route>
+    </Routes>
+  );
+}

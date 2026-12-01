@@ -250,10 +250,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-002-gestionar-servicios-y-precio-base` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_gestionar_servicios_y_precio_base` con `servicio`, `servicio_precio_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/catalogos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 SQL manual en la migración de `servicio`: `CREATE UNIQUE INDEX servicio_codigo_activo_uq ON servicio (clinica_id, codigo) WHERE archivado_en IS NULL` (Prisma no genera índices parciales); `CODIGO_SERVICIO_DUPLICADO` se traduce desde este índice
+- [ ] T001 Crear la rama `feature/M1-002-gestionar-servicios-y-precio-base` desde `develop` (la ejecuta el usuario)
+- [ ] T002 Migración Prisma `<fecha>_gestionar_servicios_y_precio_base` con `servicio`, `servicio_precio_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (escrita a mano en `prisma/migrations/20261201000200_gestionar_servicios_y_precio_base/`; validada con `prisma validate` pero no aplicada a un PostgreSQL real)
+- [x] T003 Registrar en `src/infrastructure/config/catalogos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T004 SQL manual en la migración de `servicio`: `CREATE UNIQUE INDEX servicio_codigo_activo_uq ON servicio (clinica_id, codigo) WHERE archivado_en IS NULL` (Prisma no genera índices parciales); `CODIGO_SERVICIO_DUPLICADO` se traduce desde este índice
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -265,10 +265,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/catalogos/`: `ServicioClinico`, `HistorialPrecio` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `SERVICIO_NO_ENCONTRADO` → 404, `CODIGO_SERVICIO_DUPLICADO` → 409, `PRECIO_INVALIDO` → 400
-- [ ] T007 Puerto de entrada `GestionarServiciosYPrecioBaseUseCase` y puertos de salida (acceso a datos de `servicio`, `servicio_precio_historial`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T005 [P] Modelo de dominio en `src/domain/model/catalogos/`: `ServicioClinico`, `HistorialPrecio` con sus invariantes (sin NestJS ni Prisma)
+- [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `SERVICIO_NO_ENCONTRADO` → 404, `CODIGO_SERVICIO_DUPLICADO` → 409, `PRECIO_INVALIDO` → 400
+- [x] T007 Puerto de entrada `GestionarServiciosYPrecioBaseUseCase` y puertos de salida (acceso a datos de `servicio`, `servicio_precio_historial`)
+- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (prueba de integración escrita; se omite sin `TEST_DATABASE_URL`, no se ha ejecutado contra PostgreSQL real)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -282,19 +282,19 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Prueba «Crear servicio»: dado un código que no existe, cuando crea "Consulta general" de 30 minutos, precio 60.000, `GENERAL`, agendable, entonces queda activo y aparece en el catálogo de servicios — técnico: aparece en `GET /api/servicios` (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Precio por tamaño»: dado un servicio de baño con precios por tamaño, cuando se registra una atención de un perro grande, entonces la línea se congela con el precio de `GRANDE`; si el tamaño no tiene precio propio, se usa el precio base (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Código repetido»: dado un servicio con el código CONS-GEN, cuando se crea otro con ese código, entonces se rechaza con `CODIGO_SERVICIO_DUPLICADO` (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/catalogos/gestionar-servicios-y-precio-base.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogos/gestionar-servicios-y-precio-base.repository.spec.ts`)
+- [ ] T009 [P] [US1] Prueba «Crear servicio»: dado un código que no existe, cuando crea "Consulta general" de 30 minutos, precio 60.000, `GENERAL`, agendable, entonces queda activo y aparece en el catálogo de servicios — técnico: aparece en `GET /api/servicios` (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`) (cubierta en `GET /admin/servicios`; el `GET /api/servicios` es de M1-007, que aún no existe)
+- [ ] T010 [P] [US1] Prueba «Precio por tamaño»: dado un servicio de baño con precios por tamaño, cuando se registra una atención de un perro grande, entonces la línea se congela con el precio de `GRANDE`; si el tamaño no tiene precio propio, se usa el precio base (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`) (cubierta con el dato que entrega esta feature y `resolverPrecio`; la línea de la atención la congela M1-009/M1-010, que aún no existen)
+- [x] T011 [P] [US1] Prueba «Código repetido»: dado un servicio con el código CONS-GEN, cuando se crea otro con ese código, entonces se rechaza con `CODIGO_SERVICIO_DUPLICADO` (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`)
+- [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/catalogos/gestionar-servicios-y-precio-base.service.spec.ts`)
+- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogos/gestionar-servicios-y-precio-base.repository.spec.ts`) (escrita; se omite sin `TEST_DATABASE_URL`, no se ha ejecutado contra PostgreSQL real)
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] `GET /admin/servicios` (Catálogo completo (incluye archivados con filtro)): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T015 [US1] `POST /admin/servicios` (Crea servicio): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `CODIGO_SERVICIO_DUPLICADO`, `PRECIO_INVALIDO`
-- [ ] T016 [US1] `PUT /admin/servicios/{servicioId}` (Edita servicio (código no editable)): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `SERVICIO_NO_ENCONTRADO`, `PRECIO_INVALIDO`, `VERSION_EN_CONFLICTO`
-- [ ] T017 [US1] VO `PrecioBase` (decimal.js, >= 0, 2 decimales) y `PreciosPorTamano` con la regla de resolución por tamaño (`resolverPrecio(tamano)`) usada por M1-009 al finalizar
-- [ ] T018 [US1] Pantalla «Servicios y tarifas» (`/configuracion/servicios`) en `frontend/src/pages/catalogos/GestionarServiciosYPrecioBasePage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T014 [US1] `GET /admin/servicios` (Catálogo completo (incluye archivados con filtro)): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T015 [US1] `POST /admin/servicios` (Crea servicio): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `CODIGO_SERVICIO_DUPLICADO`, `PRECIO_INVALIDO`
+- [x] T016 [US1] `PUT /admin/servicios/{servicioId}` (Edita servicio (código no editable)): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `SERVICIO_NO_ENCONTRADO`, `PRECIO_INVALIDO`, `VERSION_EN_CONFLICTO`
+- [x] T017 [US1] VO `PrecioBase` (decimal.js, >= 0, 2 decimales) y `PreciosPorTamano` con la regla de resolución por tamaño (`resolverPrecio(tamano)`) usada por M1-009 al finalizar
+- [x] T018 [US1] Pantalla «Servicios y tarifas» (`/configuracion/servicios`) en `frontend/src/pages/catalogos/GestionarServiciosYPrecioBasePage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -308,15 +308,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T019 [P] [US2] Prueba «Cambio de precio»: dado un servicio con precio 60.000, cuando se cambia a 65.000, entonces queda una entrada de historial con ambos valores, quién y cuándo (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`)
-- [ ] T020 [P] [US2] Prueba «Atención en borrador»: dada una atención en borrador con ese servicio, cuando se finaliza después del cambio, entonces la línea se congela con 65.000 (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`)
-- [ ] T021 [P] [US2] Prueba «Archivar»: dado un servicio usado en atenciones, cuando se archiva, entonces deja de ofrecerse en agenda y atención; el historial lo conserva (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`)
+- [x] T019 [P] [US2] Prueba «Cambio de precio»: dado un servicio con precio 60.000, cuando se cambia a 65.000, entonces queda una entrada de historial con ambos valores, quién y cuándo (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`)
+- [ ] T020 [P] [US2] Prueba «Atención en borrador»: dada una atención en borrador con ese servicio, cuando se finaliza después del cambio, entonces la línea se congela con 65.000 (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`) (cubierta con el precio vigente que entrega el catálogo; la finalización de la atención es de M1-009/M1-010, que aún no existen)
+- [ ] T021 [P] [US2] Prueba «Archivar»: dado un servicio usado en atenciones, cuando se archiva, entonces deja de ofrecerse en agenda y atención; el historial lo conserva (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`) (cubierta: el archivado sale del catálogo y se conserva con su historial; que la agenda y la atención no lo ofrezcan lo aplican M2-004/M1-007 y M1-010)
 
 ### Implementation for User Story 2
 
-- [ ] T022 [US2] `PATCH /admin/servicios/{servicioId}/archivar` (Archiva): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `SERVICIO_NO_ENCONTRADO`, `VERSION_EN_CONFLICTO`
-- [ ] T023 [US2] `GET /admin/servicios/{servicioId}/historial-precios` (Historial): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `SERVICIO_NO_ENCONTRADO`
-- [ ] T024 [US2] Escribir el historial en la misma transacción que el cambio de precio
+- [x] T022 [US2] `PATCH /admin/servicios/{servicioId}/archivar` (Archiva): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `SERVICIO_NO_ENCONTRADO`, `VERSION_EN_CONFLICTO`
+- [x] T023 [US2] `GET /admin/servicios/{servicioId}/historial-precios` (Historial): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `SERVICIO_NO_ENCONTRADO`
+- [x] T024 [US2] Escribir el historial en la misma transacción que el cambio de precio
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -326,11 +326,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T025 Cubrir con prueba y código: Las estancias de hospitalización no son servicios de M1: su tarifa es de las jaulas de M2 (M2-002).
-- [ ] T026 Cubrir con prueba y código: Un servicio de cirugía se crea marcado como «requiere consentimiento»; se puede cambiar. — *técnico*: `requiereConsentimiento = true` por defecto en `CIRUGIA`
-- [ ] T027 Cubrir con prueba y código: Un precio 0 es válido (por ejemplo, un control gratuito).
-- [ ] T028 Cubrir con prueba y código: Archivar un servicio es definitivo: no se vuelve a activar. Para volver a ofrecerlo se crea uno nuevo, igual que una jaula archivada en M2-002.
-- [ ] T029 Cubrir con prueba y código: El código de un servicio es único solo entre los servicios no archivados: se puede crear uno nuevo con el código de uno archivado. — *técnico*: índice único parcial `WHERE archivado_en IS NULL` sobre (`clinica_id`, `codigo`)
+- [x] T025 Cubrir con prueba y código: Las estancias de hospitalización no son servicios de M1: su tarifa es de las jaulas de M2 (M2-002). (no existe categoría de hospitalización: se rechaza con `DATOS_INVALIDOS`)
+- [x] T026 Cubrir con prueba y código: Un servicio de cirugía se crea marcado como «requiere consentimiento»; se puede cambiar. — *técnico*: `requiereConsentimiento = true` por defecto en `CIRUGIA`
+- [x] T027 Cubrir con prueba y código: Un precio 0 es válido (por ejemplo, un control gratuito).
+- [x] T028 Cubrir con prueba y código: Archivar un servicio es definitivo: no se vuelve a activar. Para volver a ofrecerlo se crea uno nuevo, igual que una jaula archivada en M2-002.
+- [x] T029 Cubrir con prueba y código: El código de un servicio es único solo entre los servicios no archivados: se puede crear uno nuevo con el código de uno archivado. — *técnico*: índice único parcial `WHERE archivado_en IS NULL` sobre (`clinica_id`, `codigo`)
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -338,12 +338,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T030 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T031 Verificar NFR-001 — Auditabilidad de precios.
-- [ ] T032 Verificar NFR-002 — Los importes se manejan como decimales exactos, nunca como coma flotante.
-- [ ] T033 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T034 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-002-gestionar-servicios-y-precio-base.md` con `docs/test-case-template.md`
-- [ ] T035 Revisar la marca `// Feature M1-002` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T030 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T031 Verificar NFR-001 — Auditabilidad de precios. (misma transacción y prueba de atomicidad)
+- [x] T032 Verificar NFR-002 — Los importes se manejan como decimales exactos, nunca como coma flotante. (decimales con `decimal.js` y `numeric(12,2)`; prueba de arquitectura contra coma flotante)
+- [x] T033 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
+- [x] T034 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-002-gestionar-servicios-y-precio-base.md` con `docs/test-case-template.md`
+- [x] T035 Revisar la marca `// Feature M1-002` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

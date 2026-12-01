@@ -208,7 +208,8 @@ Las columnas de cada tabla están en el plan de la feature que la crea. Las tabl
 |---|---|---|
 | clinica_id | uuid | PK compuesta |
 | tipo | text | PK compuesta: `HISTORIA` \| `RECETA` |
-| ultimo | bigint | Se bloquea con FOR UPDATE |
+| ultimo_valor | integer | Se bloquea con FOR UPDATE |
+| actualizado_en | timestamptz | Momento del último consecutivo |
 
 #### `outbox_evento` (base)
 
@@ -230,10 +231,10 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 1: Setup (Infraestructura Compartida)
 
-- [ ] T001 Crear la carpeta `modulo-1-pacientes` dentro del repositorio (ramas `main` y `develop` del repositorio) con su `package.json`; los documentos comunes y las plantillas están en `docs/` de la raíz
-- [ ] T002 [P] Scaffolding NestJS 10 con la estructura de [Project Structure](#project-structure) y el frontend React + Vite en `frontend/` (puerto 5171)
-- [ ] T003 [P] ESLint + Prettier, `tsconfig` estricto y scripts `start:dev`, `test`, `test:e2e`, `lint`
-- [ ] T004 [P] Levantar el `docker-compose.yml` de la raíz con `docker compose up -d --wait` (PostgreSQL con las cinco bases, RabbitMQ y Mailpit) y crear `.env.example` con las variables de arriba
+- [ ] T001 Crear la carpeta `modulo-1-pacientes` dentro del repositorio (ramas `main` y `develop` del repositorio) con su `package.json`; los documentos comunes y las plantillas están en `docs/` de la raíz (la ejecuta el usuario)
+- [x] T002 [P] Scaffolding NestJS 10 con la estructura de [Project Structure](#project-structure) y el frontend React + Vite en `frontend/` (puerto 5171)
+- [x] T003 [P] ESLint + Prettier, `tsconfig` estricto y scripts `start:dev`, `test`, `test:e2e`, `lint`
+- [ ] T004 [P] Levantar el `docker-compose.yml` de la raíz con `docker compose up -d --wait` (PostgreSQL con las cinco bases, RabbitMQ y Mailpit) y crear `.env.example` con las variables de arriba (la ejecuta el usuario)
 
 ---
 
@@ -241,17 +242,17 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 **CRÍTICO**: ninguna feature empieza antes de completar esta fase.
 
-- [ ] T005 Autenticación: `JwtGuard` con Passport-JWT que valida RS256 con `PLATAFORMA_JWKS_URL` (o la clave PEM local), `@Roles()`, `RolesGuard` y `SedeGuard` (`X-Sede-Id` ∈ claim `sedes`); en desarrollo, tokens de `scripts/token-dev.ts` de M0
-- [ ] T006 Contexto de petición con `clinicaId`, `usuarioId`, `roles`, `sedes`, `zonaHoraria` y `correlacionId` (generado si no llega `X-Correlacion-Id`)
-- [ ] T007 [P] `ErrorApi` y `ExceptionFilter` global: errores de dominio tipados → 400 (datos inválidos o faltantes), 401 (sin token, token inválido o credenciales/usuario no válidos), 403 (rol o sede no permitidos), 404 (recurso inexistente en la clínica), 409 (conflicto con el estado actual, incluida `VERSION_EN_CONFLICTO`); fallas de dependencia → 424 (el módulo consultado no respondió a tiempo, respondió 5xx o su circuito está abierto); el resto → 422 `ERROR_INESPERADO`; nunca 5xx
-- [ ] T008 [P] Prisma: `PrismaService`, `prisma/schema.prisma`, Prisma Migrate y helper de transacciones; middleware de prueba que verifica el filtro por `clinica_id`
-- [ ] T009 Migración base con `contador_consecutivo`, `outbox_evento`
-- [ ] T010 Outbox: adaptador de acceso a datos `OutboxRepository.agregar(sobre)` dentro de la transacción y relevo `@nestjs/schedule` cada segundo con *publisher confirms*, reintentos y registro de `ultimo_error`
-- [ ] T011 Conexión RabbitMQ con `amqplib` (reconexión, `assertExchange` de `veterinaria.events`)
-- [ ] T012 Cliente HTTP base (`@nestjs/axios` + `opossum`) que reenvía `Authorization`, `X-Modulo-Cliente: PACIENTES`, `X-Correlacion-Id` y `X-Sede-Id`, y traduce fallas a `424 <MODULO>_NO_DISPONIBLE`
-- [ ] T013 [P] Health checks (`@nestjs/terminus`) de base de datos y RabbitMQ; OpenAPI en `/docs`
-- [ ] T014 [P] Pruebas de arquitectura en `test/architecture/` (reglas 1 a 5 y marca `Feature MN-NNN`)
-- [ ] T015 [P] Frontend base: SSO con M0 (`sso.ts`), barra superior con sede activa (`GET /api/sedes` de M0), cliente HTTP con `X-Sede-Id` y manejo de `ErrorApi`
+- [x] T005 Autenticación: `JwtGuard` con Passport-JWT que valida RS256 con `PLATAFORMA_JWKS_URL` (o la clave PEM local), `@Roles()`, `RolesGuard` y `SedeGuard` (`X-Sede-Id` ∈ claim `sedes`); en desarrollo, tokens de `scripts/token-dev.ts` de M0
+- [x] T006 Contexto de petición con `clinicaId`, `usuarioId`, `roles`, `sedes`, `zonaHoraria` y `correlacionId` (generado si no llega `X-Correlacion-Id`)
+- [x] T007 [P] `ErrorApi` y `ExceptionFilter` global: errores de dominio tipados → 400 (datos inválidos o faltantes), 401 (sin token, token inválido o credenciales/usuario no válidos), 403 (rol o sede no permitidos), 404 (recurso inexistente en la clínica), 409 (conflicto con el estado actual, incluida `VERSION_EN_CONFLICTO`); fallas de dependencia → 424 (el módulo consultado no respondió a tiempo, respondió 5xx o su circuito está abierto); el resto → 422 `ERROR_INESPERADO`; nunca 5xx
+- [x] T008 [P] Prisma: `PrismaService`, `prisma/schema.prisma`, Prisma Migrate y helper de transacciones; middleware de prueba que verifica el filtro por `clinica_id`
+- [ ] T009 Migración base con `contador_consecutivo`, `outbox_evento` (la migración está escrita y validada con Prisma, pero no se ha aplicado a un PostgreSQL real; se marca al ejecutarla)
+- [x] T010 Outbox: adaptador de acceso a datos `OutboxRepository.agregar(sobre)` dentro de la transacción y relevo `@nestjs/schedule` cada segundo con *publisher confirms*, reintentos y registro de `ultimo_error`
+- [x] T011 Conexión RabbitMQ con `amqplib` (reconexión, `assertExchange` de `veterinaria.events`)
+- [x] T012 Cliente HTTP base (`@nestjs/axios` + `opossum`) que reenvía `Authorization`, `X-Modulo-Cliente: PACIENTES`, `X-Correlacion-Id` y `X-Sede-Id`, y traduce fallas a `424 <MODULO>_NO_DISPONIBLE`
+- [x] T013 [P] Health checks (`@nestjs/terminus`) de base de datos y RabbitMQ; OpenAPI en `/docs`
+- [x] T014 [P] Pruebas de arquitectura en `test/architecture/` (reglas 1 a 5 y marca `Feature MN-NNN`)
+- [x] T015 [P] Frontend base: SSO con M0 (`sso.ts`), barra superior con sede activa (`GET /api/sedes` de M0), cliente HTTP con `X-Sede-Id` y manejo de `ErrorApi`
 
 **Checkpoint Base**: el servicio arranca, valida tokens de M0 (o de `token-dev`), responde `ErrorApi` y, si aplica, publica y consume eventos de prueba.
 

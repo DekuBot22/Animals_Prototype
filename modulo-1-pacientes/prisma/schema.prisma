@@ -1,4 +1,8 @@
 // Feature BASE
+// Feature M1-001
+// Feature M1-002
+// Feature M1-003
+// Feature M1-004
 generator client {
   provider = "prisma-client-js"
 }
@@ -31,4 +35,214 @@ model ContadorConsecutivo {
 
   @@id([clinicaId, tipo])
   @@map("contador_consecutivo")
+}
+
+// Feature M1-001 · catálogo de especies, razas y esquemas de vacunación (contexto `catalogos`).
+// Nada de este catálogo se borra físicamente (BR-002): se desactiva. El índice único de `raza`
+// sobre `lower(nombre)` no se puede declarar en Prisma: vive en la migración, escrito a mano.
+model Especie {
+  id        String  @id @db.Uuid
+  clinicaId String  @map("clinica_id") @db.Uuid
+  codigo    String
+  nombre    String
+  activa    Boolean @default(true)
+  version   Int     @default(1)
+
+  razas    Raza[]
+  esquemas EsquemaVacunacion[]
+  mascotas Mascota[]
+
+  @@unique([clinicaId, codigo], map: "uq_especie_clinica_codigo")
+  @@map("especie")
+}
+
+model Raza {
+  id        String  @id @db.Uuid
+  clinicaId String  @map("clinica_id") @db.Uuid
+  especieId String  @map("especie_id") @db.Uuid
+  nombre    String
+  activa    Boolean @default(true)
+  version   Int     @default(1)
+
+  especie  Especie   @relation(fields: [especieId], references: [id])
+  mascotas Mascota[]
+
+  @@index([clinicaId, especieId], map: "idx_raza_clinica_especie")
+  @@map("raza")
+}
+
+model EsquemaVacunacion {
+  id             String   @id @db.Uuid
+  clinicaId      String   @map("clinica_id") @db.Uuid
+  especieId      String   @map("especie_id") @db.Uuid
+  nombre         String
+  version        Int      @default(1)
+  actualizadoEn  DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  actualizadoPor String   @map("actualizado_por") @db.Uuid
+
+  especie Especie        @relation(fields: [especieId], references: [id])
+  dosis   EsquemaDosis[]
+
+  @@unique([clinicaId, especieId], map: "uq_esquema_vacunacion_clinica_especie")
+  @@map("esquema_vacunacion")
+}
+
+model EsquemaDosis {
+  id                String  @id @db.Uuid
+  clinicaId         String  @map("clinica_id") @db.Uuid
+  esquemaId         String  @map("esquema_id") @db.Uuid
+  codigo            String
+  nombre            String
+  orden             Int
+  edadMinimaSemanas Int     @map("edad_minima_semanas")
+  intervaloDias     Int?    @map("intervalo_dias")
+  activa            Boolean @default(true)
+
+  esquema EsquemaVacunacion @relation(fields: [esquemaId], references: [id])
+
+  @@unique([esquemaId, codigo], map: "uq_esquema_dosis_esquema_codigo")
+  @@index([clinicaId], map: "idx_esquema_dosis_clinica")
+  @@map("esquema_dosis")
+}
+
+// Feature M1-002 · servicios clínicos con precio base y su historial de cambios de precio (contexto
+// `catalogos`). Archivar no borra (BR-002). El índice único PARCIAL (clinica_id, codigo) WHERE
+// archivado_en IS NULL y los CHECK no se pueden declarar en Prisma: viven en la migración, a mano.
+model Servicio {
+  id                     String    @id @db.Uuid
+  clinicaId              String    @map("clinica_id") @db.Uuid
+  codigo                 String
+  nombre                 String
+  categoria              String
+  duracionMin            Int       @map("duracion_min")
+  agendable              Boolean
+  requiereConsentimiento Boolean   @map("requiere_consentimiento")
+  precioBase             Decimal   @map("precio_base") @db.Decimal(12, 2)
+  preciosPorTamano       Json      @default("{}") @map("precios_por_tamano")
+  categoriaImpuesto      String    @map("categoria_impuesto")
+  activo                 Boolean   @default(true)
+  archivadoEn            DateTime? @map("archivado_en") @db.Timestamptz(6)
+  version                Int       @default(1)
+  creadoPor              String    @map("creado_por") @db.Uuid
+  creadoEn               DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor         String    @map("actualizado_por") @db.Uuid
+  actualizadoEn          DateTime  @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+
+  historial ServicioPrecioHistorial[]
+
+  @@index([clinicaId, categoria], map: "idx_servicio_clinica_categoria")
+  @@map("servicio")
+}
+
+model ServicioPrecioHistorial {
+  id                    String   @id @db.Uuid
+  clinicaId             String   @map("clinica_id") @db.Uuid
+  servicioId            String   @map("servicio_id") @db.Uuid
+  precioAnterior        Decimal  @map("precio_anterior") @db.Decimal(12, 2)
+  precioNuevo           Decimal  @map("precio_nuevo") @db.Decimal(12, 2)
+  preciosTamanoAnterior Json     @default("{}") @map("precios_tamano_anterior")
+  preciosTamanoNuevo    Json     @default("{}") @map("precios_tamano_nuevo")
+  cambiadoPor           String   @map("cambiado_por") @db.Uuid
+  cambiadoPorNombre     String   @map("cambiado_por_nombre")
+  cambiadoEn            DateTime @default(now()) @map("cambiado_en") @db.Timestamptz(6)
+
+  servicio Servicio @relation(fields: [servicioId], references: [id])
+
+  @@index([clinicaId, servicioId, cambiadoEn(sort: Desc)], map: "idx_servicio_precio_historial_servicio")
+  @@map("servicio_precio_historial")
+}
+
+// Feature M1-003 · tutores (contexto `registro`). Un tutor pertenece a una sola clínica (BR-002) y
+// nunca se borra. Lo que Prisma no genera vive en la migración, a mano: extensiones `pg_trgm` y
+// `unaccent`, la función inmutable `f_sin_tildes(text)`, el índice GIN trigram de la búsqueda y los
+// CHECK del formato de documento y teléfono. `actualizado_en` lo escribe el caso de uso (es el
+// instante que viaja en `TUTOR_ACTUALIZADO`), por eso no lleva `@updatedAt`.
+model Tutor {
+  id                  String   @id @db.Uuid
+  clinicaId           String   @map("clinica_id") @db.Uuid
+  tipoDocumento       String   @map("tipo_documento")
+  numeroDocumento     String   @map("numero_documento")
+  nombres             String
+  apellidos           String?
+  email               String?
+  telefono            String?
+  direccion           String?
+  ciudad              String?
+  aceptaRecordatorios Boolean  @default(false) @map("acepta_recordatorios")
+  version             Int      @default(1)
+  creadoPor           String   @map("creado_por") @db.Uuid
+  creadoEn            DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor      String   @map("actualizado_por") @db.Uuid
+  actualizadoEn       DateTime @default(now()) @map("actualizado_en") @db.Timestamptz(6)
+
+  mascotas          Mascota[]
+  historialAnterior MascotaTutorHistorial[] @relation("HistorialTutorAnterior")
+  historialNuevo    MascotaTutorHistorial[] @relation("HistorialTutorNuevo")
+
+  @@unique([clinicaId, tipoDocumento, numeroDocumento], map: "uq_tutor_clinica_documento")
+  @@map("tutor")
+}
+
+// Feature M1-004 · mascotas (contexto `registro`). La historia clínica sigue al animal, no al tutor
+// (BR-001): `tutor_id` cambia, `numero_historia` no. Una mascota no se borra (el número de historia
+// nunca se reutiliza). `numero_historia` sale de `contador_consecutivo` (tipo `HISTORIA`) en la
+// misma transacción del alta, nunca de una secuencia nativa (NFR-001). Los CHECK (sexo, tamaño,
+// estado, microchip de 15 dígitos, peso 0,01 a 999,99, fallecimiento solo si falleció) viven en la
+// migración, a mano. `actualizado_en` lo escribe el caso de uso, como en `tutor`.
+model Mascota {
+  id                         String    @id @db.Uuid
+  clinicaId                  String    @map("clinica_id") @db.Uuid
+  tutorId                    String    @map("tutor_id") @db.Uuid
+  numeroHistoria             String    @map("numero_historia")
+  nombre                     String
+  especieId                  String    @map("especie_id") @db.Uuid
+  razaId                     String?   @map("raza_id") @db.Uuid
+  sexo                       String
+  fechaNacimiento            DateTime? @map("fecha_nacimiento") @db.Date
+  fechaNacimientoEstimada    Boolean   @default(false) @map("fecha_nacimiento_estimada")
+  color                      String?
+  microchip                  String?
+  esterilizado               Boolean
+  tamano                     String
+  pesoKg                     Decimal?  @map("peso_kg") @db.Decimal(6, 2)
+  alergias                   String?
+  condicionesCronicas        String?   @map("condiciones_cronicas")
+  alertaComportamiento       String?   @map("alerta_comportamiento")
+  estado                     String    @default("ACTIVA")
+  fechaFallecimiento         DateTime? @map("fecha_fallecimiento") @db.Date
+  causaFallecimiento         String?   @map("causa_fallecimiento")
+  fallecimientoRegistradoPor String?   @map("fallecimiento_registrado_por") @db.Uuid
+  version                    Int       @default(1)
+  creadoPor                  String    @map("creado_por") @db.Uuid
+  creadoEn                   DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor             String    @map("actualizado_por") @db.Uuid
+  actualizadoEn              DateTime  @default(now()) @map("actualizado_en") @db.Timestamptz(6)
+
+  tutor     Tutor                   @relation(fields: [tutorId], references: [id])
+  especie   Especie                 @relation(fields: [especieId], references: [id])
+  raza      Raza?                   @relation(fields: [razaId], references: [id])
+  historial MascotaTutorHistorial[]
+
+  @@unique([clinicaId, numeroHistoria], map: "uq_mascota_clinica_historia")
+  @@unique([clinicaId, microchip], map: "uq_mascota_clinica_microchip")
+  @@index([clinicaId, tutorId], map: "idx_mascota_clinica_tutor")
+  @@map("mascota")
+}
+
+// Feature M1-004 · cambios de tutor de una mascota (FR-006). Solo se agrega; nada se edita ni se borra.
+model MascotaTutorHistorial {
+  id              String   @id @db.Uuid
+  clinicaId       String   @map("clinica_id") @db.Uuid
+  mascotaId       String   @map("mascota_id") @db.Uuid
+  tutorAnteriorId String   @map("tutor_anterior_id") @db.Uuid
+  tutorNuevoId    String   @map("tutor_nuevo_id") @db.Uuid
+  cambiadoPor     String   @map("cambiado_por") @db.Uuid
+  cambiadoEn      DateTime @default(now()) @map("cambiado_en") @db.Timestamptz(6)
+
+  mascota       Mascota @relation(fields: [mascotaId], references: [id])
+  tutorAnterior Tutor   @relation("HistorialTutorAnterior", fields: [tutorAnteriorId], references: [id])
+  tutorNuevo    Tutor   @relation("HistorialTutorNuevo", fields: [tutorNuevoId], references: [id])
+
+  @@index([clinicaId, mascotaId, cambiadoEn], map: "idx_mascota_tutor_historial_mascota")
+  @@map("mascota_tutor_historial")
 }

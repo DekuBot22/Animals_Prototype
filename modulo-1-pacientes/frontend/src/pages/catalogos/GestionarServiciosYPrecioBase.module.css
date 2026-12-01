@@ -1,0 +1,20 @@
+/* Feature M1-002 */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.importe {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.porTamano {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}

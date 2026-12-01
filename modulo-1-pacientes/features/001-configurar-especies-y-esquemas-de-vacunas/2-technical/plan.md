@@ -300,9 +300,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-001-configurar-especies-y-esquemas-de-vacunas` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_configurar_especies_y_esquemas_de_vacunas` con `especie`, `raza`, `esquema_vacunacion`, `esquema_dosis` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/catalogos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M1-001-configurar-especies-y-esquemas-de-vacunas` desde `develop` (la ejecuta el usuario)
+- [ ] T002 Migración Prisma `<fecha>_configurar_especies_y_esquemas_de_vacunas` con `especie`, `raza`, `esquema_vacunacion`, `esquema_dosis` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (escrita a mano; validada con `prisma validate` pero no aplicada a un PostgreSQL real)
+- [x] T003 Registrar en `src/infrastructure/config/catalogos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -314,10 +314,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/catalogos/`: `Especie`, `Raza`, `EsquemaVacunacion` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `ESPECIE_NO_ENCONTRADA` → 404, `ESPECIE_DUPLICADA` → 409, `RAZA_DUPLICADA` → 409, `DOSIS_DUPLICADA` → 409
-- [ ] T006 Puerto de entrada `ConfigurarEspeciesYEsquemasDeVacunasUseCase` y puertos de salida (acceso a datos de `especie`, `raza`, `esquema_vacunacion`, `esquema_dosis`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/catalogos/`: `Especie`, `Raza`, `EsquemaVacunacion` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `ESPECIE_NO_ENCONTRADA` → 404, `ESPECIE_DUPLICADA` → 409, `RAZA_DUPLICADA` → 409, `DOSIS_DUPLICADA` → 409
+- [x] T006 Puerto de entrada `ConfigurarEspeciesYEsquemasDeVacunasUseCase` y puertos de salida (acceso a datos de `especie`, `raza`, `esquema_vacunacion`, `esquema_dosis`)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -331,22 +331,22 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Siembra inicial»: dada una clínica que usa M1 por primera vez, cuando se consulta el catálogo, entonces existen las especies `CANINO`, `FELINO`, `AVE`, `ROEDOR`, `REPTIL` y `OTRO`, editables (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Raza duplicada»: dada la raza Criollo en Canino, cuando se crea otra Criollo en Canino, entonces se rechaza con `RAZA_DUPLICADA` (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Desactivar raza»: dada una raza con mascotas registradas, cuando se desactiva, entonces las mascotas la conservan, pero no se ofrece para nuevas (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Reactivar especie»: dada una especie desactivada, cuando el administrador la reactiva, entonces vuelve a ofrecerse para las mascotas nuevas; las mascotas que ya la tenían no cambian — técnico: `PUT /admin/especies/{especieId}` con `activa = true` (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/catalogos/configurar-especies-y-esquemas-de-vacunas.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Siembra inicial»: dada una clínica que usa M1 por primera vez, cuando se consulta el catálogo, entonces existen las especies `CANINO`, `FELINO`, `AVE`, `ROEDOR`, `REPTIL` y `OTRO`, editables (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Raza duplicada»: dada la raza Criollo en Canino, cuando se crea otra Criollo en Canino, entonces se rechaza con `RAZA_DUPLICADA` (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Desactivar raza»: dada una raza con mascotas registradas, cuando se desactiva, entonces las mascotas la conservan, pero no se ofrece para nuevas (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Reactivar especie»: dada una especie desactivada, cuando el administrador la reactiva, entonces vuelve a ofrecerse para las mascotas nuevas; las mascotas que ya la tenían no cambian — técnico: `PUT /admin/especies/{especieId}` con `activa = true` (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
+- [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/catalogos/configurar-especies-y-esquemas-de-vacunas.service.spec.ts`)
+- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts`) (escrita; se omite sin `TEST_DATABASE_URL`, no se ha ejecutado contra PostgreSQL real)
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] `GET /api/especies` (Especies con sus razas): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T015 [US1] `POST /admin/especies` (Crea especie): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `ESPECIE_DUPLICADA`
-- [ ] T016 [US1] `PUT /admin/especies/{especieId}` (Renombra, activa o desactiva): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ESPECIE_NO_ENCONTRADA`, `VERSION_EN_CONFLICTO`
-- [ ] T017 [US1] `POST /admin/especies/{especieId}/razas` (Crea raza): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ESPECIE_NO_ENCONTRADA`, `RAZA_DUPLICADA`
-- [ ] T018 [US1] `PUT /admin/razas/{razaId}` (Renombra, activa o desactiva raza): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `RAZA_DUPLICADA`, `VERSION_EN_CONFLICTO`
-- [ ] T019 [US1] Sembrar especies por defecto de forma perezosa e idempotente (`INSERT … ON CONFLICT DO NOTHING`) al primer acceso de la clínica
-- [ ] T020 [US1] Pantalla «Especies y vacunas» (`/configuracion/especies`) en `frontend/src/pages/catalogos/ConfigurarEspeciesYEsquemasDeVacunasPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T014 [US1] `GET /api/especies` (Especies con sus razas): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T015 [US1] `POST /admin/especies` (Crea especie): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `ESPECIE_DUPLICADA`
+- [x] T016 [US1] `PUT /admin/especies/{especieId}` (Renombra, activa o desactiva): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ESPECIE_NO_ENCONTRADA`, `VERSION_EN_CONFLICTO`
+- [x] T017 [US1] `POST /admin/especies/{especieId}/razas` (Crea raza): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ESPECIE_NO_ENCONTRADA`, `RAZA_DUPLICADA`
+- [x] T018 [US1] `PUT /admin/razas/{razaId}` (Renombra, activa o desactiva raza): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `RAZA_DUPLICADA`, `VERSION_EN_CONFLICTO`
+- [x] T019 [US1] Sembrar especies por defecto de forma perezosa e idempotente (`INSERT … ON CONFLICT DO NOTHING`) al primer acceso de la clínica
+- [x] T020 [US1] Pantalla «Especies y vacunas» (`/configuracion/especies`) en `frontend/src/pages/catalogos/ConfigurarEspeciesYEsquemasDeVacunasPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -360,15 +360,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T021 [P] [US2] Prueba «Guardar esquema»: dada la especie Canino, cuando guarda las dosis Múltiple (cada 21 días) y Rabia (cada 365 días), entonces el esquema queda vigente y las dosis conservan su código (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
-- [ ] T022 [P] [US2] Prueba «Código repetido»: dado un esquema con dos dosis `RABIA`, cuando se guarda, entonces se rechaza con `DOSIS_DUPLICADA` y el esquema anterior sigue igual (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
-- [ ] T023 [P] [US2] Prueba «Cambio de intervalo»: dado vacunas ya aplicadas con la regla anterior, cuando se cambia el intervalo, entonces las próximas dosis ya calculadas no cambian; solo las nuevas aplicaciones usan el intervalo nuevo (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
+- [x] T021 [P] [US2] Prueba «Guardar esquema»: dada la especie Canino, cuando guarda las dosis Múltiple (cada 21 días) y Rabia (cada 365 días), entonces el esquema queda vigente y las dosis conservan su código (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
+- [x] T022 [P] [US2] Prueba «Código repetido»: dado un esquema con dos dosis `RABIA`, cuando se guarda, entonces se rechaza con `DOSIS_DUPLICADA` y el esquema anterior sigue igual (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
+- [x] T023 [P] [US2] Prueba «Cambio de intervalo»: dado vacunas ya aplicadas con la regla anterior, cuando se cambia el intervalo, entonces las próximas dosis ya calculadas no cambian; solo las nuevas aplicaciones usan el intervalo nuevo (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T024 [US2] `GET /api/esquemas-vacunacion/{especieId}` (Esquema vigente): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ESPECIE_NO_ENCONTRADA`
-- [ ] T025 [US2] `PUT /admin/esquemas-vacunacion/{especieId}` (Reemplaza el esquema): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `ESPECIE_NO_ENCONTRADA`, `DOSIS_DUPLICADA`, `VERSION_EN_CONFLICTO`
-- [ ] T026 [US2] Reemplazo del esquema en una transacción: conserva el `id` de las dosis por `dosisCodigo`, marca inactivas las que desaparecen
+- [x] T024 [US2] `GET /api/esquemas-vacunacion/{especieId}` (Esquema vigente): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ESPECIE_NO_ENCONTRADA`
+- [x] T025 [US2] `PUT /admin/esquemas-vacunacion/{especieId}` (Reemplaza el esquema): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `ESPECIE_NO_ENCONTRADA`, `DOSIS_DUPLICADA`, `VERSION_EN_CONFLICTO`
+- [x] T026 [US2] Reemplazo del esquema en una transacción: conserva el `id` de las dosis por `dosisCodigo`, marca inactivas las que desaparecen
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -378,9 +378,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T027 Cubrir con prueba y código: El esquema se reemplaza completo en una sola operación; quitar una dosis la marca inactiva (no se borra) para no romper el historial.
-- [ ] T028 Cubrir con prueba y código: Una especie inactiva no se ofrece para mascotas nuevas; las existentes la conservan.
-- [ ] T029 Cubrir con prueba y código: Una dosis sin intervalo es la última del esquema (no genera próxima dosis).
+- [x] T027 Cubrir con prueba y código: El esquema se reemplaza completo en una sola operación; quitar una dosis la marca inactiva (no se borra) para no romper el historial.
+- [x] T028 Cubrir con prueba y código: Una especie inactiva no se ofrece para mascotas nuevas; las existentes la conservan.
+- [x] T029 Cubrir con prueba y código: Una dosis sin intervalo es la última del esquema (no genera próxima dosis).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -388,11 +388,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T030 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T031 Verificar NFR-001 — Consistencia: el reemplazo del esquema es atómico.
-- [ ] T032 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T033 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-configurar-especies-y-esquemas-de-vacunas.md` con `docs/test-case-template.md`
-- [ ] T034 Revisar la marca `// Feature M1-001` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T030 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores (cubierto por la prueba e2e de `/docs-json`)
+- [x] T031 Verificar NFR-001 — Consistencia: el reemplazo del esquema es atómico.
+- [ ] T032 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature (medido con las pruebas e2e y unitarias; la parte de rendimiento sobre PostgreSQL real queda sin medir)
+- [x] T033 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-configurar-especies-y-esquemas-de-vacunas.md` con `docs/test-case-template.md`
+- [x] T034 Revisar la marca `// Feature M1-001` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

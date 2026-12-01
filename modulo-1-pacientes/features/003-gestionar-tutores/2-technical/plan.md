@@ -221,10 +221,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-003-gestionar-tutores` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_gestionar_tutores` con `tutor` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/registro.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Registrar `TUTOR_ACTUALIZADO` (routing `pacientes.tutor.actualizado`) en el catálogo de eventos del relevo del outbox
+- [ ] T001 Crear la rama `feature/M1-003-gestionar-tutores` desde `develop` (la ejecuta el usuario)
+- [ ] T002 Migración Prisma `<fecha>_gestionar_tutores` con `tutor` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (escrita a mano en `prisma/migrations/20261201000300_gestionar_tutores/`, con las extensiones, `f_sin_tildes`, el índice único, el GIN trigram y los CHECK; validada con `prisma validate` pero no aplicada a un PostgreSQL real, así que «corre en limpio» está sin verificar)
+- [x] T003 Registrar en `src/infrastructure/config/registro.module.ts` los tokens de los puertos de esta feature y sus adaptadores (`registro.module.ts`; también importado en `app.module.ts`; el arranque completo se prueba en `app-completa.e2e-spec.ts`)
+- [x] T004 Registrar `TUTOR_ACTUALIZADO` (routing `pacientes.tutor.actualizado`) en el catálogo de eventos del relevo del outbox (ya estaba declarado por la base en `modulo.config.ts`; verificado por la prueba de contrato y por el outbox, que rechaza un evento no declarado)
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -236,11 +236,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/registro/`: `Tutor` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TUTOR_NO_ENCONTRADO` → 404, `DOCUMENTO_DUPLICADO` → 409, `DOCUMENTO_INVALIDO` → 400, `BUSQUEDA_MUY_CORTA` → 400
-- [ ] T007 Puerto de entrada `GestionarTutoresUseCase` y puertos de salida (acceso a datos de `tutor`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T009 Mapeador `SobreEvento<TutorActualizadoDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
+- [x] T005 [P] Modelo de dominio en `src/domain/model/registro/`: `Tutor` con sus invariantes (sin NestJS ni Prisma)
+- [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TUTOR_NO_ENCONTRADO` → 404, `DOCUMENTO_DUPLICADO` → 409, `DOCUMENTO_INVALIDO` → 400, `BUSQUEDA_MUY_CORTA` → 400 (el filtro global traduce `ErrorDominio` por su código y HTTP; verificado en e2e con los cuatro códigos)
+- [x] T007 Puerto de entrada `GestionarTutoresUseCase` y puertos de salida (acceso a datos de `tutor`)
+- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (adaptador y prueba de integración de aislamiento escritos; se omite sin `TEST_DATABASE_URL`, no se ha ejecutado contra PostgreSQL real; el filtro por clínica sí se verifica con una prueba de arquitectura y otra unitaria)
+- [x] T009 Mapeador `SobreEvento<TutorActualizadoDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento` (`datosDeTutorActualizado` + `TutorEventosOutbox` sobre `FabricaSobres` y `OutboxPort`)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -254,20 +254,20 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] Prueba «Registro»: dado un documento que no existe en la clínica, cuando registra al tutor con CC, nombres, teléfono y correo, entonces queda guardado con `aceptaRecordatorios = false` salvo que lo marque (`test/e2e/gestionar-tutores.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Documento repetido»: dado un tutor con CC 1082345678, cuando se registra otro con el mismo documento, entonces se rechaza con `DOCUMENTO_DUPLICADO` y se ofrece abrir el existente (`test/e2e/gestionar-tutores.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Empresa como tutor»: dado un tutor con NIT, cuando se registra, entonces se pide razón social en lugar de nombres y apellidos (`test/e2e/gestionar-tutores.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Documento con formato inválido»: dado un tutor con tipo de documento CC, cuando se registra con el número 12AB, entonces se rechaza con `DOCUMENTO_INVALIDO` (`test/e2e/gestionar-tutores.e2e-spec.ts`)
-- [ ] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/registro/gestionar-tutores.service.spec.ts`)
-- [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/registro/gestionar-tutores.repository.spec.ts`)
-- [ ] T016 [P] [US1] Prueba de contrato: el sobre de `TUTOR_ACTUALIZADO` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/tutor-actualizado.publicacion.contract-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Registro»: dado un documento que no existe en la clínica, cuando registra al tutor con CC, nombres, teléfono y correo, entonces queda guardado con `aceptaRecordatorios = false` salvo que lo marque (`test/e2e/gestionar-tutores.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Documento repetido»: dado un tutor con CC 1082345678, cuando se registra otro con el mismo documento, entonces se rechaza con `DOCUMENTO_DUPLICADO` y se ofrece abrir el existente (`test/e2e/gestionar-tutores.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Empresa como tutor»: dado un tutor con NIT, cuando se registra, entonces se pide razón social en lugar de nombres y apellidos (`test/e2e/gestionar-tutores.e2e-spec.ts`)
+- [x] T013 [P] [US1] Prueba «Documento con formato inválido»: dado un tutor con tipo de documento CC, cuando se registra con el número 12AB, entonces se rechaza con `DOCUMENTO_INVALIDO` (`test/e2e/gestionar-tutores.e2e-spec.ts`)
+- [x] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/registro/gestionar-tutores.service.spec.ts`)
+- [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/registro/gestionar-tutores.repository.spec.ts`) (escrita; se omite sin `TEST_DATABASE_URL`, no se ha ejecutado contra PostgreSQL real)
+- [x] T016 [P] [US1] Prueba de contrato: el sobre de `TUTOR_ACTUALIZADO` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/tutor-actualizado.publicacion.contract-spec.ts`) (`test/contract/tutor-actualizado.publicacion.spec.ts`: Jest solo recoge `*.spec.ts`, por eso no se llama `.contract-spec.ts`; lee `docs/contratos-integracion.md` y compara con el sobre real escrito en el outbox)
 
 ### Implementation for User Story 1
 
-- [ ] T017 [US1] `GET /api/tutores` (Busca tutores): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA, VETERINARIO)` → caso de uso → acceso a datos — errores: `BUSQUEDA_MUY_CORTA`
-- [ ] T018 [US1] `POST /api/tutores` (Registra tutor): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `DOCUMENTO_DUPLICADO`, `DOCUMENTO_INVALIDO`
-- [ ] T019 [US1] VO `DocumentoIdentidad` con las reglas por tipo; búsqueda sin tildes con una función inmutable `f_sin_tildes(text)` que envuelve `unaccent` y un índice GIN trigram (`pg_trgm`) sobre `f_sin_tildes(nombres || ' ' || apellidos || ' ' || numero_documento)`
-- [ ] T020 [US1] Pantalla «Tutores» (`/tutores`) en `frontend/src/pages/registro/GestionarTutoresPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T017 [US1] `GET /api/tutores` (Busca tutores): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA, VETERINARIO)` → caso de uso → acceso a datos — errores: `BUSQUEDA_MUY_CORTA` (hecho: endpoint, roles, `BUSQUEDA_MUY_CORTA` y `mascotasActivas` real, que cuenta solo las mascotas `ACTIVA` del tutor; completado con M1-004 y probado en unitarias, e2e y de infraestructura)
+- [x] T018 [US1] `POST /api/tutores` (Registra tutor): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `DOCUMENTO_DUPLICADO`, `DOCUMENTO_INVALIDO`
+- [ ] T019 [US1] VO `DocumentoIdentidad` con las reglas por tipo; búsqueda sin tildes con una función inmutable `f_sin_tildes(text)` que envuelve `unaccent` y un índice GIN trigram (`pg_trgm`) sobre `f_sin_tildes(nombres || ' ' || apellidos || ' ' || numero_documento)` (hecho y probado: VO `DocumentoIdentidad` y la expresión de búsqueda, igual en el código y en el índice; falta verificar contra PostgreSQL que `f_sin_tildes` es inmutable, que se puede indexar y que el planificador usa el índice trigram)
+- [x] T020 [US1] Pantalla «Tutores» (`/tutores`) en `frontend/src/pages/registro/GestionarTutoresPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica  (`/tutores`; 30 pruebas de la pantalla)
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -281,15 +281,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T021 [P] [US2] Prueba «Retirar autorización»: dado un tutor con dos mascotas y avisos pendientes que aceptaba recordatorios, cuando se desmarca la autorización, entonces se publica un `TUTOR_ACTUALIZADO` y M2 deja sin enviar los recordatorios y avisos pendientes de ese tutor (M2-018) (`test/e2e/gestionar-tutores.e2e-spec.ts`)
-- [ ] T022 [P] [US2] Prueba «Cambio de correo»: dado un tutor con un aviso de vacuna programado, cuando se corrige su correo, entonces M2 envía el aviso al correo nuevo (`test/e2e/gestionar-tutores.e2e-spec.ts`)
-- [ ] T023 [P] [US2] Prueba «Cambio sin efecto en contacto»: dado un tutor, cuando se corrige solo su dirección, entonces no se publica ningún evento (`test/e2e/gestionar-tutores.e2e-spec.ts`)
-- [ ] T024 [P] [US2] Prueba «Edición concurrente»: dadas dos recepcionistas editando el mismo tutor, cuando guarda la segunda con versión vieja, entonces se rechaza con `VERSION_EN_CONFLICTO` (`test/e2e/gestionar-tutores.e2e-spec.ts`)
+- [ ] T021 [P] [US2] Prueba «Retirar autorización»: dado un tutor con dos mascotas y avisos pendientes que aceptaba recordatorios, cuando se desmarca la autorización, entonces se publica un `TUTOR_ACTUALIZADO` y M2 deja sin enviar los recordatorios y avisos pendientes de ese tutor (M2-018) (`test/e2e/gestionar-tutores.e2e-spec.ts`) (publicación verificada: el aviso con la autorización en falso queda en el outbox y cumple el contrato; «M2 deja sin enviar» es de M2-018, que aún no existe)
+- [ ] T022 [P] [US2] Prueba «Cambio de correo»: dado un tutor con un aviso de vacuna programado, cuando se corrige su correo, entonces M2 envía el aviso al correo nuevo (`test/e2e/gestionar-tutores.e2e-spec.ts`) (publicación verificada con el correo nuevo; «M2 envía al correo nuevo» es de M2-018, que aún no existe)
+- [x] T023 [P] [US2] Prueba «Cambio sin efecto en contacto»: dado un tutor, cuando se corrige solo su dirección, entonces no se publica ningún evento (`test/e2e/gestionar-tutores.e2e-spec.ts`)
+- [x] T024 [P] [US2] Prueba «Edición concurrente»: dadas dos recepcionistas editando el mismo tutor, cuando guarda la segunda con versión vieja, entonces se rechaza con `VERSION_EN_CONFLICTO` (`test/e2e/gestionar-tutores.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T025 [US2] `PUT /api/tutores/{tutorId}` (Edita tutor): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `TUTOR_NO_ENCONTRADO`, `DOCUMENTO_DUPLICADO`, `DOCUMENTO_INVALIDO`, `VERSION_EN_CONFLICTO`
-- [ ] T026 [US2] Comparar el tutor antes y después de guardar; si cambió algún dato de contacto o la autorización, escribir el `TUTOR_ACTUALIZADO` en `outbox_evento` dentro de la misma transacción
+- [x] T025 [US2] `PUT /api/tutores/{tutorId}` (Edita tutor): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `TUTOR_NO_ENCONTRADO`, `DOCUMENTO_DUPLICADO`, `DOCUMENTO_INVALIDO`, `VERSION_EN_CONFLICTO`
+- [x] T026 [US2] Comparar el tutor antes y después de guardar; si cambió algún dato de contacto o la autorización, escribir el `TUTOR_ACTUALIZADO` en `outbox_evento` dentro de la misma transacción
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -299,10 +299,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T027 Cubrir con prueba y código: La búsqueda ignora tildes y mayúsculas.
-- [ ] T028 Cubrir con prueba y código: Un tutor no se borra; si ya no tiene mascotas activas simplemente deja de aparecer en las búsquedas por mascota.
-- [ ] T029 Cubrir con prueba y código: El veterinario puede buscar y ver tutores, pero no crearlos ni editarlos.
-- [ ] T030 Cubrir con prueba y código: Cambiar el documento de un tutor está permitido (error de digitación) y queda auditado; las facturas ya emitidas conservan el documento con el que se emitieron.
+- [ ] T027 Cubrir con prueba y código: La búsqueda ignora tildes y mayúsculas. (prueba e2e y unitaria con el doble en memoria, que normaliza igual; la parte real —`f_sin_tildes` en PostgreSQL— queda en la prueba de integración, no ejecutada)
+- [ ] T028 Cubrir con prueba y código: Un tutor no se borra; si ya no tiene mascotas activas simplemente deja de aparecer en las búsquedas por mascota. (hecho: no hay operación de borrado, probado; hecho con M1-004: `mascotasActivas` real y el tutor queda con lista vacía tras transferir o fallecer sus mascotas; falta la búsqueda por mascota, que es de M1-006, por eso sigue sin marcar)
+- [x] T029 Cubrir con prueba y código: El veterinario puede buscar y ver tutores, pero no crearlos ni editarlos.
+- [x] T030 Cubrir con prueba y código: Cambiar el documento de un tutor está permitido (error de digitación) y queda auditado; las facturas ya emitidas conservan el documento con el que se emitieron. (la auditoría es `actualizado_por`/`actualizado_en` más el aviso con el documento nuevo; no se guarda el documento anterior: ver decisión 9 en implementacion.md)
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -310,12 +310,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T031 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T032 Verificar NFR-001 — Privacidad: los datos personales solo se muestran a roles de la clínica; los logs no guardan documentos completos.
-- [ ] T033 Verificar NFR-002 — La búsqueda de tutores responde de forma ágil aunque la clínica tenga muchos tutores registrados. — *técnico*: p95 < 300 ms con 50.000 tutores
-- [ ] T034 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T035 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-003-gestionar-tutores.md` con `docs/test-case-template.md`
-- [ ] T036 Revisar la marca `// Feature M1-003` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T031 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T032 Verificar NFR-001 — Privacidad: los datos personales solo se muestran a roles de la clínica; los logs no guardan documentos completos. (prueba de arquitectura sin logs; los detalles de error no repiten el documento; el adaptador de Prisma oculta los datos de la consulta)
+- [ ] T033 Verificar NFR-002 — La búsqueda de tutores responde de forma ágil aunque la clínica tenga muchos tutores registrados. — *técnico*: p95 < 300 ms con 50.000 tutores (prueba de integración con 50.000 tutores escrita y sin ejecutar: necesita PostgreSQL; la expresión coincide con la del índice GIN)
+- [x] T034 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature (SC-001 y SC-002 con sus pruebas e2e; el índice único real queda para la prueba de integración)
+- [x] T035 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-003-gestionar-tutores.md` con `docs/test-case-template.md`
+- [x] T036 Revisar la marca `// Feature M1-003` en todos los archivos y que `npm test` y `npm run lint` pasen (marca verificada por la prueba de arquitectura; `npm test` y `npm run lint` en verde)
 
 ---
 

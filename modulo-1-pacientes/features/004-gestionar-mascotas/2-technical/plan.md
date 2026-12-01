@@ -269,10 +269,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-004-gestionar-mascotas` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_gestionar_mascotas` con `mascota`, `mascota_tutor_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/registro.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Registrar `TUTOR_ACTUALIZADO` (routing `pacientes.tutor.actualizado`) en el catálogo de eventos del relevo del outbox
+- [ ] T001 Crear la rama `feature/M1-004-gestionar-mascotas` desde `develop` (la crea el usuario: no se usa git en esta entrega)
+- [ ] T002 Migración Prisma `<fecha>_gestionar_mascotas` con `mascota`, `mascota_tutor_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (hecha: `prisma/migrations/20261201000400_gestionar_mascotas/migration.sql`, validada con `prisma validate`/`format`; falta ejecutarla en un PostgreSQL real)
+- [x] T003 Registrar en `src/infrastructure/config/registro.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T004 Registrar `TUTOR_ACTUALIZADO` (routing `pacientes.tutor.actualizado`) en el catálogo de eventos del relevo del outbox (`TUTOR_ACTUALIZADO` ya estaba declarado en `modulo.config.ts`; ahora se publica también con motivo `CAMBIO_DE_TUTOR`, verificado por la prueba de contrato)
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -284,11 +284,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/registro/`: `Mascota`, `HistorialTutor` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `MASCOTA_NO_ENCONTRADA` → 404, `MICROCHIP_DUPLICADO` → 409, `MASCOTA_FALLECIDA` → 409, `RAZA_NO_CORRESPONDE` → 400. Reutiliza `TUTOR_NO_ENCONTRADO` (M1-003), `ESPECIE_NO_ENCONTRADA` (M1-001)
-- [ ] T007 Puerto de entrada `GestionarMascotasUseCase` y puertos de salida (acceso a datos de `mascota`, `mascota_tutor_historial`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T009 Mapeador `SobreEvento<TutorActualizadoDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
+- [x] T005 [P] Modelo de dominio en `src/domain/model/registro/`: `Mascota`, `HistorialTutor` con sus invariantes (sin NestJS ni Prisma)
+- [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `MASCOTA_NO_ENCONTRADA` → 404, `MICROCHIP_DUPLICADO` → 409, `MASCOTA_FALLECIDA` → 409, `RAZA_NO_CORRESPONDE` → 400. Reutiliza `TUTOR_NO_ENCONTRADO` (M1-003), `ESPECIE_NO_ENCONTRADA` (M1-001)
+- [x] T007 Puerto de entrada `GestionarMascotasUseCase` y puertos de salida (acceso a datos de `mascota`, `mascota_tutor_historial`)
+- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: adaptadores Prisma con `clinicaId` en cada consulta, probado con dobles; la prueba de integración de aislamiento queda por correr con PostgreSQL real, T014)
+- [x] T009 Mapeador `SobreEvento<TutorActualizadoDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -302,18 +302,18 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] Prueba «Registro»: dado un tutor existente y la especie Canino, cuando registra a Luna, hembra, mediana, 12 kg, entonces queda `ACTIVA` con el siguiente número de historia (`HC-000124`) (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Raza de otra especie»: dada la raza Persa (Felino), cuando se registra un Canino con esa raza, entonces se rechaza con `RAZA_NO_CORRESPONDE` (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Microchip repetido»: dada una mascota con microchip 985112003456789, cuando se registra otra con el mismo, entonces se rechaza con `MICROCHIP_DUPLICADO` (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/registro/gestionar-mascotas.service.spec.ts`)
-- [ ] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/registro/gestionar-mascotas.repository.spec.ts`)
-- [ ] T015 [P] [US1] Prueba de contrato: el sobre de `TUTOR_ACTUALIZADO` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/tutor-actualizado.publicacion.contract-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Registro»: dado un tutor existente y la especie Canino, cuando registra a Luna, hembra, mediana, 12 kg, entonces queda `ACTIVA` con el siguiente número de historia (`HC-000124`) (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Raza de otra especie»: dada la raza Persa (Felino), cuando se registra un Canino con esa raza, entonces se rechaza con `RAZA_NO_CORRESPONDE` (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Microchip repetido»: dada una mascota con microchip 985112003456789, cuando se registra otra con el mismo, entonces se rechaza con `MICROCHIP_DUPLICADO` (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
+- [x] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/registro/gestionar-mascotas.service.spec.ts`)
+- [ ] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/registro/gestionar-mascotas.repository.spec.ts`) (escrita en `test/integration/registro/gestionar-mascotas.repository.spec.ts`; se omite sin `TEST_DATABASE_URL`, no se ejecutó aquí)
+- [x] T015 [P] [US1] Prueba de contrato: el sobre de `TUTOR_ACTUALIZADO` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/tutor-actualizado.publicacion.contract-spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] `POST /api/mascotas` (Registra mascota): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `TUTOR_NO_ENCONTRADO`, `ESPECIE_NO_ENCONTRADA`, `RAZA_NO_CORRESPONDE`, `MICROCHIP_DUPLICADO`
-- [ ] T017 [US1] Asignar `numero_historia` con `contador_consecutivo` (tipo `HISTORIA`) dentro de la misma transacción del insert
-- [ ] T018 [US1] Pantalla «Ficha de la mascota» (`/mascotas`) en `frontend/src/pages/registro/GestionarMascotasPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T016 [US1] `POST /api/mascotas` (Registra mascota): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `TUTOR_NO_ENCONTRADO`, `ESPECIE_NO_ENCONTRADA`, `RAZA_NO_CORRESPONDE`, `MICROCHIP_DUPLICADO`
+- [x] T017 [US1] Asignar `numero_historia` con `contador_consecutivo` (tipo `HISTORIA`) dentro de la misma transacción del insert
+- [x] T018 [US1] Pantalla «Ficha de la mascota» (`/mascotas`) en `frontend/src/pages/registro/GestionarMascotasPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica (hecho: `/mascotas` con carga, vacío, error, edad «aprox.», alertas, edición y cambio de tutor; 18 pruebas Vitest)
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -327,14 +327,14 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T019 [P] [US2] Prueba «Alerta visible»: dada una mascota sin alertas, cuando se registra la alergia a penicilina, entonces aparece como alerta en todas las pantallas que muestran la mascota (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
-- [ ] T020 [P] [US2] Prueba «Mascota fallecida»: dada una mascota `FALLECIDA`, cuando se intenta editar, entonces se rechaza con `MASCOTA_FALLECIDA` (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
+- [x] T019 [P] [US2] Prueba «Alerta visible»: dada una mascota sin alertas, cuando se registra la alergia a penicilina, entonces aparece como alerta en todas las pantallas que muestran la mascota (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
+- [x] T020 [P] [US2] Prueba «Mascota fallecida»: dada una mascota `FALLECIDA`, cuando se intenta editar, entonces se rechaza con `MASCOTA_FALLECIDA` (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T021 [US2] `PUT /api/mascotas/{mascotaId}` (Edita datos y alertas): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`, `MASCOTA_FALLECIDA`, `RAZA_NO_CORRESPONDE`, `MICROCHIP_DUPLICADO`, `VERSION_EN_CONFLICTO`
-- [ ] T022 [US2] `GET /api/tutores/{tutorId}/mascotas` (Mascotas de un tutor): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `TUTOR_NO_ENCONTRADO`
-- [ ] T023 [US2] Proyección `alertas[]` (ALERGIA, CONDICION_CRONICA, COMPORTAMIENTO) reutilizada por M1-006
+- [x] T021 [US2] `PUT /api/mascotas/{mascotaId}` (Edita datos y alertas): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`, `MASCOTA_FALLECIDA`, `RAZA_NO_CORRESPONDE`, `MICROCHIP_DUPLICADO`, `VERSION_EN_CONFLICTO`
+- [x] T022 [US2] `GET /api/tutores/{tutorId}/mascotas` (Mascotas de un tutor): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `TUTOR_NO_ENCONTRADO`
+- [x] T023 [US2] Proyección `alertas[]` (ALERGIA, CONDICION_CRONICA, COMPORTAMIENTO) reutilizada por M1-006
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -348,11 +348,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 3
 
-- [ ] T024 [P] [US3] Prueba «Transferencia»: dado Luna con tutor Ana, cuando se transfiere a Carlos, entonces el tutor queda Carlos, el historial guarda el cambio, las atenciones pasadas conservan el tutor de su momento y se publica `TUTOR_ACTUALIZADO` (motivo `CAMBIO_DE_TUTOR`) para que M2 avise a Carlos y no a Ana (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
+- [x] T024 [P] [US3] Prueba «Transferencia»: dado Luna con tutor Ana, cuando se transfiere a Carlos, entonces el tutor queda Carlos, el historial guarda el cambio, las atenciones pasadas conservan el tutor de su momento y se publica `TUTOR_ACTUALIZADO` (motivo `CAMBIO_DE_TUTOR`) para que M2 avise a Carlos y no a Ana (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
 
 ### Implementation for User Story 3
 
-- [ ] T025 [US3] `PATCH /api/mascotas/{mascotaId}/tutor` (Cambia el tutor): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`, `TUTOR_NO_ENCONTRADO`, `MASCOTA_FALLECIDA`, `VERSION_EN_CONFLICTO`
+- [x] T025 [US3] `PATCH /api/mascotas/{mascotaId}/tutor` (Cambia el tutor): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`, `TUTOR_NO_ENCONTRADO`, `MASCOTA_FALLECIDA`, `VERSION_EN_CONFLICTO`
 
 **Checkpoint**: la historia 3 funciona y se puede demostrar sola.
 
@@ -362,9 +362,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T026 Cubrir con prueba y código: La edad se calcula desde la fecha de nacimiento; si es estimada se muestra "aprox.".
-- [ ] T027 Cubrir con prueba y código: El peso de la ficha se actualiza también al finalizar una atención con peso (M1-009).
-- [ ] T028 Cubrir con prueba y código: El número de historia nunca se reutiliza, ni siquiera si la mascota fallece.
+- [x] T026 Cubrir con prueba y código: La edad se calcula desde la fecha de nacimiento; si es estimada se muestra "aprox.".
+- [ ] T027 Cubrir con prueba y código: El peso de la ficha se actualiza también al finalizar una atención con peso (M1-009). (depende de M1-009: la finalización de la atención aún no existe; la ficha ya guarda `pesoKg` y se edita con `PUT`)
+- [x] T028 Cubrir con prueba y código: El número de historia nunca se reutiliza, ni siquiera si la mascota fallece.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -372,11 +372,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T029 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T030 Verificar NFR-001 — El consecutivo se asigna con un contador transaccional (`contador_consecutivo`), nunca con una secuencia nativa.
-- [ ] T031 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T032 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-004-gestionar-mascotas.md` con `docs/test-case-template.md`
-- [ ] T033 Revisar la marca `// Feature M1-004` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T029 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T030 Verificar NFR-001 — El consecutivo se asigna con un contador transaccional (`contador_consecutivo`), nunca con una secuencia nativa.
+- [x] T031 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
+- [x] T032 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-004-gestionar-mascotas.md` con `docs/test-case-template.md`
+- [x] T033 Revisar la marca `// Feature M1-004` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

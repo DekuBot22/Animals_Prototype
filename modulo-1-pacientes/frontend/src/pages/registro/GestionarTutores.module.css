@@ -1,0 +1,16 @@
+/* Feature M1-003 */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.documento {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.buscador {
+  flex: 1 1 320px;
+}

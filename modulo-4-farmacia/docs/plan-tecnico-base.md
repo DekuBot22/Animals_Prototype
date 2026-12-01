@@ -200,7 +200,8 @@ Las columnas de cada tabla están en el plan de la feature que la crea. Las tabl
 |---|---|---|
 | clinica_id | uuid | PK compuesta |
 | tipo | text | PK compuesta: `ORDEN_COMPRA` |
-| ultimo | bigint | Se bloquea con FOR UPDATE |
+| ultimo_valor | integer | Se bloquea con FOR UPDATE |
+| actualizado_en | timestamptz | Momento del último consecutivo |
 
 ### Reglas transversales
 

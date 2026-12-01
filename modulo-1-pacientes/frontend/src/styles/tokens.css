@@ -1,0 +1,42 @@
+/* Feature BASE */
+/* Tokens visuales de M1 Pacientes (los mismos de la plataforma): neutros con un acento verde azulado. Contrastes sobre blanco:
+   texto 16:1, secundario 7:1, terciario 4.9:1, acento 6:1. */
+:root {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-text: #15171a;
+  --color-text-secondary: #4a4f57;
+  --color-text-tertiary: #667085;
+  --color-border: #dcdfe4;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f4f5f7;
+  --color-backdrop: rgba(21, 23, 26, 0.4);
+
+  --color-accent: #0b6e5f;
+  --color-accent-hover: #095a4e;
+  --color-accent-bg: #e6f3f0;
+  --color-focus: #1d4ed8;
+
+  --color-success: #17714a;
+  --color-success-bg: #e9f6ef;
+  --color-info: #1d4ed8;
+  --color-info-bg: #eaf0fe;
+  --color-warning: #8a5300;
+  --color-warning-bg: #fdf3e1;
+  --color-danger: #b42318;
+  --color-danger-bg: #fdecea;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-modal: 14px;
+  --radius-pill: 99px;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-title: 24px;
+  --leading: 1.45;
+
+  --sidebar-width: 240px;
+}
