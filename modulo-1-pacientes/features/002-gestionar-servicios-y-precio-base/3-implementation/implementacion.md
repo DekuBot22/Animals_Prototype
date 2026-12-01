@@ -83,7 +83,7 @@ HTTP ─► ContextoPeticionMiddleware   correlacionId
 ### Pruebas
 | Archivo | Cubre |
 |---|---|
-| `test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts` (31) | Todos los escenarios, casos límite, roles, NFR-001/002, SC-001/002, OpenAPI |
+| `test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts` (33; 2 de M1-007) | Todos los escenarios, casos límite, roles, NFR-001/002, SC-001/002, OpenAPI |
 | `test/unit/catalogos/servicios-dominio.spec.ts` (51), `gestionar-servicios-y-precio-base.service.spec.ts` (24), `servicios-infraestructura.spec.ts` (12) | Dominio, caso de uso con puertos simulados, adaptadores Prisma con cliente falso y DTOs |
 | `test/integration/catalogos/gestionar-servicios-y-precio-base.repository.spec.ts` (11) | Índice parcial, CHECK, rollback real, versión en carrera, aislamiento; **se omite sin `TEST_DATABASE_URL`** |
 | `test/architecture/marca-y-aislamiento.spec.ts` | Marcas, sin `delete`, solo `servicio` e historial, historial sin `update`, versión y `archivadoEn` en el `where`, sin coma flotante |
@@ -112,7 +112,7 @@ TEST_DATABASE_URL=postgresql://… npm test -- integration/catalogos/gestionar
 6. **Auditoría de `servicio`.** Se agregaron `creado_por`, `creado_en`, `actualizado_por` y `actualizado_en` (el plan solo dice «auditoría»); `actualizado_en` se mantiene con `@updatedAt` de Prisma, como en M1-001.
 7. **Sede.** No se exige `X-Sede-Id` (el plan dice «Sede activa: No»); un token sin sedes entra igual. Un `SUPERADMIN` sin clínica recibe 403 (no tiene rol `ADMIN_CLINICA`).
 8. **Paginación.** La normaliza el dominio (`normalizarPaginacion`): `pagina` desde 1 y `tamanoPagina` de 1 a 100 (20 por defecto); un valor malo es `DATOS_INVALIDOS`.
-9. **Lo que depende de otras features.** `GET /api/servicios` es de M1-007; la congelación del precio en la línea de la atención es de M1-009/M1-010; que la agenda no ofrezca un archivado es de M2-004. Aquí se entrega la regla (`resolverPrecio`) y el dato (`precioBase`, `preciosPorTamano`, `activo`, `archivadoEn`) que esas features consumen. Los escenarios de la spec que las involucran se prueban con la parte propia de esta feature (ver TC-002).
+9. **Lo que depende de otras features.** `GET /api/servicios` es de M1-007 (hecho: T009 y la parte de M1 de T021 se verifican con dos pruebas e2e agregadas al final de `gestionar-servicios-y-precio-base.e2e-spec.ts`, marcadas `// Feature M1-007`); la congelación del precio en la línea de la atención es de M1-009/M1-010; que la agenda no ofrezca un archivado es de M2-004. Aquí se entrega la regla (`resolverPrecio`) y el dato (`precioBase`, `preciosPorTamano`, `activo`, `archivadoEn`) que esas features consumen. Los escenarios de la spec que las involucran se prueban con la parte propia de esta feature (ver TC-002).
 10. **Pantalla.** Archivar pide confirmación y avisa que es definitivo; ante `VERSION_EN_CONFLICTO` o 404 al archivar se muestra el aviso del servidor y se vuelve a leer.
 11. **Prisma `contains`.** La búsqueda `q` usa `contains` con `mode: 'insensitive'`; los comodines `%` y `_` del texto no se escapan (menor).
 
@@ -141,4 +141,4 @@ Ninguna: `decimal.js` (10.4.3) ya estaba en la base. El frontend no agrega nada.
 
 - La migración y la prueba de integración no se han ejecutado contra un PostgreSQL real (solo `prisma validate` con motores falsos). Lo que solo se comprueba allí: el índice único parcial, los CHECK, la traducción real de `P2002`, `numeric(12,2)`, el rollback de la transacción y el filtro de aislamiento.
 - La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real.
-- Las partes «agenda y atención» de la spec dependen de M2-004, M1-007, M1-009 y M1-010.
+- Las partes «agenda y atención» de la spec dependen de M2-004, M1-009 y M1-010 (M1-007 ya existe: el catálogo `GET /api/servicios` muestra lo creado y deja de mostrar lo archivado).

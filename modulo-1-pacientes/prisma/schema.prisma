@@ -3,6 +3,8 @@
 // Feature M1-002
 // Feature M1-003
 // Feature M1-004
+// Feature M1-005
+// Feature M1-006
 generator client {
   provider = "prisma-client-js"
 }
@@ -183,6 +185,10 @@ model Tutor {
   @@map("tutor")
 }
 
+// Feature M1-006: la búsqueda de pacientes usa el índice `idx_mascota_busqueda_trgm` (GIN trigram sobre
+// `lower(f_sin_tildes(nombre || ' ' || numero_historia || ' ' || coalesce(microchip, '')))`), que solo
+// existe en la migración `20261201000600_consultar_paciente_y_tutor` (Prisma no declara índices de
+// expresión).
 // Feature M1-004 · mascotas (contexto `registro`). La historia clínica sigue al animal, no al tutor
 // (BR-001): `tutor_id` cambia, `numero_historia` no. Una mascota no se borra (el número de historia
 // nunca se reutiliza). `numero_historia` sale de `contador_consecutivo` (tipo `HISTORIA`) en la
@@ -212,6 +218,7 @@ model Mascota {
   fechaFallecimiento         DateTime? @map("fecha_fallecimiento") @db.Date
   causaFallecimiento         String?   @map("causa_fallecimiento")
   fallecimientoRegistradoPor String?   @map("fallecimiento_registrado_por") @db.Uuid
+  fallecimientoRegistradoEn  DateTime? @map("fallecimiento_registrado_en") @db.Timestamptz(6)
   version                    Int       @default(1)
   creadoPor                  String    @map("creado_por") @db.Uuid
   creadoEn                   DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)

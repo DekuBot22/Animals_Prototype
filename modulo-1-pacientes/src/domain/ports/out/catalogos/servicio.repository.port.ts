@@ -1,4 +1,5 @@
 // Feature M1-002
+// Feature M1-007
 // Acceso a datos de los servicios clínicos. Todo se filtra por `clinicaId`: un servicio de otra
 // clínica no existe para quien pregunta. Nada se borra (BR-002): archivar es marcar `archivadoEn`.
 import type { ServicioClinico } from '../../../model/catalogos/servicio-clinico';
@@ -12,7 +13,21 @@ export interface FiltroDeServicios {
   incluirArchivados: boolean;
 }
 
+/** Filtros del catálogo de consulta (M1-007): solo servicios activos. */
+export interface FiltroDelCatalogo {
+  q?: string;
+  categoria?: string;
+  agendable?: boolean;
+}
+
 export interface ServicioRepositoryPort {
+  /** M1-007: todos los servicios activos (no archivados) de la clínica, por nombre, sin paginar. */
+  listarActivos(
+    clinicaId: string,
+    filtro: FiltroDelCatalogo,
+    tx?: ContextoTransaccion,
+  ): Promise<ServicioClinico[]>;
+
   /** Por nombre. Sin `incluirArchivados` solo los no archivados. */
   listar(
     clinicaId: string,

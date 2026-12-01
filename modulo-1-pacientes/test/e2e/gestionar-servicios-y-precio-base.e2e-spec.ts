@@ -1,4 +1,5 @@
 // Feature M1-002
+// Feature M1-007
 // Gestionar servicios y precio base, de punta a punta: la app de M1 con el módulo REAL de catálogos
 // (controller, caso de uso, guards RS256) y el acceso a datos en memoria. Cada escenario de la spec
 // lleva su nombre. Lo que depende de otras features (agenda de M2, atenciones de M1-009/010, GET
@@ -701,5 +702,74 @@ describe('OpenAPI', () => {
     const esquemaCrear = docs.components.schemas.CrearServicioDto;
     expect(esquemaCrear.properties.precioBase.example).toBe('60000.00');
     expect(docs.components.schemas.ServicioDto.properties.precioBase.type).toBe('string');
+  });
+});
+
+// T009 y T021 (parte de esta feature que quedó pendiente hasta M1-007): lo que se crea o archiva aquí
+// aparece o deja de aparecer en `GET /api/servicios`, el catálogo que lee la agenda de M2.
+describe('Catálogo de servicios para otros módulos (GET /api/servicios, M1-007)', () => {
+  const catalogo = (token: string, ruta = '/api/servicios') =>
+    como(token, request(m1.url).get(ruta));
+
+  it('Crear servicio (T009): al crear «Consulta general» de 30 minutos, 60.000, general, agendable, aparece en GET /api/servicios con esos datos', async () => {
+    const clinica = nuevaClinica();
+    const creado = await crearOk(admin(clinica));
+    const propio = await catalogo(tokenDe(['RECEPCIONISTA'], clinica)).expect(200);
+    expect(propio.body.items).toEqual([
+      {
+        servicioId: creado.servicioId,
+        codigo: 'CONS-GEN',
+        nombre: 'Consulta general',
+        categoria: 'CONSULTA',
+        duracionMin: 30,
+        agendable: true,
+        requiereConsentimiento: false,
+        precioBase: '60000.00',
+        preciosPorTamano: {},
+        categoriaImpuesto: 'GENERAL',
+      },
+    ]);
+    const agendables = await catalogo(
+      tokenDe(['VETERINARIO'], clinica),
+      '/api/servicios?agendable=true',
+    ).expect(200);
+    expect(agendables.body.items.map((s: ServicioApi) => s.servicioId)).toEqual([
+      creado.servicioId,
+    ]);
+    await catalogo(tokenDe(['VETERINARIO'], clinica), `/api/servicios/${creado.servicioId}`).expect(
+      200,
+    );
+  });
+
+  it('Archivar (T021): al archivar un servicio deja de ofrecerse en GET /api/servicios (lista y por id) y su historial de precios se conserva', async () => {
+    const clinica = nuevaClinica();
+    const token = admin(clinica);
+    const creado = await crearOk(token);
+    const editado = (
+      await editar(token, creado.servicioId, aEdicion(creado, { precioBase: '65000' })).expect(200)
+    ).body;
+    const veterinaria = tokenDe(['VETERINARIO'], clinica);
+    expect(
+      (await catalogo(veterinaria).expect(200)).body.items.map((s: ServicioApi) => s.precioBase),
+    ).toEqual(['65000.00']);
+
+    await archivar(token, creado.servicioId, { version: editado.version }).expect(200);
+
+    expect((await catalogo(veterinaria).expect(200)).body.items).toEqual([]);
+    expect(
+      (await catalogo(veterinaria, '/api/servicios?agendable=true').expect(200)).body.items,
+    ).toEqual([]);
+    const r = await catalogo(veterinaria, `/api/servicios/${creado.servicioId}`).expect(404);
+    expect(r.body).toMatchObject({
+      codigoError: 'SERVICIO_NO_ENCONTRADO',
+      mensaje: MENSAJE_NO_ENCONTRADO,
+    });
+    // No se borró: el catálogo de administración lo conserva y el historial sigue guardado.
+    const conArchivados = (await listar(token, '?incluirArchivados=true').expect(200)).body
+      .items as ServicioApi[];
+    expect(conArchivados.map((s) => s.servicioId)).toEqual([creado.servicioId]);
+    expect(m1.servicios.historial.filter((h) => h.servicioId === creado.servicioId)).toHaveLength(
+      1,
+    );
   });
 });

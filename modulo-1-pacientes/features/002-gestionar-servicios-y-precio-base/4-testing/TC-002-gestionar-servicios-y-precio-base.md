@@ -30,7 +30,7 @@ Verificar que el administrador de una clínica mantiene el catálogo de servicio
 ##### Limitaciones
 * Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL, el índice único parcial, los CHECK, `numeric(12,2)` ni el rollback real. Eso lo cubre la prueba de integración (escrita, sin ejecutar, se omite sin `TEST_DATABASE_URL`).
 * La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real (SSO y CORS).
-* Los escenarios «Precio por tamaño» (atención de un perro grande), «Atención en borrador» y la parte «deja de ofrecerse en agenda y atención» de «Archivar» dependen de M1-007 (`GET /api/servicios`), M1-009/M1-010 (atención y línea congelada) y M2-004 (agenda). Aquí se comprueba la parte propia: el dato que esas features consumen (precio base, precios por tamaño, activo, archivado) y la regla `resolverPrecio`.
+* Los escenarios «Precio por tamaño» (atención de un perro grande), «Atención en borrador» y la parte «deja de ofrecerse en agenda y atención» de «Archivar» dependen de M1-009/M1-010 (atención y línea congelada) y M2-004 (agenda). Aquí se comprueba la parte propia: el dato que esas features consumen (precio base, precios por tamaño, activo, archivado) y la regla `resolverPrecio`.
 
 ##### Precondiciones
 * **Entorno automático**: Node 22, `npm test` y `npm run test:e2e`; frontend con `npm test` en `frontend/`.
@@ -40,16 +40,16 @@ Verificar que el administrador de una clínica mantiene el catálogo de servicio
 
 #### Flujo de ejecución
 
-Pruebas en `test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts` (31, todas pasan) y `test/unit/catalogos/` (87 de M1-002: 51 de dominio, 24 del caso de uso y 12 de adaptadores, todas pasan). «Pasa» es el resultado real de Jest/Vitest en la última corrida: backend 428 pasan y 43 omitidas (integración); e2e 128 de 128; frontend (Vitest) 87 de 87 (38 son de esta feature).
+Pruebas en `test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts` (33, todas pasan; 2 son de M1-007: T009 y T021 sobre `GET /api/servicios`) y `test/unit/catalogos/` (87 de M1-002: 51 de dominio, 24 del caso de uso y 12 de adaptadores, todas pasan). «Pasa» es el resultado real de Jest/Vitest en la última corrida: backend 428 pasan y 43 omitidas (integración); e2e 128 de 128; frontend (Vitest) 87 de 87 (38 son de esta feature).
 
 | Escenario de la spec | Prueba automática | Resultado |
 |---|---|---|
-| US1-1 Crear servicio: «Consulta general», 30 min, 60.000, general, agendable → queda activo y aparece en el catálogo | e2e «Crear servicio: dado un código que no existe…»; unitaria «Crear servicio: queda activo y aparece en el catálogo»; frontend «Crear servicio: envía los datos con el importe como texto…» | Pasa (el listado es `GET /admin/servicios`; `GET /api/servicios` es de M1-007) |
+| US1-1 Crear servicio: «Consulta general», 30 min, 60.000, general, agendable → queda activo y aparece en el catálogo | e2e «Crear servicio: dado un código que no existe…»; unitaria «Crear servicio: queda activo y aparece en el catálogo»; frontend «Crear servicio: envía los datos con el importe como texto…» | Pasa (el listado es `GET /admin/servicios`; además e2e «Crear servicio (T009): … aparece en GET /api/servicios con esos datos», de M1-007) |
 | US1-2 Precio por tamaño: un perro grande usa el precio de GRANDE; un tamaño sin precio propio usa el precio base | e2e «Precio por tamaño: un baño con precios por tamaño los guarda…» (resuelve con `PreciosPorTamano.resolverPrecio` sobre lo que entrega la API); unitarias «PreciosPorTamano (FR-005)» | Pasa (la línea de la atención la congela M1-009/M1-010) |
 | US1-3 Código repetido: «Ya existe un servicio con ese código» | e2e «Código repetido: se rechaza con 409 CODIGO_SERVICIO_DUPLICADO…»; frontend «Código repetido: muestra «Ya existe un servicio con ese código»…» | Pasa |
 | US2-1 Cambio de precio: de 60.000 a 65.000 queda una entrada con ambos valores, quién y cuándo | e2e «Cambio de precio: de 60.000 a 65.000 queda una entrada…»; unitaria «Cambio de precio: queda una entrada con ambos valores, quién y cuándo»; frontend «Cambio de precio: el historial muestra anterior, nuevo, quién y cuándo en la zona de la clínica» | Pasa |
 | US2-2 Atención en borrador: al finalizar después del cambio la línea se congela con 65.000 | e2e «Atención en borrador: tras el cambio el catálogo ya entrega 65.000…» | Pasa (parte «finalizar» pendiente de M1-009/M1-010) |
-| US2-3 Archivar: deja de ofrecerse; el historial lo conserva | e2e «Archivar: deja de ofrecerse (no sale en el catálogo), no se borra y el historial de precios se conserva»; frontend «Archivar: pide confirmación (es definitivo)…» | Pasa (parte «agenda y atención» pendiente de M2-004, M1-007 y M1-010) |
+| US2-3 Archivar: deja de ofrecerse; el historial lo conserva | e2e «Archivar: deja de ofrecerse (no sale en el catálogo), no se borra y el historial de precios se conserva»; frontend «Archivar: pide confirmación (es definitivo)…» | Pasa (e2e «Archivar (T021): … deja de ofrecerse en GET /api/servicios (lista y por id)…», de M1-007; la parte «agenda y atención» sigue pendiente de M2-004 y M1-010) |
 | Caso límite: las estancias de hospitalización no son servicios de M1 | e2e «Las estancias de hospitalización no son servicios de M1…» (no hay categoría de hospitalización) | Pasa |
 | Caso límite: una cirugía nace con «requiere consentimiento»; se puede cambiar | e2e «Un servicio de cirugía se crea marcado…»; unitaria «una cirugía nace con requiere consentimiento…»; frontend «Un servicio de cirugía nace marcado como «requiere consentimiento»; se puede cambiar» | Pasa |
 | Caso límite: un precio 0 es válido | e2e «Un precio 0 es válido (control gratuito)…»; unitaria «un precio 0 es válido» | Pasa |
@@ -72,4 +72,4 @@ Cambio de precio sin historial (condición cambiada): fallaron 5 unitarias y 6 e
 1. Aplicar la migración a PostgreSQL real y ejecutar `test/integration/catalogos/gestionar-servicios-y-precio-base.repository.spec.ts` con `TEST_DATABASE_URL`.
 2. Entrar por M0 (SSO), abrir «Servicios y tarifas», crear «CONS-GEN», intentar crearlo otra vez, cambiar el precio a 65.000 y abrir «Historial»; archivarlo y crear uno nuevo con el mismo código.
 3. Con dos pestañas abiertas, editar el mismo servicio en ambas para ver el aviso de conflicto de versión.
-4. Cuando existan M1-007, M1-009/M1-010 y M2-004: verificar que un archivado no se ofrece en agenda ni atención, y que una atención finalizada conserva su precio tras cambiarlo en el catálogo.
+4. Cuando existan M1-009/M1-010 y M2-004: verificar que un archivado no se ofrece en agenda ni atención, y que una atención finalizada conserva su precio tras cambiarlo en el catálogo.

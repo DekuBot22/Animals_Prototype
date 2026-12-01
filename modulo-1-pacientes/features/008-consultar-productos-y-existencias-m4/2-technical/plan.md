@@ -161,9 +161,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-008-consultar-productos-y-existencias-m4` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T003 Agregar `FARMACIA_BASE_URL` y `FARMACIA_TIMEOUT_MS` a `.env.example` y a la validación de configuración
+- [ ] T001 Crear la rama `feature/M1-008-consultar-productos-y-existencias-m4` desde `develop` (la ejecuta el usuario)
+- [x] T002 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T003 Agregar `FARMACIA_BASE_URL` y `FARMACIA_TIMEOUT_MS` a `.env.example` y a la validación de configuración
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -175,10 +175,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/clinica/`: `ProductoDisponible` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `PRODUCTO_NO_ENCONTRADO` → 404
-- [ ] T006 Puerto de entrada `ConsultarProductosYExistenciasM4UseCase` y puertos de salida
-- [ ] T007 Puerto y adaptador HTTP para `S-M4-01` con la tabla de traducción de [Integración REST saliente](#integración-rest-saliente)
+- [x] T004 [P] Modelo de dominio en `src/domain/model/clinica/`: `ProductoDisponible` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `PRODUCTO_NO_ENCONTRADO` → 404
+- [x] T006 Puerto de entrada `ConsultarProductosYExistenciasM4UseCase` y puertos de salida
+- [x] T007 Puerto y adaptador HTTP para `S-M4-01` con la tabla de traducción de [Integración REST saliente](#integración-rest-saliente)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -192,19 +192,19 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Consulta exitosa»: dado M4 responde con el producto y dos lotes, cuando M1 busca el producto, entonces recibe precio base, categoría de impuesto, si es facturable y los lotes en orden FEFO (`test/contract/s-m4-01.client.contract-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Producto inexistente»: dado M4 responde `404 PRODUCTO_NO_ENCONTRADO`, cuando M1 consulta por id, entonces informa `PRODUCTO_NO_ENCONTRADO` sin reintentar (`test/contract/s-m4-01.client.contract-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «M4 caído»: dado M4 no responde a tiempo, cuando M1 consulta, entonces responde `424 FARMACIA_NO_DISPONIBLE` y la pantalla permite seguir con los servicios — técnico: 500 ms (`FARMACIA_TIMEOUT_MS`) (`test/contract/s-m4-01.client.contract-spec.ts`)
-- [ ] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/consultar-productos-y-existencias-m4.service.spec.ts`)
-- [ ] T012 [P] [US1] Prueba de contrato del cliente de `S-M4-01` contra un stub con 200, 404, 5xx, timeout y cuerpo malformado (`test/contract/s-m4-01.client.contract-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Consulta exitosa»: dado M4 responde con el producto y dos lotes, cuando M1 busca el producto, entonces recibe precio base, categoría de impuesto, si es facturable y los lotes en orden FEFO (`test/contract/s-m4-01.client.contract-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Producto inexistente»: dado M4 responde `404 PRODUCTO_NO_ENCONTRADO`, cuando M1 consulta por id, entonces informa `PRODUCTO_NO_ENCONTRADO` sin reintentar (`test/contract/s-m4-01.client.contract-spec.ts`)
+- [x] T010 [P] [US1] Prueba «M4 caído»: dado M4 no responde a tiempo, cuando M1 consulta, entonces responde `424 FARMACIA_NO_DISPONIBLE` y la pantalla permite seguir con los servicios — técnico: 500 ms (`FARMACIA_TIMEOUT_MS`) (`test/contract/s-m4-01.client.contract-spec.ts`)
+- [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/consultar-productos-y-existencias-m4.service.spec.ts`)
+- [x] T012 [P] [US1] Prueba de contrato del cliente de `S-M4-01` contra un stub con 200, 404, 5xx, timeout y cuerpo malformado (`test/contract/s-m4-01.client.contract-spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] `GET /api/farmacia/productos` (Busca productos de M4 para la pantalla de atención (llama a S-M4-01)): controller con `@Roles(VETERINARIO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `FARMACIA_NO_DISPONIBLE`
-- [ ] T014 [US1] `GET /api/farmacia/productos/{productoId}` (Producto con sus lotes de la sede): controller con `@Roles(VETERINARIO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `PRODUCTO_NO_ENCONTRADO`, `FARMACIA_NO_DISPONIBLE`
-- [ ] T015 [US1] Puerto `FarmaciaPort` (dominio) y adaptador `FarmaciaHttpClient` con `@nestjs/axios`, timeout `FARMACIA_TIMEOUT_MS` y `opossum`; un único traductor de respuestas reutilizado por los endpoints de apoyo y por M1-010/M1-011
-- [ ] T016 [US1] Prueba de contrato del cliente contra un stub que responde exactamente los ejemplos de S-M4-01 (200, 404, 5xx, timeout, cuerpo malformado)
-- [ ] T017 [US1] El cliente reenvía el token del usuario y las cabeceras `X-Sede-Id`, `X-Modulo-Cliente: PACIENTES` y `X-Correlacion-Id`; solo el `404 PRODUCTO_NO_ENCONTRADO` es producto inexistente, y timeout, `5xx`, red, cuerpo malformado y cualquier otro `4xx` son `FARMACIA_NO_DISPONIBLE`
+- [x] T013 [US1] `GET /api/farmacia/productos` (Busca productos de M4 para la pantalla de atención (llama a S-M4-01)): controller con `@Roles(VETERINARIO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `FARMACIA_NO_DISPONIBLE`
+- [x] T014 [US1] `GET /api/farmacia/productos/{productoId}` (Producto con sus lotes de la sede): controller con `@Roles(VETERINARIO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `PRODUCTO_NO_ENCONTRADO`, `FARMACIA_NO_DISPONIBLE`
+- [x] T015 [US1] Puerto `FarmaciaPort` (dominio) y adaptador `FarmaciaHttpClient` con `@nestjs/axios`, timeout `FARMACIA_TIMEOUT_MS` y `opossum`; un único traductor de respuestas reutilizado por los endpoints de apoyo y por M1-010/M1-011
+- [x] T016 [US1] Prueba de contrato del cliente contra un stub que responde exactamente los ejemplos de S-M4-01 (200, 404, 5xx, timeout, cuerpo malformado) — el contrato no trae ejemplos JSON: el stub (`test/support/farmacia-simulada.ts`) se arma con la tabla de campos y la prueba lo verifica contra ella
+- [x] T017 [US1] El cliente reenvía el token del usuario y las cabeceras `X-Sede-Id`, `X-Modulo-Cliente: PACIENTES` y `X-Correlacion-Id`; solo el `404 PRODUCTO_NO_ENCONTRADO` es producto inexistente, y timeout, `5xx`, red, cuerpo malformado y cualquier otro `4xx` son `FARMACIA_NO_DISPONIBLE`
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -214,8 +214,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T018 Cubrir con prueba y código: Si M4 responde con datos mal formados o con importes en un formato no admitido, se trata como si M4 no hubiera respondido a tiempo. — *técnico*: un `200` con estructura inválida o importes como número JSON se trata como `FARMACIA_NO_DISPONIBLE`
-- [ ] T019 Cubrir con prueba y código: M1 no guarda copia del catálogo de M4: solo copia en cada línea los datos del producto al registrarla.
+- [x] T018 Cubrir con prueba y código: Si M4 responde con datos mal formados o con importes en un formato no admitido, se trata como si M4 no hubiera respondido a tiempo. — *técnico*: un `200` con estructura inválida o importes como número JSON se trata como `FARMACIA_NO_DISPONIBLE`
+- [x] T019 Cubrir con prueba y código: M1 no guarda copia del catálogo de M4: solo copia en cada línea los datos del producto al registrarla.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -223,11 +223,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T020 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T021 Verificar NFR-001 — Resiliencia: si M4 falla varias veces seguidas, M1 deja de consultarla un momento y vuelve a probar más tarde. — *técnico*: el circuito se abre tras 5 fallos seguidos y prueba a los 30 s
-- [ ] T022 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T023 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-008-consultar-productos-y-existencias-m4.md` con `docs/test-case-template.md`
-- [ ] T024 Revisar la marca `// Feature M1-008` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T020 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T021 Verificar NFR-001 — Resiliencia: si M4 falla varias veces seguidas, M1 deja de consultarla un momento y vuelve a probar más tarde. — *técnico*: el circuito se abre tras 5 fallos seguidos y prueba a los 30 s
+- [x] T022 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T023 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-008-consultar-productos-y-existencias-m4.md` con `docs/test-case-template.md`
+- [x] T024 Revisar la marca `// Feature M1-008` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

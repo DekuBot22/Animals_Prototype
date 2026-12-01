@@ -1,4 +1,5 @@
 // Feature M1-002
+// Feature M1-007
 // Acceso a datos de los servicios clínicos. Todo filtra por `clinicaId` (aislamiento por clínica).
 // Nada se borra (BR-002): no hay ningún `delete`. Todo es Prisma Client tipado; el cambio y el
 // control de versión van en una sola sentencia (`updateMany` con `version` en el `where`). Los
@@ -20,6 +21,7 @@ import {
 } from '../../../../../domain/model/shared/paginacion';
 import type {
   FiltroDeServicios,
+  FiltroDelCatalogo,
   ServicioRepositoryPort,
 } from '../../../../../domain/ports/out/catalogos/servicio.repository.port';
 import type { ContextoTransaccion } from '../../../../../domain/ports/out/transaccion.port';
@@ -83,6 +85,32 @@ export class PrismaServicioRepository implements ServicioRepositoryPort {
       this.db(tx).servicio.count({ where }),
     ]);
     return crearPagina(filas.map(servicioDeFila), total, paginacion);
+  }
+
+  async listarActivos(
+    clinicaId: string,
+    filtro: FiltroDelCatalogo,
+    tx?: ContextoTransaccion,
+  ): Promise<ServicioClinico[]> {
+    const filas = await this.db(tx).servicio.findMany({
+      where: {
+        clinicaId,
+        activo: true,
+        archivadoEn: null,
+        ...(filtro.agendable === undefined ? {} : { agendable: filtro.agendable }),
+        ...(filtro.categoria ? { categoria: filtro.categoria } : {}),
+        ...(filtro.q
+          ? {
+              OR: [
+                { nombre: { contains: filtro.q, mode: 'insensitive' } },
+                { codigo: { contains: filtro.q, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ nombre: 'asc' }, { id: 'asc' }],
+    });
+    return filas.map(servicioDeFila);
   }
 
   async buscar(

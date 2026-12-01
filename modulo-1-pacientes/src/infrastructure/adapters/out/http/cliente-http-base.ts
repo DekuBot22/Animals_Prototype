@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M1-008
 // Cliente HTTP base hacia otro módulo (`@nestjs/axios` + `opossum`). Reenvía `Authorization`,
 // `X-Modulo-Cliente`, `X-Correlacion-Id` y `X-Sede-Id`, y traduce:
 //   2xx con cuerpo válido ............ los datos
@@ -9,6 +10,7 @@
 // El circuito se abre tras 5 fallos seguidos y prueba de nuevo a los 30 s. Nunca se sustituye un
 // dato que falta por un valor supuesto.
 import { HttpService } from '@nestjs/axios';
+import { Logger } from '@nestjs/common';
 import CircuitBreaker from 'opossum';
 import { firstValueFrom } from 'rxjs';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
@@ -52,6 +54,7 @@ export class ClienteHttpBase {
     Resultado<unknown>
   >;
   private fallosSeguidos = 0;
+  private readonly registro = new Logger(ClienteHttpBase.name);
   private readonly fallosParaAbrir: number;
 
   constructor(
@@ -172,12 +175,14 @@ export class ClienteHttpBase {
     throw new FalloDeDependencia(`Respuesta HTTP ${respuesta.status}`);
   }
 
+  /**
+   * El usuario ve el mensaje estándar del error global (sin códigos ni causas técnicas); la causa
+   * queda solo en el registro del servicio, sin cabeceras ni cuerpos.
+   */
   private noDisponible(error: unknown): DependenciaNoDisponibleError {
     const causa = error instanceof Error ? error.message : String(error);
-    return new DependenciaNoDisponibleError(
-      this.opciones.codigoNoDisponible,
-      `${this.opciones.codigoNoDisponible}: ${causa}`.slice(0, 300),
-    );
+    this.registro.warn(`${this.opciones.codigoNoDisponible}: ${causa}`.slice(0, 300));
+    return new DependenciaNoDisponibleError(this.opciones.codigoNoDisponible);
   }
 }
 

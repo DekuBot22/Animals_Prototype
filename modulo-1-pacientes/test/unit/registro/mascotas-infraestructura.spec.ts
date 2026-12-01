@@ -1,4 +1,5 @@
 // Feature M1-004
+// Feature M1-005
 // Adaptadores de M1-004: acceso a datos Prisma de mascotas y del historial de tutor (con un cliente
 // falso) y validación de los cuerpos HTTP. La prueba contra PostgreSQL real está en
 // test/integration/registro/gestionar-mascotas.repository.spec.ts.
@@ -40,6 +41,7 @@ const FILA = {
   fechaFallecimiento: null,
   causaFallecimiento: null,
   fallecimientoRegistradoPor: null,
+  fallecimientoRegistradoEn: null,
   version: 3,
   creadoPor: 'u-1',
   creadoEn: new Date('2026-12-01T15:00:00Z'),

@@ -1,4 +1,5 @@
 // Feature M1-004
+// Feature M1-005
 // Cliente de «Ficha de la mascota»: registrar, editar, listar las de un tutor y cambiar de tutor en
 // el backend de M1 (`/api/mascotas`, `/api/tutores/{tutorId}/mascotas`). No usa la sede activa. Las
 // fechas-hora llegan con el offset de la zona de la clínica; la fecha de nacimiento, `YYYY-MM-DD`;
@@ -24,6 +25,16 @@ export interface EdadApi {
   aproximada: boolean;
 }
 
+/** M1-005 (FR-004): fecha, causa y quién y cuándo lo registró. Solo en una mascota `FALLECIDA`. */
+export interface FallecimientoApi {
+  /** `YYYY-MM-DD`. */
+  fecha: string;
+  causa: string | null;
+  registradoPor: string | null;
+  /** ISO 8601 con el offset de la zona de la clínica. */
+  registradaEn: string | null;
+}
+
 export interface MascotaApi {
   mascotaId: string;
   tutorId: string;
@@ -46,6 +57,8 @@ export interface MascotaApi {
   alertaComportamiento: string | null;
   alertas: AlertaApi[];
   estado: 'ACTIVA' | 'FALLECIDA';
+  /** Nulo mientras está `ACTIVA` (M1-005). */
+  fallecimiento?: FallecimientoApi | null;
   version: number;
   /** ISO 8601 con el offset de la zona de la clínica. */
   actualizadoEn: string | null;
@@ -110,3 +123,16 @@ export const especiesParaMascotas = (incluirInactivas: boolean) =>
   peticion<{ items: EspecieApi[] }>('/api/especies', {
     consulta: incluirInactivas ? { incluirInactivas: true } : undefined,
   });
+
+/**
+ * M1-005: registra el fallecimiento (irreversible). Recepción y veterinaria. `fecha` va entre el
+ * nacimiento y hoy (`YYYY-MM-DD`); `causa` es opcional (hasta 500 caracteres).
+ */
+export const registrarFallecimiento = (
+  mascotaId: string,
+  datos: { fecha: string; causa?: string; version: number },
+) =>
+  peticion<{ mascotaId: string; estado: 'FALLECIDA'; version: number }>(
+    `/api/mascotas/${mascotaId}/fallecimiento`,
+    { method: 'POST', body: datos },
+  );

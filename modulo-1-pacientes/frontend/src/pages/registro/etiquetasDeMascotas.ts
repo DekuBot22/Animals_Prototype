@@ -1,4 +1,5 @@
 // Feature M1-004
+// Feature M1-005
 import { zonaUsable } from '../../lib/fechas';
 import type { EdadApi, Sexo, Tamano, TipoDeAlerta } from '../../api/mascotas';
 
@@ -45,4 +46,15 @@ export function hoyEnLaClinica(zona: string | null | undefined, ahora: Date = ne
     month: '2-digit',
     day: '2-digit',
   }).format(ahora);
+}
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/**
+ * `2026-12-04` → «04 dic 2026». Es una fecha de calendario, no un instante: no pasa por la zona
+ * horaria (si pasara, en Bogotá mostraría el día anterior).
+ */
+export function formatearFechaDeCalendario(ymd: string): string {
+  const [anio, mes, dia] = ymd.split('-');
+  return MESES[Number(mes) - 1] ? `${dia} ${MESES[Number(mes) - 1]} ${anio}` : '—';
 }

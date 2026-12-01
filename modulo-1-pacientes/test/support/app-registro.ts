@@ -1,5 +1,6 @@
 // Feature M1-003
 // Feature M1-004
+// Feature M1-006
 // App de M1 para las pruebas e2e de tutores: núcleo + autenticación (RS256 con un par generado en
 // la prueba) + el módulo REAL del contexto `registro` (controller, caso de uso y el adaptador del
 // outbox con la fábrica de sobres real), con el acceso a datos y el outbox en memoria. Sin
@@ -18,6 +19,7 @@ import { CONSECUTIVO_PORT } from '../../src/domain/ports/out/consecutivo.port';
 import { OUTBOX_PORT } from '../../src/domain/ports/out/outbox.port';
 import { MASCOTA_TUTOR_HISTORIAL_REPOSITORY_PORT } from '../../src/domain/ports/out/registro/mascota-tutor-historial.repository.port';
 import { MASCOTA_REPOSITORY_PORT } from '../../src/domain/ports/out/registro/mascota.repository.port';
+import { PACIENTE_BUSQUEDA_PORT } from '../../src/domain/ports/out/registro/paciente-busqueda.port';
 import { TUTOR_REPOSITORY_PORT } from '../../src/domain/ports/out/registro/tutor.repository.port';
 import { TRANSACCION_PORT } from '../../src/domain/ports/out/transaccion.port';
 import { ContextoPeticionService } from '../../src/infrastructure/adapters/in/http/contexto/contexto-peticion.service';
@@ -45,6 +47,7 @@ import {
   HistorialTutorMemoria,
   MascotasMemoria,
 } from './mascotas-memoria';
+import { PacientesMemoria } from './pacientes-memoria';
 import { AlmacenServicios, HistorialPreciosMemoria, ServiciosMemoria } from './servicios-memoria';
 import { AlmacenTutores, OutboxDelModulo, TutoresMemoria } from './tutores-memoria';
 import { generarParRsa, type ParRsa } from './tokens';
@@ -124,6 +127,8 @@ export async function crearAppRegistro(): Promise<AppRegistro> {
     .useValue(new MascotasMemoria(mascotas))
     .overrideProvider(MASCOTA_TUTOR_HISTORIAL_REPOSITORY_PORT)
     .useValue(new HistorialTutorMemoria(mascotas))
+    .overrideProvider(PACIENTE_BUSQUEDA_PORT)
+    .useValue(new PacientesMemoria(mascotas, tutores, catalogos))
     .overrideProvider(ESPECIE_REPOSITORY_PORT)
     .useValue(new EspeciesMemoria(catalogos))
     .overrideProvider(RAZA_REPOSITORY_PORT)

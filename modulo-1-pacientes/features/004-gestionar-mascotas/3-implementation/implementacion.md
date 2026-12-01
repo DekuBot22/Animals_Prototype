@@ -112,7 +112,7 @@ TEST_DATABASE_URL=postgresql://… npm test -- integration/registro
 4. **Contrato HTTP de la ficha.** `MascotaVista` trae, además de lo del plan, `edad {anios, meses, aproximada}`, `alertas[]`, `version` y `actualizadoEn` con offset de la clínica. El peso es texto con 2 decimales.
 5. **`PATCH` responde la mascota con `historialDeTutor`**, del cambio más reciente al más antiguo.
 6. **Transferir a su mismo tutor** es `DATOS_INVALIDOS` (no deja historial ni aviso). Transferir una mascota fallecida es `MASCOTA_FALLECIDA`.
-7. **Una mascota fallecida** no se edita ni se transfiere. Cómo pasa a «Fallecida» no está en M1-004 (lo hará la atención clínica); el estado existe y se prueba con datos sembrados.
+7. **Una mascota fallecida** no se edita ni se transfiere. Cómo pasa a «Fallecida» no está en M1-004 (lo hará la atención clínica); el estado existe y se prueba con datos sembrados. (Actualización: M1-005 «Registrar fallecimiento» ya hace ese paso con `POST /api/mascotas/{mascotaId}/fallecimiento`; ver `features/005-registrar-fallecimiento/3-implementation/implementacion.md`.)
 8. **Microchip duplicado en carrera.** Además de la revisión previa, el índice único responde `P2002` y se traduce a `MICROCHIP_DUPLICADO`; solo se reconoce si la meta del error nombra el microchip.
 9. **Peso.** Se valida y viaja como texto decimal (`decimal.js`), nunca como número flotante.
 10. **Un id mal formado** es 404 del recurso, como en M1-001 a M1-003. `GET /api/tutores/{tutorId}/mascotas` responde `{ items }` sin paginar (un tutor tiene pocas mascotas) con las activas y las fallecidas.

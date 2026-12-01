@@ -32,7 +32,7 @@ Verificar que la recepcionista y el administrador de una clínica registran, bus
 * Las pruebas automáticas usan acceso a datos y outbox en memoria: no ejercitan PostgreSQL, `f_sin_tildes`, el índice GIN trigram, el índice único en carrera, los CHECK ni el rollback real. Eso lo cubre la prueba de integración (escrita, sin ejecutar, se omite sin `TEST_DATABASE_URL`), que incluye el p95 < 300 ms con 50.000 tutores.
 * No se probó RabbitMQ: se prueba que el evento queda en `outbox_evento` (en memoria) con la routing key y el sobre del contrato. El relevo del outbox es de la base y tiene sus propias pruebas.
 * El efecto del aviso en M2 (M2-018: dejar sin enviar los recordatorios y avisos pendientes; enviar al correo nuevo) no se puede probar sin M2.
-* `mascotasActivas` es real desde M1-004 (ver TC-004). «Deja de aparecer en las búsquedas por mascota» depende de la búsqueda por mascota de M1-006.
+* `mascotasActivas` es real desde M1-004 (ver TC-004). «Deja de aparecer en las búsquedas por mascota» (T028) queda cubierto por la búsqueda por mascota de M1-006 (e2e «T028 (M1-003)» en `consultar-paciente-y-tutor.e2e-spec.ts`).
 * La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real (SSO y CORS).
 
 ##### Precondiciones

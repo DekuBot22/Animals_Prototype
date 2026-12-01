@@ -1,13 +1,16 @@
 // Feature M1-004
+// Feature M1-005
 // Mascota: el paciente. La historia clínica sigue al animal, no al tutor (BR-001): cambiar de tutor
 // no toca su número de historia ni sus datos. Pertenece a una sola clínica y nunca se borra. Una
-// fallecida no se edita (FR-005; el fallecimiento lo registra M1-005). Inmutable: cada cambio
+// fallecida no se edita (FR-005; el fallecimiento lo registra M1-005 con `registrarFallecimiento`,
+// irreversible). Inmutable: cada cambio
 // devuelve una mascota nueva; `version` es la leída y el acceso a datos la incrementa al guardar.
 // Las alertas (alergias, condiciones crónicas, comportamiento) son datos de la ficha (FR-004).
 import { DatosInvalidosError, type DetalleError } from '../../errors/error-dominio';
 import { MascotaFallecidaError } from '../../errors/mascota-fallecida.error';
 import { esDecimalTexto, formatearDecimal } from '../shared/decimal-texto';
 import { esFechaYmd } from '../shared/fechas';
+import { Fallecimiento, type EntradaDeFallecimiento } from './fallecimiento';
 
 export const SEXOS = ['MACHO', 'HEMBRA', 'DESCONOCIDO'] as const;
 export type Sexo = (typeof SEXOS)[number];
@@ -70,6 +73,8 @@ export interface DatosMascota {
   condicionesCronicas: string | null;
   alertaComportamiento: string | null;
   estado: EstadoMascota;
+  /** Solo con estado `FALLECIDA` (M1-005). Ausente = sin fallecimiento. */
+  fallecimiento?: Fallecimiento | null;
   version: number;
   actualizadoEn: Date | null;
 }
@@ -298,6 +303,7 @@ export class Mascota {
   readonly condicionesCronicas: string | null;
   readonly alertaComportamiento: string | null;
   readonly estado: EstadoMascota;
+  readonly fallecimiento: Fallecimiento | null;
   readonly version: number;
   readonly actualizadoEn: Date | null;
 
@@ -321,6 +327,7 @@ export class Mascota {
     this.condicionesCronicas = datos.condicionesCronicas;
     this.alertaComportamiento = datos.alertaComportamiento;
     this.estado = datos.estado;
+    this.fallecimiento = datos.fallecimiento ?? null;
     this.version = datos.version;
     this.actualizadoEn = datos.actualizadoEn;
   }
@@ -356,6 +363,32 @@ export class Mascota {
   conTutor(tutorId: string, ahora: Date): Mascota {
     this.exigirActiva();
     return new Mascota({ ...this.datos(), tutorId, actualizadoEn: ahora });
+  }
+
+  /**
+   * M1-005 (FR-001 a FR-004, BR-001): pasa a `FALLECIDA` con su fecha, causa y responsable. Una
+   * fallecida no vuelve a registrarse (`MASCOTA_FALLECIDA`). `hoy` es `YYYY-MM-DD` en la zona de la
+   * clínica; `ahora` es el instante del registro.
+   */
+  registrarFallecimiento(
+    entrada: EntradaDeFallecimiento,
+    registradoPor: string,
+    hoy: string,
+    ahora: Date,
+  ): Mascota {
+    this.exigirActiva();
+    const fallecimiento = Fallecimiento.registrar(entrada, {
+      fechaNacimiento: this.fechaNacimiento,
+      hoy,
+      registradoPor,
+      registradoEn: ahora,
+    });
+    return new Mascota({
+      ...this.datos(),
+      estado: 'FALLECIDA',
+      fallecimiento,
+      actualizadoEn: ahora,
+    });
   }
 
   exigirActiva(): void {

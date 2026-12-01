@@ -1,4 +1,5 @@
 // Feature M1-004
+// Feature M1-005
 // Caso de uso «Gestionar mascotas» (US1 a US3, FR-001 a FR-006). La clínica sale siempre del token
 // del actor. Registrar asigna el número de historia con el contador transaccional EN LA MISMA
 // transacción del alta (FR-002, NFR-001): si el alta falla, el número no se gasta. Cambiar el tutor
@@ -267,6 +268,16 @@ export class GestionarMascotasService implements GestionarMascotasUseCase {
       alertaComportamiento: m.alertaComportamiento,
       alertas: m.alertas,
       estado: m.estado,
+      fallecimiento: m.fallecimiento
+        ? {
+            fecha: m.fallecimiento.fecha,
+            causa: m.fallecimiento.causa,
+            registradoPor: m.fallecimiento.registradoPor,
+            registradaEn: m.fallecimiento.registradoEn
+              ? fechaConOffset(m.fallecimiento.registradoEn, actor.zonaHoraria)
+              : null,
+          }
+        : null,
       version: m.version,
       actualizadoEn: m.actualizadoEn ? fechaConOffset(m.actualizadoEn, actor.zonaHoraria) : null,
     };

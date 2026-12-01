@@ -1,8 +1,10 @@
 // Feature M1-004
+// Feature M1-005
 // Pantalla «Ficha de la mascota» (/mascotas): se busca al tutor (por nombre, apellido o documento) y
 // se ven sus mascotas con número de historia, edad, peso y alertas. Recepción, veterinario y
 // administración registran y editan; solo recepción y administración cambian la mascota de tutor.
-// Una mascota fallecida se ve pero no se edita ni se transfiere. No hay borrado.
+// Una mascota fallecida se ve (con la fecha y la causa) pero no se edita ni se transfiere. No hay
+// borrado. Recepción y veterinaria registran el fallecimiento de una mascota activa (M1-005).
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -30,23 +32,30 @@ import {
   ETIQUETA_SEXO,
   ETIQUETA_TAMANO,
   formatearEdad,
+  formatearFechaDeCalendario,
   formatearPeso,
   hoyEnLaClinica,
 } from './etiquetasDeMascotas';
 import { FormularioDeMascota } from './FormularioDeMascota';
 import styles from './GestionarMascotas.module.css';
+import { RegistrarFallecimiento } from './RegistrarFallecimiento';
 
 const MINIMO_BUSQUEDA = 2;
 
 type Ventana =
   | { tipo: 'formulario'; mascota: MascotaApi | null }
-  | { tipo: 'tutor'; mascota: MascotaApi };
+  | { tipo: 'tutor'; mascota: MascotaApi }
+  | { tipo: 'fallecimiento'; mascota: MascotaApi };
 
 export function GestionarMascotasPage() {
   const { sesion } = useAuth();
   const roles = sesion?.roles ?? [];
   const puedeCambiarTutor = roles.some((r) => r === 'RECEPCIONISTA' || r === 'ADMIN_CLINICA');
   const esAdmin = roles.includes('ADMIN_CLINICA');
+  // M1-005: la administración no registra fallecimientos (lo hacen recepción y veterinaria).
+  const puedeRegistrarFallecimiento = roles.some(
+    (r) => r === 'RECEPCIONISTA' || r === 'VETERINARIO',
+  );
   const zona = sesion?.zonaHoraria;
   const [parametros] = useSearchParams();
 
@@ -175,13 +184,20 @@ export function GestionarMascotasPage() {
           </p>
         </div>
         {tutor && (
-          <Button onClick={() => setVentana({ tipo: 'formulario', mascota: null })}>Nueva mascota</Button>
+          <Button onClick={() => setVentana({ tipo: 'formulario', mascota: null })}>
+            Nueva mascota
+          </Button>
         )}
       </div>
 
       {aviso && <Notice variant={aviso.tipo} title={aviso.texto} />}
 
-      <form className={pantalla.filtros} onSubmit={enviarBusqueda} role="search" aria-label="Buscar al tutor">
+      <form
+        className={pantalla.filtros}
+        onSubmit={enviarBusqueda}
+        role="search"
+        aria-label="Buscar al tutor"
+      >
         <div className={styles.buscador}>
           <Campo
             etiqueta="Buscar al tutor por nombre, apellido o documento"
@@ -189,7 +205,12 @@ export function GestionarMascotasPage() {
             ayuda="Al menos 2 caracteres."
           >
             {(props) => (
-              <input {...props} className="control" value={escrito} onChange={(e) => setEscrito(e.target.value)} />
+              <input
+                {...props}
+                className="control"
+                value={escrito}
+                onChange={(e) => setEscrito(e.target.value)}
+              />
             )}
           </Campo>
         </div>
@@ -212,7 +233,11 @@ export function GestionarMascotasPage() {
               <span>
                 {t.nombre} · {t.tipoDocumento} {t.numeroDocumento}
               </span>
-              <Button variant="secondary" aria-label={`Ver mascotas de ${t.nombre}`} onClick={() => void elegirTutor(t)}>
+              <Button
+                variant="secondary"
+                aria-label={`Ver mascotas de ${t.nombre}`}
+                onClick={() => void elegirTutor(t)}
+              >
                 Ver mascotas
               </Button>
             </li>
@@ -291,7 +316,10 @@ export function GestionarMascotasPage() {
                             <div className={styles.alertas}>
                               {m.alertas.map((a) => (
                                 <span key={a.tipo} title={a.descripcion}>
-                                  <Pill label={`${ETIQUETA_ALERTA[a.tipo]}: ${a.descripcion}`} variant="warning" />
+                                  <Pill
+                                    label={`${ETIQUETA_ALERTA[a.tipo]}: ${a.descripcion}`}
+                                    variant="warning"
+                                  />
                                 </span>
                               ))}
                             </div>
@@ -302,6 +330,15 @@ export function GestionarMascotasPage() {
                             label={m.estado === 'ACTIVA' ? 'Activa' : 'Fallecida'}
                             variant={m.estado === 'ACTIVA' ? 'success' : 'neutral'}
                           />
+                          {m.estado === 'FALLECIDA' && m.fallecimiento && (
+                            <div className={tabla.secundario}>
+                              {`Falleció el ${formatearFechaDeCalendario(m.fallecimiento.fecha)}`}
+                              {m.fallecimiento.causa ? ` · ${m.fallecimiento.causa}` : ''}
+                              {m.fallecimiento.registradaEn
+                                ? ` · registrado ${formatearFechaHora(m.fallecimiento.registradaEn, zona)}`
+                                : ''}
+                            </div>
+                          )}
                         </td>
                         <td>{m.actualizadoEn ? formatearFechaHora(m.actualizadoEn, zona) : '—'}</td>
                         <td>
@@ -321,6 +358,15 @@ export function GestionarMascotasPage() {
                                   onClick={() => setVentana({ tipo: 'tutor', mascota: m })}
                                 >
                                   Cambiar tutor
+                                </Button>
+                              )}
+                              {puedeRegistrarFallecimiento && (
+                                <Button
+                                  variant="secondary"
+                                  aria-label={`Registrar el fallecimiento de ${m.nombre}`}
+                                  onClick={() => setVentana({ tipo: 'fallecimiento', mascota: m })}
+                                >
+                                  Registrar fallecimiento
                                 </Button>
                               )}
                             </div>
@@ -356,6 +402,16 @@ export function GestionarMascotasPage() {
           tutorActualId={tutor.tutorId}
           onCerrar={() => setVentana(null)}
           onCambiado={tutorCambiado}
+          onConflicto={conflicto}
+        />
+      )}
+      {tutor && puedeRegistrarFallecimiento && ventana?.tipo === 'fallecimiento' && (
+        <RegistrarFallecimiento
+          key={ventana.mascota.mascotaId}
+          mascota={ventana.mascota}
+          hoy={hoy}
+          onCerrar={() => setVentana(null)}
+          onRegistrado={guardado}
           onConflicto={conflicto}
         />
       )}

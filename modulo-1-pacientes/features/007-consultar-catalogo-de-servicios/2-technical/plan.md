@@ -140,8 +140,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-007-consultar-catalogo-de-servicios` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/catalogos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M1-007-consultar-catalogo-de-servicios` desde `develop` (la ejecuta el usuario)
+- [x] T002 Registrar en `src/infrastructure/config/catalogos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -153,10 +153,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T003 [P] Modelo de dominio en `src/domain/model/catalogos/`: `ServicioVistaConsulta` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T004 [P] Reutiliza los errores de dominio `SERVICIO_NO_ENCONTRADO` (M1-002); no crea errores nuevos
-- [ ] T005 Puerto de entrada `ConsultarCatalogoDeServiciosUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T003 [P] Modelo de dominio en `src/domain/model/catalogos/`: `ServicioVistaConsulta` con sus invariantes (sin NestJS ni Prisma)
+- [x] T004 [P] Reutiliza los errores de dominio `SERVICIO_NO_ENCONTRADO` (M1-002); no crea errores nuevos
+- [x] T005 Puerto de entrada `ConsultarCatalogoDeServiciosUseCase` y puertos de salida
+- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (código hecho: `PrismaServicioRepository.listarActivos` filtra siempre por `clinicaId` y la prueba `test/integration/catalogos/consultar-catalogo-de-servicios.repository.spec.ts` está escrita; falta ejecutarla contra PostgreSQL real, se omite sin `TEST_DATABASE_URL`)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -170,15 +170,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Prueba «Agendables»: dado 10 servicios, 6 agendables y 1 archivado, cuando M2 consulta `agendable=true`, entonces recibe los 6 activos agendables (`test/contract/s-m1-02.contract-spec.ts`)
-- [ ] T008 [P] [US1] Prueba «Servicio archivado»: dado un servicio archivado, cuando se consulta por id, entonces responde `404 SERVICIO_NO_ENCONTRADO` (`test/contract/s-m1-02.contract-spec.ts`)
-- [ ] T009 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/catalogos/consultar-catalogo-de-servicios.service.spec.ts`)
-- [ ] T010 [P] [US1] Prueba de contrato de `S-M1-02`: cada endpoint responde los campos, tipos y errores del contrato (`test/contract/s-m1-02.contract-spec.ts`)
+- [x] T007 [P] [US1] Prueba «Agendables»: dado 10 servicios, 6 agendables y 1 archivado, cuando M2 consulta `agendable=true`, entonces recibe los 6 activos agendables (`test/contract/s-m1-02.contract-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Servicio archivado»: dado un servicio archivado, cuando se consulta por id, entonces responde `404 SERVICIO_NO_ENCONTRADO` (`test/contract/s-m1-02.contract-spec.ts`)
+- [x] T009 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/catalogos/consultar-catalogo-de-servicios.service.spec.ts`)
+- [x] T010 [P] [US1] Prueba de contrato de `S-M1-02`: cada endpoint responde los campos, tipos y errores del contrato (`test/contract/s-m1-02.contract-spec.ts`) (el archivo se llama `s-m1-02.contract.spec.ts`, no `.contract-spec.ts`: Jest solo recoge `*.spec.ts`; T007 y T008 viven en él con ese nombre)
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] `GET /api/servicios` (S-M1-02: Consultar catálogo de servicios): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `NO_AUTENTICADO`, `PROHIBIDO`
-- [ ] T012 [US1] `GET /api/servicios/{servicioId}` (S-M1-02: Consultar catálogo de servicios): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `SERVICIO_NO_ENCONTRADO`, `NO_AUTENTICADO`, `PROHIBIDO`
+- [x] T011 [US1] `GET /api/servicios` (S-M1-02: Consultar catálogo de servicios): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `NO_AUTENTICADO`, `PROHIBIDO`
+- [x] T012 [US1] `GET /api/servicios/{servicioId}` (S-M1-02: Consultar catálogo de servicios): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `SERVICIO_NO_ENCONTRADO`, `NO_AUTENTICADO`, `PROHIBIDO`
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -188,7 +188,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T013 Cubrir con prueba y código: El precio que viaja aquí es informativo; el precio que se cobra es el congelado al finalizar la atención.
+- [x] T013 Cubrir con prueba y código: El precio que viaja aquí es informativo; el precio que se cobra es el congelado al finalizar la atención.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -196,11 +196,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T014 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T015 Verificar NFR-001 — Rendimiento: la consulta del catálogo se siente inmediata para la agenda y las pantallas de atención. — *técnico*: p95 < 150 ms
-- [ ] T016 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T017 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-007-consultar-catalogo-de-servicios.md` con `docs/test-case-template.md`
-- [ ] T018 Revisar la marca `// Feature M1-007` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T014 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [ ] T015 Verificar NFR-001 — Rendimiento: la consulta del catálogo se siente inmediata para la agenda y las pantallas de atención. — *técnico*: p95 < 150 ms (código hecho: consulta sin paginar, ordenada por nombre y con `clinica_id` al frente del índice existente; la prueba de p95 con 500 servicios está escrita en el archivo de integración pero no se midió: necesita PostgreSQL real)
+- [x] T016 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T017 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-007-consultar-catalogo-de-servicios.md` con `docs/test-case-template.md`
+- [x] T018 Revisar la marca `// Feature M1-007` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

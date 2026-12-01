@@ -3,6 +3,10 @@
 // Feature M1-002
 // Feature M1-003
 // Feature M1-004
+// Feature M1-005
+// Feature M1-006
+// Feature M1-007
+// Feature M1-008
 // Regla 8 (cada archivo empieza con la marca de feature) y aislamiento por clínica.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -38,12 +42,18 @@ describe('marca de feature', () => {
 const DE_M1_002 =
   /servicio|gestionar-servicios-y-precio-base|precio-base|precios-por-tamano|historial-precio/;
 
+/** Archivos que nacieron en M1-007 (consultar catálogo de servicios, servicio S-M1-02): solo su marca. */
+const DE_M1_007 =
+  /consultar-catalogo-de-servicios|catalogo-servicios\.dto|servicio-vista-consulta|s-m1-02/;
+
 const DE_M1_001 =
   /\/catalogos\/|catalogos\.module|catalogos-memoria|app-catalogos|esquema-ejemplo|especie-(no-encontrada|duplicada)\.error|raza-(no-encontrada|duplicada)\.error|dosis-duplicada\.error|generador-id|usuario-actual\.decorator|configurar-especies-y-esquemas-de-vacunas/;
 
 describe('M1-001 · especies y esquemas de vacunas', () => {
   it('los archivos de la feature llevan "Feature M1-001" (primera línea)', () => {
-    const deM1001 = archivos.filter((f) => DE_M1_001.test(f.ruta) && !DE_M1_002.test(f.ruta));
+    const deM1001 = archivos.filter(
+      (f) => DE_M1_001.test(f.ruta) && !DE_M1_002.test(f.ruta) && !DE_M1_007.test(f.ruta),
+    );
     expect(deM1001.length).toBeGreaterThan(25);
     const sinMarca = deM1001
       .filter((f) => f.texto.split(/\r?\n/, 1)[0] !== '// Feature M1-001')
@@ -112,7 +122,7 @@ describe('M1-001 · especies y esquemas de vacunas', () => {
 });
 
 describe('M1-002 · servicios y precio base', () => {
-  const deM1002 = archivos.filter((f) => DE_M1_002.test(f.ruta));
+  const deM1002 = archivos.filter((f) => DE_M1_002.test(f.ruta) && !DE_M1_007.test(f.ruta));
   const persistencia = leerFuentes('src').filter(
     (f) => /adapters\/out\/persistence\/catalogos\//.test(f.ruta) && DE_M1_002.test(f.ruta),
   );
@@ -208,8 +218,20 @@ const DE_M1_003 =
 const DE_M1_004 =
   /mascota|historial-tutor|raza-no-corresponde|microchip-duplicado|cambio-de-tutor|gestionar-mascotas/;
 
+/** Archivos que nacieron en M1-005 (fallecimiento, extensión de M1-004): llevan solo su marca. */
+const DE_M1_005 = /fallecimiento|mascota-inactivada|mascota-eventos/;
+
+/** Archivos que nacieron en M1-006 (consultar paciente y tutor, servicio S-M1-01): solo su marca. */
+const DE_M1_006 = /paciente|s-m1-01/;
+
 describe('M1-003 · gestionar tutores', () => {
-  const deM1003 = archivos.filter((f) => DE_M1_003.test(f.ruta) && !DE_M1_004.test(f.ruta));
+  const deM1003 = archivos.filter(
+    (f) =>
+      DE_M1_003.test(f.ruta) &&
+      !DE_M1_004.test(f.ruta) &&
+      !DE_M1_005.test(f.ruta) &&
+      !DE_M1_006.test(f.ruta),
+  );
   const src = deM1003.filter((f) => f.ruta.startsWith('src/'));
   const persistencia = src.filter((f) => /adapters\/out\/persistence\/registro\//.test(f.ruta));
   const normalizar = (texto: string) => texto.replace(/"/g, '').replace(/\s+/g, ' ');
@@ -324,7 +346,9 @@ describe('M1-003 · gestionar tutores', () => {
 });
 
 describe('M1-004 · gestionar mascotas', () => {
-  const deM1004 = archivos.filter((f) => DE_M1_004.test(f.ruta));
+  const deM1004 = archivos.filter(
+    (f) => DE_M1_004.test(f.ruta) && !DE_M1_005.test(f.ruta) && !DE_M1_006.test(f.ruta),
+  );
   const src = deM1004.filter((f) => f.ruta.startsWith('src/'));
   const persistencia = src.filter((f) => /adapters\/out\/persistence\/registro\//.test(f.ruta));
   const repoMascota = persistencia.find((f) => f.ruta.endsWith('prisma-mascota.repository.ts'))!;
@@ -497,6 +521,439 @@ describe('M1-004 · gestionar mascotas', () => {
       .map((f) => sinComentarios(f.texto))
       .join('\n');
     expect(codigo).not.toMatch(/parseFloat|Number\.parseFloat|Math\.round|\bFloat\b/);
+  });
+});
+
+describe('M1-005 · registrar fallecimiento', () => {
+  const deM1005 = archivos.filter((f) => DE_M1_005.test(f.ruta) && !DE_M1_006.test(f.ruta));
+  const src = deM1005.filter((f) => f.ruta.startsWith('src/'));
+  const servicio = src.find((f) => f.ruta.endsWith('registrar-fallecimiento.service.ts'))!;
+  const controller = src.find((f) => f.ruta.endsWith('registrar-fallecimiento.controller.ts'))!;
+  const rutaMigracion = join(
+    RAIZ,
+    'prisma/migrations/20261201000500_registrar_fallecimiento/migration.sql',
+  );
+  const sinLineasDeComentario = (sql: string) =>
+    sql
+      .split('\n')
+      .filter((linea) => !linea.trimStart().startsWith('--'))
+      .join('\n')
+      .replace(/"/g, '')
+      .replace(/\s+/g, ' ');
+
+  it('los archivos de la feature llevan "Feature M1-005" (primera línea)', () => {
+    expect(deM1005.length).toBeGreaterThan(9);
+    const sinMarca = deM1005
+      .filter((f) => f.texto.split(/\r?\n/, 1)[0] !== '// Feature M1-005')
+      .map((f) => f.ruta);
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('los archivos de M1-004 y de la base que la feature tocó llevan también "Feature M1-005" (debajo de la marca de origen)', () => {
+    const tocados = [
+      'src/domain/model/registro/mascota.ts',
+      'src/domain/ports/in/registro/gestionar-mascotas.use-case.ts',
+      'src/application/services/registro/gestionar-mascotas.service.ts',
+      'src/infrastructure/adapters/in/http/registro/mascotas.dto.ts',
+      'src/infrastructure/adapters/out/persistence/registro/prisma-mascota.repository.ts',
+      'src/infrastructure/config/registro.module.ts',
+      'test/unit/registro/mascotas-infraestructura.spec.ts',
+      'test/architecture/marca-y-aislamiento.spec.ts',
+    ];
+    const sinMarca = tocados.filter((ruta) => {
+      const f = archivos.find((a) => a.ruta === ruta);
+      return !f || !f.texto.split(/\r?\n/, 8).includes('// Feature M1-005');
+    });
+    expect(sinMarca).toEqual([]);
+    const schema = readFileSync(join(RAIZ, 'prisma/schema.prisma'), 'utf8');
+    expect(schema.split(/\r?\n/, 8)).toContain('// Feature M1-005');
+  });
+
+  it('BR-001 no hay «deshacer»: nada de src/ devuelve una mascota a ACTIVA después de crearla', () => {
+    const reactivan = leerFuentes('src')
+      .filter((f) => {
+        const codigo = sinComentarios(f.texto);
+        return (
+          /estado:\s*'ACTIVA'/.test(codigo) &&
+          !f.ruta.endsWith('prisma-mascota.repository.ts') && // `estado: 'ACTIVA'` del conteo de activas
+          !f.ruta.endsWith('mascota.ts') // el alta (`crear`)
+        );
+      })
+      .map((f) => f.ruta);
+    expect(reactivan).toEqual([]);
+    const dominio = sinComentarios(
+      readFileSync(join(RAIZ, 'src/domain/model/registro/mascota.ts'), 'utf8'),
+    );
+    expect(dominio.match(/estado: 'ACTIVA'/g)).toHaveLength(1);
+    expect(dominio.match(/estado: 'FALLECIDA'/g)).toHaveLength(1);
+    expect(sinComentarios(controller.texto)).not.toMatch(/@(Delete|Put|Patch)\(/);
+  });
+
+  it('NFR-001: el aviso se escribe dentro de la transacción, después de guardar y solo si la mascota seguía activa', () => {
+    const codigo = sinComentarios(servicio.texto);
+    const i = (texto: string) => codigo.indexOf(texto);
+    expect(i('this.transaccion.ejecutar')).toBeGreaterThan(-1);
+    expect(i('this.transaccion.ejecutar')).toBeLessThan(i('actual.exigirActiva()'));
+    expect(i('actual.exigirActiva()')).toBeLessThan(i('actual.registrarFallecimiento('));
+    expect(i('actual.registrarFallecimiento(')).toBeLessThan(i('this.mascotas.guardar('));
+    expect(i('this.mascotas.guardar(')).toBeLessThan(i('this.eventos.mascotaInactivada('));
+    // El aviso va dentro del callback: la transacción se cierra después de él.
+    expect(i('this.eventos.mascotaInactivada(')).toBeLessThan(i('});\n\n    const guardada'));
+    expect(codigo.match(/this\.eventos\.mascotaInactivada\(/g)).toHaveLength(1);
+  });
+
+  it('el controller solo deja a RECEPCIONISTA y VETERINARIO y no recibe la clínica ni el responsable del cliente', () => {
+    const codigo = sinComentarios(controller.texto);
+    expect(codigo).toMatch(/@Roles\('RECEPCIONISTA', 'VETERINARIO'\)/);
+    expect(codigo).not.toMatch(/ADMIN_CLINICA|clinicaId|usuarioId/);
+    expect(codigo.match(/@Post\(/g)).toHaveLength(1);
+    const textoDto = sinComentarios(
+      src.find((f) => f.ruta.endsWith('fallecimiento.dto.ts'))!.texto,
+    );
+    // Solo el cuerpo de la petición (la respuesta sí lleva `estado`).
+    const dto = textoDto.slice(
+      textoDto.indexOf('class RegistrarFallecimientoDto'),
+      textoDto.indexOf('class FallecimientoRegistradoDto'),
+    );
+    expect(dto).toContain('fecha');
+    expect(dto).not.toMatch(/clinicaId|registradoPor|estado/);
+  });
+
+  it('el acceso a datos no se ensanchó: sigue habiendo un solo updateMany, con clínica y versión en el where', () => {
+    const repo = sinComentarios(
+      readFileSync(
+        join(
+          RAIZ,
+          'src/infrastructure/adapters/out/persistence/registro/prisma-mascota.repository.ts',
+        ),
+        'utf8',
+      ),
+    );
+    expect(repo.match(/updateMany\(/g)).toHaveLength(1);
+    expect(repo).toMatch(
+      /where: \{ id: mascota\.id, clinicaId: mascota\.clinicaId, version: mascota\.version \}/,
+    );
+    expect(repo).not.toMatch(/\$executeRaw|\$queryRaw/);
+  });
+
+  it('nada de la feature escribe en logs ni en consola', () => {
+    const escriben = src
+      .filter((f) => /Logger|console\.|process\.stdout/.test(sinComentarios(f.texto)))
+      .map((f) => f.ruta);
+    expect(escriben).toEqual([]);
+  });
+
+  it('T003: MASCOTA_INACTIVADA está declarado en la configuración del módulo con su routing key', () => {
+    const config = readFileSync(join(RAIZ, 'src/infrastructure/config/modulo.config.ts'), 'utf8');
+    expect(config).toContain(
+      "{ tipoEvento: 'MASCOTA_INACTIVADA', routingKey: 'pacientes.mascota.inactivada' }",
+    );
+  });
+
+  it('la migración no crea tablas: agrega el instante del registro y los CHECK, sin borrado en cascada', () => {
+    const m = sinLineasDeComentario(readFileSync(rutaMigracion, 'utf8'));
+    expect(m).not.toMatch(/CREATE TABLE/);
+    expect(m).toContain(
+      'ALTER TABLE mascota ADD COLUMN fallecimiento_registrado_en TIMESTAMPTZ(6)',
+    );
+    expect(m).toContain('fallecimiento_registrado_en IS NULL');
+    expect(m).toMatch(/fecha_fallecimiento >= fecha_nacimiento/);
+    expect(m).toMatch(/char_length\(causa_fallecimiento\) <= 500/);
+    expect(m).not.toMatch(/ON DELETE CASCADE/);
+    const schema = readFileSync(join(RAIZ, 'prisma/schema.prisma'), 'utf8');
+    expect(schema).toMatch(
+      /fallecimientoRegistradoEn\s+DateTime\?\s+@map\("fallecimiento_registrado_en"\) @db\.Timestamptz\(6\)/,
+    );
+  });
+});
+
+describe('M1-006 · consultar paciente y tutor (S-M1-01)', () => {
+  const deM1006 = archivos.filter((f) => DE_M1_006.test(f.ruta));
+  const src = deM1006.filter((f) => f.ruta.startsWith('src/'));
+  const repo = src.find((f) => f.ruta.endsWith('prisma-paciente-busqueda.repository.ts'))!;
+  const servicio = src.find((f) => f.ruta.endsWith('consultar-paciente-y-tutor.service.ts'))!;
+  const controller = src.find((f) => f.ruta.endsWith('consultar-paciente-y-tutor.controller.ts'))!;
+  const normalizar = (texto: string) => texto.replace(/"/g, '').replace(/\s+/g, ' ');
+  const rutaMigracion = join(
+    RAIZ,
+    'prisma/migrations/20261201000600_consultar_paciente_y_tutor/migration.sql',
+  );
+
+  it('los archivos de la feature llevan "Feature M1-006" (primera línea) y no chocan con las reglas de otras features', () => {
+    expect(deM1006.length).toBeGreaterThan(10);
+    const sinMarca = deM1006
+      .filter((f) => f.texto.split(/\r?\n/, 1)[0] !== '// Feature M1-006')
+      .map((f) => f.ruta);
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('los archivos compartidos que la feature tocó llevan también "Feature M1-006" (debajo de la marca de origen)', () => {
+    const tocados = [
+      'src/infrastructure/config/registro.module.ts',
+      'test/support/app-registro.ts',
+      'test/architecture/marca-y-aislamiento.spec.ts',
+    ];
+    const sinMarca = tocados.filter((ruta) => {
+      const f = archivos.find((a) => a.ruta === ruta);
+      return !f || !f.texto.split(/\r?\n/, 8).includes('// Feature M1-006');
+    });
+    expect(sinMarca).toEqual([]);
+    expect(readFileSync(join(RAIZ, 'prisma/schema.prisma'), 'utf8').split(/\r?\n/, 8)).toContain(
+      '// Feature M1-006',
+    );
+  });
+
+  it('FR-004/solo lectura: ningún código de la feature escribe (create, update, delete, upsert, executeRaw, outbox ni transacción)', () => {
+    for (const f of src) {
+      expect({
+        ruta: f.ruta,
+        escribe:
+          /\.(create\w*|update\w*|upsert|delete\w*)\(|\$executeRaw|OUTBOX|outbox|TransaccionPort/.test(
+            sinComentarios(f.texto),
+          ),
+      }).toEqual({
+        ruta: f.ruta,
+        escribe: false,
+      });
+    }
+    const controllerCodigo = sinComentarios(controller.texto);
+    expect(controllerCodigo).not.toMatch(/@(Post|Put|Patch|Delete)\(/);
+    expect((controllerCodigo.match(/@Get\(/g) ?? []).length).toBe(3);
+  });
+
+  it('el acceso a datos de la búsqueda filtra por clinica_id en la mascota y en cada tabla unida, y solo usa SQL crudo parametrizado', () => {
+    const codigo = normalizar(sinComentarios(repo.texto));
+    expect(codigo).not.toMatch(/\$queryRawUnsafe|\$executeRawUnsafe/);
+    for (const unida of [
+      'JOIN tutor t ON t.id = m.tutor_id AND t.clinica_id = m.clinica_id',
+      'JOIN especie e ON e.id = m.especie_id AND e.clinica_id = m.clinica_id',
+      'LEFT JOIN raza r ON r.id = m.raza_id AND r.clinica_id = m.clinica_id',
+    ]) {
+      expect(codigo).toContain(unida);
+    }
+    const consultas = codigo.match(/FROM mascota m[\s\S]*?(?=`)/g) ?? [];
+    expect(consultas).toHaveLength(2);
+    for (const c of consultas) expect(c).toMatch(/WHERE m\.clinica_id = \$\{clinicaId\}::uuid/);
+  });
+
+  it('NFR-001: la expresión de búsqueda de la mascota es idéntica en el código y en el índice de la migración', () => {
+    const migracion = normalizar(
+      readFileSync(rutaMigracion, 'utf8')
+        .split('\n')
+        .filter((l) => !l.trimStart().startsWith('--'))
+        .join('\n'),
+    );
+    const enIndice =
+      /lower\(f_sin_tildes\(nombre \|\| ' ' \|\| numero_historia \|\| ' ' \|\| coalesce\(microchip, ''\)\)\)/.exec(
+        migracion,
+      )?.[0];
+    expect(enIndice).toBeDefined();
+    const enCodigo = normalizar(sinComentarios(repo.texto)).replace(/\bm\./g, '');
+    expect(enCodigo).toContain(enIndice!);
+    expect(migracion).toMatch(
+      /CREATE INDEX idx_mascota_busqueda_trgm ON mascota USING GIN \(.*gin_trgm_ops\)/,
+    );
+    expect(migracion).not.toMatch(/CREATE TABLE|ON DELETE CASCADE/);
+  });
+
+  it('T004: el caso de uso no crea errores nuevos: reutiliza los de M1-003 y M1-004', () => {
+    const codigo = sinComentarios(servicio.texto);
+    for (const e of [
+      'BusquedaMuyCortaError',
+      'MascotaNoEncontradaError',
+      'TutorNoEncontradoError',
+    ]) {
+      expect(codigo).toContain(e);
+    }
+    expect(src.filter((f) => /\.error\.ts$/.test(f.ruta))).toEqual([]);
+  });
+
+  it('T012: el contrato se prueba contra docs/contratos-integracion.md de la raíz y se llama *.spec.ts (si no, Jest no la corre)', () => {
+    const contrato = archivos.find((f) => f.ruta === 'test/contract/s-m1-01.contract.spec.ts');
+    expect(contrato).toBeDefined();
+    expect(contrato!.texto).toContain("'docs', 'contratos-integracion.md'");
+  });
+});
+
+describe('M1-007 · consultar catálogo de servicios (S-M1-02)', () => {
+  const deM1007 = archivos.filter((f) => DE_M1_007.test(f.ruta));
+  const src = deM1007.filter((f) => f.ruta.startsWith('src/'));
+  const servicio = src.find((f) => f.ruta.endsWith('consultar-catalogo-de-servicios.service.ts'))!;
+  const controller = src.find((f) =>
+    f.ruta.endsWith('consultar-catalogo-de-servicios.controller.ts'),
+  )!;
+  const repo = leerFuentes('src').find((f) =>
+    f.ruta.endsWith('persistence/catalogos/prisma-servicio.repository.ts'),
+  )!;
+
+  it('los archivos de la feature llevan "Feature M1-007" (primera línea)', () => {
+    expect(deM1007.length).toBeGreaterThanOrEqual(7);
+    const sinMarca = deM1007
+      .filter((f) => f.texto.split(/\r?\n/, 1)[0] !== '// Feature M1-007')
+      .map((f) => f.ruta);
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('los archivos compartidos que la feature tocó llevan también "Feature M1-007" (debajo de la marca de origen)', () => {
+    const tocados = [
+      'src/infrastructure/config/catalogos.module.ts',
+      'src/domain/ports/out/catalogos/servicio.repository.port.ts',
+      'src/infrastructure/adapters/out/persistence/catalogos/prisma-servicio.repository.ts',
+      'test/support/servicios-memoria.ts',
+      'test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts',
+      'test/architecture/marca-y-aislamiento.spec.ts',
+    ];
+    const sinMarca = tocados.filter((ruta) => {
+      const f = archivos.find((a) => a.ruta === ruta);
+      return !f || !f.texto.split(/\r?\n/, 10).includes('// Feature M1-007');
+    });
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('solo lectura: ningún código nuevo escribe (create, update, delete, upsert, SQL crudo, outbox ni transacción)', () => {
+    for (const f of src) {
+      expect({
+        ruta: f.ruta,
+        escribe:
+          /\.(create\w*|update\w*|upsert|delete\w*)\(|\$executeRaw|\$queryRaw|OUTBOX|outbox|TransaccionPort/.test(
+            sinComentarios(f.texto),
+          ),
+      }).toEqual({ ruta: f.ruta, escribe: false });
+    }
+    const codigo = sinComentarios(controller.texto);
+    expect(codigo).not.toMatch(/@(Post|Put|Patch|Delete)\(/);
+    expect((codigo.match(/@Get\(/g) ?? []).length).toBe(2);
+    expect(codigo).toMatch(/@Controller\('api\/servicios'\)/);
+  });
+
+  it('FR-001: la consulta del catálogo filtra por clínica y solo trae servicios activos y no archivados', () => {
+    const metodo = /async listarActivos\([\s\S]*?\n {2}\}\n/.exec(sinComentarios(repo.texto))?.[0];
+    expect(metodo).toBeDefined();
+    expect(metodo).toMatch(/clinicaId,/);
+    expect(metodo).toMatch(/activo: true/);
+    expect(metodo).toMatch(/archivadoEn: null/);
+    expect(metodo).not.toMatch(/\$queryRaw|\$executeRaw/);
+  });
+
+  it('T004: el caso de uso reutiliza SERVICIO_NO_ENCONTRADO y no crea errores nuevos', () => {
+    expect(sinComentarios(servicio.texto)).toContain('ServicioNoEncontradoError');
+    expect(src.filter((f) => /\.error\.ts$/.test(f.ruta))).toEqual([]);
+  });
+
+  it('no crea pantalla ni cambia menús o roles del frontend (la feature es un servicio para otros módulos)', () => {
+    const tocan = leerFuentes('frontend/src', ['.ts', '.tsx']).filter((f) =>
+      /catalogo-de-servicios/i.test(f.ruta),
+    );
+    expect(tocan).toEqual([]);
+  });
+
+  it('el contrato se prueba contra docs/contratos-integracion.md de la raíz y se llama *.spec.ts (si no, Jest no la corre)', () => {
+    const contrato = archivos.find((f) => f.ruta === 'test/contract/s-m1-02.contract.spec.ts');
+    expect(contrato).toBeDefined();
+    expect(contrato!.texto).toContain("'docs', 'contratos-integracion.md'");
+  });
+});
+
+/** Archivos que nacieron en M1-008 (consultar productos y existencias de M4, servicio S-M4-01): solo su marca. */
+const DE_M1_008 =
+  /producto-disponible|consulta-de-productos|producto-no-encontrado|farmacia|productos-farmacia|consultar-productos-y-existencias-m4|clinica\.module|app-clinica|s-m4-01|\/clinica\//;
+
+describe('M1-008 · consultar productos y existencias de M4 (S-M4-01)', () => {
+  const deM1008 = archivos.filter((f) => DE_M1_008.test(f.ruta));
+  const src = deM1008.filter((f) => f.ruta.startsWith('src/'));
+  const controller = src.find((f) =>
+    f.ruta.endsWith('consultar-productos-y-existencias-m4.controller.ts'),
+  )!;
+  const cliente = src.find((f) => f.ruta.endsWith('farmacia-http.client.ts'))!;
+
+  it('los archivos de la feature llevan "Feature M1-008" (primera línea)', () => {
+    expect(deM1008.length).toBeGreaterThanOrEqual(14);
+    const sinMarca = deM1008
+      .filter((f) => f.texto.split(/\r?\n/, 1)[0] !== '// Feature M1-008')
+      .map((f) => f.ruta);
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('los archivos compartidos que la feature tocó llevan también "Feature M1-008" (debajo de la marca de origen)', () => {
+    const tocados = [
+      'src/app.module.ts',
+      'src/infrastructure/adapters/out/http/cliente-http-base.ts',
+      'test/architecture/marca-y-aislamiento.spec.ts',
+    ];
+    const sinMarca = tocados.filter((ruta) => {
+      const f = archivos.find((a) => a.ruta === ruta);
+      return !f || !f.texto.split(/\r?\n/, 12).includes('// Feature M1-008');
+    });
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('T019: M1 no guarda copia del catálogo de M4: sin tablas ni migración ni Prisma ni SQL ni caché en la feature', () => {
+    const schema = readFileSync(join(RAIZ, 'prisma/schema.prisma'), 'utf8');
+    expect(schema).not.toMatch(/model\s+(Producto|Lote|Existencia|Inventario)\w*/i);
+    const migraciones = readFileSync(join(RAIZ, 'prisma/migrations/migration_lock.toml'), 'utf8');
+    expect(migraciones).toBeDefined();
+    for (const f of src) {
+      expect({
+        ruta: f.ruta,
+        guarda:
+          /prisma|\$queryRaw|\$executeRaw|outbox|TransaccionPort|CacheModule|CACHE_MANAGER|new Map\(|localStorage/i.test(
+            sinComentarios(f.texto),
+          ),
+      }).toEqual({ ruta: f.ruta, guarda: false });
+    }
+  });
+
+  it('solo lectura y solo para el veterinario: 2 GET con @Roles(VETERINARIO) y @RequiereSede, en api/farmacia/productos', () => {
+    const codigo = sinComentarios(controller.texto);
+    expect(codigo).not.toMatch(/@(Post|Put|Patch|Delete)\(/);
+    expect((codigo.match(/@Get\(/g) ?? []).length).toBe(2);
+    expect((codigo.match(/@Roles\('VETERINARIO'\)/g) ?? []).length).toBe(2);
+    expect((codigo.match(/@RequiereSede\(\)/g) ?? []).length).toBe(2);
+    expect(codigo).toMatch(/@Controller\('api\/farmacia\/productos'\)/);
+  });
+
+  it('un único traductor de S-M4-01: solo el adaptador pide el cliente de FARMACIA a la fábrica, y el controller no usa adaptadores de salida', () => {
+    const quienPide = leerFuentes('src')
+      .filter((f) => /para\('FARMACIA'\)/.test(sinComentarios(f.texto)))
+      .map((f) => f.ruta);
+    expect(quienPide).toEqual(['src/infrastructure/config/clinica.module.ts']);
+    expect(sinComentarios(cliente.texto)).toContain('PRODUCTO_NO_ENCONTRADO');
+    expect(sinComentarios(controller.texto)).not.toMatch(/farmacia-http|FabricaClientesHttp/);
+  });
+
+  it('FR-004: ni el cliente ni el dominio sustituyen un dato que falta por un valor supuesto (sin `??` ni `|| valor` sobre la respuesta de M4)', () => {
+    const modelo = src.find((f) => f.ruta.endsWith('model/clinica/producto-disponible.ts'))!;
+    for (const f of [modelo, cliente]) {
+      expect({
+        ruta: f.ruta,
+        supone: /\?\?|\|\|\s*(['"`\d[{]|null\b|undefined\b)/.test(sinComentarios(f.texto)),
+      }).toEqual({
+        ruta: f.ruta,
+        supone: false,
+      });
+    }
+  });
+
+  it('el importe no usa coma flotante en la feature (texto decimal)', () => {
+    const modelo = src.find((f) => f.ruta.endsWith('model/clinica/producto-disponible.ts'))!;
+    expect(sinComentarios(modelo.texto)).not.toMatch(/parseFloat|Number\(|: number\b[^;]*precio/i);
+  });
+
+  it('no crea pantalla ni cambia menús o roles del frontend (la feature es un servicio para M1-010 y M1-011)', () => {
+    const tocan = leerFuentes('frontend/src', ['.ts', '.tsx']).filter((f) =>
+      /farmacia|productos|existencias/i.test(f.ruta),
+    );
+    expect(tocan).toEqual([]);
+  });
+
+  it('el contrato se prueba contra docs/contratos-integracion.md de la raíz y se llama *.spec.ts (si no, Jest no la corre)', () => {
+    const contrato = archivos.find(
+      (f) => f.ruta === 'test/contract/s-m4-01.client.contract.spec.ts',
+    );
+    expect(contrato).toBeDefined();
+    const lector = archivos.find((f) => f.ruta === 'test/support/contrato-s-m4-01.ts');
+    expect(lector?.texto).toContain("'docs', 'contratos-integracion.md'");
+    expect(contrato!.texto).toContain('RUTA_CONTRATO_RAIZ');
   });
 });
 

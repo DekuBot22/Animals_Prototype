@@ -1,4 +1,5 @@
 // Feature M1-004
+// Feature M1-005
 // Puerto de entrada de «Gestionar mascotas»: lo que el controller puede pedirle al caso de uso. La
 // clínica sale del actor (token), nunca de la ruta ni del cuerpo.
 import type {
@@ -9,6 +10,16 @@ import type {
   Tamano,
 } from '../../../model/registro/mascota';
 import type { UsuarioAutenticado } from '../../../model/shared/claims-token';
+
+/** M1-005 (FR-004): fecha, causa y quién y cuándo lo registró. Solo en una mascota `FALLECIDA`. */
+export interface FallecimientoVista {
+  /** `YYYY-MM-DD`. */
+  fecha: string;
+  causa: string | null;
+  registradoPor: string | null;
+  /** ISO 8601 con el offset de la zona de la clínica. */
+  registradaEn: string | null;
+}
 
 export interface MascotaVista {
   mascotaId: string;
@@ -35,6 +46,8 @@ export interface MascotaVista {
   /** Proyección de las tres alertas escritas (la reutiliza M1-006). */
   alertas: AlertaDelPaciente[];
   estado: EstadoMascota;
+  /** Nulo mientras la mascota está `ACTIVA`. */
+  fallecimiento: FallecimientoVista | null;
   version: number;
   /** ISO 8601 con el offset de la zona de la clínica. */
   actualizadoEn: string | null;

@@ -159,8 +159,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-006-consultar-paciente-y-tutor` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/registro.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M1-006-consultar-paciente-y-tutor` desde `develop` (la ejecuta el usuario)
+- [x] T002 Registrar en `src/infrastructure/config/registro.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -172,10 +172,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T003 [P] Modelo de dominio en `src/domain/model/registro/`: `FichaResumidaPaciente` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T004 [P] Reutiliza los errores de dominio `MASCOTA_NO_ENCONTRADA` (M1-004), `TUTOR_NO_ENCONTRADO` (M1-003), `BUSQUEDA_MUY_CORTA` (M1-003); no crea errores nuevos
-- [ ] T005 Puerto de entrada `ConsultarPacienteYTutorUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T003 [P] Modelo de dominio en `src/domain/model/registro/`: `FichaResumidaPaciente` con sus invariantes (sin NestJS ni Prisma)
+- [x] T004 [P] Reutiliza los errores de dominio `MASCOTA_NO_ENCONTRADA` (M1-004), `TUTOR_NO_ENCONTRADO` (M1-003), `BUSQUEDA_MUY_CORTA` (M1-003); no crea errores nuevos
+- [x] T005 Puerto de entrada `ConsultarPacienteYTutorUseCase` y puertos de salida
+- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: los accesos a datos filtran siempre por `clinica_id` (mascota y tablas unidas), con pruebas unitarias y de arquitectura; falta ejecutar la prueba de integración de aislamiento entre clínicas contra PostgreSQL, escrita y omitida sin `TEST_DATABASE_URL`)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -189,18 +189,18 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Prueba «Búsqueda»: dado Luna (tutor Ana Pérez, CC 1082345678), cuando M2 busca «10823», entonces recibe Luna con su tutor — técnico: `q=10823` (`test/contract/s-m1-01.contract-spec.ts`)
-- [ ] T008 [P] [US1] Prueba «Ficha con alertas»: dado Luna tiene alergia a penicilina, cuando M2 consulta la ficha de la mascota, entonces la respuesta incluye la alerta — técnico: `GET /api/pacientes/{mascotaId}` (`test/contract/s-m1-01.contract-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Mascota de otra clínica»: dado un `mascotaId` de otra clínica, cuando se consulta, entonces responde `404 MASCOTA_NO_ENCONTRADA`, como si no existiera (`test/contract/s-m1-01.contract-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Datos de facturación»: dado M3 va a facturar, cuando consulta los datos del tutor, entonces recibe documento, dirección y correo vigentes — técnico: `GET /api/tutores/{tutorId}` (`test/contract/s-m1-01.contract-spec.ts`)
-- [ ] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/registro/consultar-paciente-y-tutor.service.spec.ts`)
-- [ ] T012 [P] [US1] Prueba de contrato de `S-M1-01`: cada endpoint responde los campos, tipos y errores del contrato (`test/contract/s-m1-01.contract-spec.ts`)
+- [x] T007 [P] [US1] Prueba «Búsqueda»: dado Luna (tutor Ana Pérez, CC 1082345678), cuando M2 busca «10823», entonces recibe Luna con su tutor — técnico: `q=10823` (`test/contract/s-m1-01.contract-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Ficha con alertas»: dado Luna tiene alergia a penicilina, cuando M2 consulta la ficha de la mascota, entonces la respuesta incluye la alerta — técnico: `GET /api/pacientes/{mascotaId}` (`test/contract/s-m1-01.contract-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Mascota de otra clínica»: dado un `mascotaId` de otra clínica, cuando se consulta, entonces responde `404 MASCOTA_NO_ENCONTRADA`, como si no existiera (`test/contract/s-m1-01.contract-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Datos de facturación»: dado M3 va a facturar, cuando consulta los datos del tutor, entonces recibe documento, dirección y correo vigentes — técnico: `GET /api/tutores/{tutorId}` (`test/contract/s-m1-01.contract-spec.ts`)
+- [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/registro/consultar-paciente-y-tutor.service.spec.ts`)
+- [x] T012 [P] [US1] Prueba de contrato de `S-M1-01`: cada endpoint responde los campos, tipos y errores del contrato (`test/contract/s-m1-01.contract-spec.ts`) (el archivo es `test/contract/s-m1-01.contract.spec.ts`: Jest solo recoge `*.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] `GET /api/pacientes` (S-M1-01: Consultar paciente y tutor): controller con `@Roles(RECEPCIONISTA, VETERINARIO, CAJERO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `NO_AUTENTICADO`, `PROHIBIDO`
-- [ ] T014 [US1] `GET /api/pacientes/{mascotaId}` (S-M1-01: Consultar paciente y tutor): controller con `@Roles(RECEPCIONISTA, VETERINARIO, CAJERO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`, `NO_AUTENTICADO`, `PROHIBIDO`
-- [ ] T015 [US1] `GET /api/tutores/{tutorId}` (S-M1-01: Consultar paciente y tutor): controller con `@Roles(RECEPCIONISTA, VETERINARIO, CAJERO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `TUTOR_NO_ENCONTRADO`, `NO_AUTENTICADO`, `PROHIBIDO`
+- [x] T013 [US1] `GET /api/pacientes` (S-M1-01: Consultar paciente y tutor): controller con `@Roles(RECEPCIONISTA, VETERINARIO, CAJERO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `NO_AUTENTICADO`, `PROHIBIDO`
+- [x] T014 [US1] `GET /api/pacientes/{mascotaId}` (S-M1-01: Consultar paciente y tutor): controller con `@Roles(RECEPCIONISTA, VETERINARIO, CAJERO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`, `NO_AUTENTICADO`, `PROHIBIDO`
+- [x] T015 [US1] `GET /api/tutores/{tutorId}` (S-M1-01: Consultar paciente y tutor): controller con `@Roles(RECEPCIONISTA, VETERINARIO, CAJERO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `TUTOR_NO_ENCONTRADO`, `NO_AUTENTICADO`, `PROHIBIDO`
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -210,8 +210,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T016 Cubrir con prueba y código: Las mascotas `FALLECIDA` aparecen en la búsqueda con su estado (M2 decide no agendarlas).
-- [ ] T017 Cubrir con prueba y código: La búsqueda devuelve como máximo 100 resultados por página.
+- [x] T016 Cubrir con prueba y código: Las mascotas `FALLECIDA` aparecen en la búsqueda con su estado (M2 decide no agendarlas).
+- [x] T017 Cubrir con prueba y código: La búsqueda devuelve como máximo 100 resultados por página.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -219,12 +219,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T018 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T019 Verificar NFR-001 — Rendimiento: las consultas de paciente y tutor se sienten inmediatas para quien las usa. — *técnico*: p95 < 200 ms
-- [ ] T020 Verificar NFR-002 — Compatibilidad: agregar información a la consulta no afecta a los módulos que ya la usan; quitarla exige una versión nueva del servicio. — *técnico*: agregar campos no rompe el contrato; quitarlos requiere `v2`
-- [ ] T021 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-006-consultar-paciente-y-tutor.md` con `docs/test-case-template.md`
-- [ ] T023 Revisar la marca `// Feature M1-006` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T018 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [ ] T019 Verificar NFR-001 — Rendimiento: las consultas de paciente y tutor se sienten inmediatas para quien las usa. — *técnico*: p95 < 200 ms (hecho: índice trigram `idx_mascota_busqueda_trgm` en la migración `20261201000600` y prueba de p95 con 20.000 mascotas escrita; falta ejecutarla y la migración contra PostgreSQL)
+- [x] T020 Verificar NFR-002 — Compatibilidad: agregar información a la consulta no afecta a los módulos que ya la usan; quitarla exige una versión nueva del servicio. — *técnico*: agregar campos no rompe el contrato; quitarlos requiere `v2`
+- [ ] T021 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature (hecho: SC-001 con la prueba de contrato (100% de los campos y tipos del documento) y SC-002 con e2e en memoria; falta SC-002 sobre PostgreSQL real)
+- [x] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-006-consultar-paciente-y-tutor.md` con `docs/test-case-template.md`
+- [x] T023 Revisar la marca `// Feature M1-006` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

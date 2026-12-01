@@ -1,4 +1,5 @@
 // Feature M1-004
+// Feature M1-005
 // Cuerpos y respuestas HTTP de «Mascotas» (también documentan Swagger). El validador global
 // rechaza los campos que no existen (400 DATOS_INVALIDOS). Aquí solo se revisa el tipo de cada
 // campo; las reglas (microchip de 15 dígitos, peso, fecha no futura, enums) son del dominio. El
@@ -115,6 +116,17 @@ export class EdadDto {
   aproximada!: boolean;
 }
 
+export class FallecimientoDto {
+  @ApiProperty({ example: '2026-12-04' }) fecha!: string;
+  @ApiProperty({ nullable: true, type: String, example: 'Insuficiencia renal' }) causa!:
+    | string
+    | null;
+  @ApiProperty({ nullable: true, type: String, description: 'Quién lo registró.' })
+  registradoPor!: string | null;
+  @ApiProperty({ nullable: true, type: String, example: '2026-12-05T09:00:00-05:00' })
+  registradaEn!: string | null;
+}
+
 export class MascotaDto {
   @ApiProperty() mascotaId!: string;
   @ApiProperty() tutorId!: string;
@@ -139,6 +151,12 @@ export class MascotaDto {
   @ApiProperty({ type: [AlertaDto], description: 'Una alerta por cada dato de alerta escrito.' })
   alertas!: AlertaDto[];
   @ApiProperty({ enum: ['ACTIVA', 'FALLECIDA'] }) estado!: string;
+  @ApiProperty({
+    nullable: true,
+    type: FallecimientoDto,
+    description: 'Solo en una mascota FALLECIDA (M1-005).',
+  })
+  fallecimiento!: FallecimientoDto | null;
   @ApiProperty({ description: 'Se envía de vuelta al editar.' }) version!: number;
   @ApiProperty({ nullable: true, type: String, example: '2026-12-03T10:00:00-05:00' })
   actualizadoEn!: string | null;

@@ -1,4 +1,5 @@
 // Feature M1-002
+// Feature M1-007
 // Dobles en memoria de los puertos de servicios y de su historial de precios: las pruebas unitarias
 // y e2e no usan Prisma. Reproducen lo que hace la base: filtro por clínica, índice único parcial
 // (clínica, código) entre los no archivados, control de versión y rollback de la transacción
@@ -15,6 +16,7 @@ import {
 import type { ServicioPrecioHistorialRepositoryPort } from '../../src/domain/ports/out/catalogos/servicio-precio-historial.repository.port';
 import type {
   FiltroDeServicios,
+  FiltroDelCatalogo,
   ServicioRepositoryPort,
 } from '../../src/domain/ports/out/catalogos/servicio.repository.port';
 
@@ -68,6 +70,16 @@ export class ServiciosMemoria implements ServicioRepositoryPort {
       coinciden.length,
       paginacion,
     );
+  }
+
+  async listarActivos(clinicaId: string, filtro: FiltroDelCatalogo): Promise<ServicioClinico[]> {
+    const q = filtro.q?.toLowerCase();
+    return [...this.almacen.servicios.values()]
+      .filter((s) => s.clinicaId === clinicaId && s.activo && !s.archivado)
+      .filter((s) => filtro.agendable === undefined || s.agendable === filtro.agendable)
+      .filter((s) => !filtro.categoria || s.categoria === filtro.categoria)
+      .filter((s) => !q || s.nombre.toLowerCase().includes(q) || s.codigo.toLowerCase().includes(q))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre) || a.id.localeCompare(b.id));
   }
 
   async buscar(clinicaId: string, servicioId: string): Promise<ServicioClinico | null> {

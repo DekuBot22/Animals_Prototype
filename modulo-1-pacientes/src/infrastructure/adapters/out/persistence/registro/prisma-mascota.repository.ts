@@ -1,10 +1,12 @@
 // Feature M1-004
+// Feature M1-005
 // Acceso a datos de las mascotas. Todo filtra por `clinicaId` (aislamiento por clínica). Nada se
 // borra: no hay ningún `delete`. Prisma Client tipado, sin SQL crudo. El cambio y el control de
 // versión van en una sola sentencia (`updateMany` con `version` en el `where`). El peso viaja como
 // texto decimal (nunca por `number`); la fecha de nacimiento, como `YYYY-MM-DD`.
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { MicrochipDuplicadoError } from '../../../../../domain/errors/microchip-duplicado.error';
+import { Fallecimiento } from '../../../../../domain/model/registro/fallecimiento';
 import {
   Mascota,
   type EstadoMascota,
@@ -43,6 +45,15 @@ export function mascotaDeFila(fila: FilaMascota): Mascota {
     condicionesCronicas: fila.condicionesCronicas,
     alertaComportamiento: fila.alertaComportamiento,
     estado: fila.estado as EstadoMascota,
+    fallecimiento:
+      fila.fechaFallecimiento === null
+        ? null
+        : new Fallecimiento({
+            fecha: aYmd(fila.fechaFallecimiento) as string,
+            causa: fila.causaFallecimiento,
+            registradoPor: fila.fallecimientoRegistradoPor,
+            registradoEn: fila.fallecimientoRegistradoEn,
+          }),
     version: fila.version,
     actualizadoEn: fila.actualizadoEn,
   });
@@ -66,6 +77,17 @@ function datosEditables(m: Mascota) {
     alergias: m.alergias,
     condicionesCronicas: m.condicionesCronicas,
     alertaComportamiento: m.alertaComportamiento,
+  };
+}
+
+/** M1-005: estado y datos del fallecimiento; solo `Mascota.registrarFallecimiento` los cambia. */
+function datosDeFallecimiento(m: Mascota) {
+  return {
+    estado: m.estado,
+    fechaFallecimiento: aFecha(m.fallecimiento?.fecha ?? null),
+    causaFallecimiento: m.fallecimiento?.causa ?? null,
+    fallecimientoRegistradoPor: m.fallecimiento?.registradoPor ?? null,
+    fallecimientoRegistradoEn: m.fallecimiento?.registradoEn ?? null,
   };
 }
 
@@ -148,6 +170,7 @@ export class PrismaMascotaRepository implements MascotaRepositoryPort {
         where: { id: mascota.id, clinicaId: mascota.clinicaId, version: mascota.version },
         data: {
           ...datosEditables(mascota),
+          ...datosDeFallecimiento(mascota),
           actualizadoPor,
           ...(mascota.actualizadoEn ? { actualizadoEn: mascota.actualizadoEn } : {}),
           version: { increment: 1 },

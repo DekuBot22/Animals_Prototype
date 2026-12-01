@@ -140,9 +140,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-005-registrar-fallecimiento` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/registro.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T003 Registrar `MASCOTA_INACTIVADA` (routing `pacientes.mascota.inactivada`) en el catálogo de eventos del relevo del outbox
+- [ ] T001 Crear la rama `feature/M1-005-registrar-fallecimiento` desde `develop` (la ejecuta el usuario: no se usa git en esta entrega)
+- [x] T002 Registrar en `src/infrastructure/config/registro.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T003 Registrar `MASCOTA_INACTIVADA` (routing `pacientes.mascota.inactivada`) en el catálogo de eventos del relevo del outbox (ya estaba declarado en `src/infrastructure/config/modulo.config.ts` desde la base; lo comprueban la prueba de contrato y una de arquitectura)
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -154,11 +154,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/registro/`: `Fallecimiento` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `FECHA_FALLECIMIENTO_INVALIDA` → 400. Reutiliza `MASCOTA_NO_ENCONTRADA` (M1-004), `MASCOTA_FALLECIDA` (M1-004)
-- [ ] T006 Puerto de entrada `RegistrarFallecimientoUseCase` y puertos de salida
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T008 Mapeador `SobreEvento<MascotaInactivadaDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
+- [x] T004 [P] Modelo de dominio en `src/domain/model/registro/`: `Fallecimiento` con sus invariantes (sin NestJS ni Prisma) (`fallecimiento.ts`, `mascota-inactivada.ts` y `Mascota.registrarFallecimiento`)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `FECHA_FALLECIMIENTO_INVALIDA` → 400. Reutiliza `MASCOTA_NO_ENCONTRADA` (M1-004), `MASCOTA_FALLECIDA` (M1-004) (`FECHA_FALLECIMIENTO_INVALIDA` 400; el `ExceptionFilter` global traduce el error de dominio sin cambios, comprobado en e2e)
+- [x] T006 Puerto de entrada `RegistrarFallecimientoUseCase` y puertos de salida (`RegistrarFallecimientoUseCase` y `MascotaEventosPort`; el acceso a datos es el `MascotaRepositoryPort` de M1-004)
+- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: `PrismaMascotaRepository` lee y guarda estado y fallecimiento con `clinicaId` y versión en el `where`, probado con dobles y con cliente falso; la prueba de integración de aislamiento está escrita en `test/integration/registro/registrar-fallecimiento.repository.spec.ts` pero necesita PostgreSQL real: falta correrla)
+- [x] T008 Mapeador `SobreEvento<MascotaInactivadaDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento` (`datosDeMascotaInactivada` + `MascotaEventosOutbox` sobre `FabricaSobres` y `OutboxPort`; el `INSERT` real en `outbox_evento` es el `OutboxRepository` de la base; su prueba con PostgreSQL está en el archivo de integración, omitido sin `TEST_DATABASE_URL`)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -172,16 +172,16 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Prueba «Registro»: dada una mascota `ACTIVA` con una cita futura, cuando se registra su fallecimiento con fecha de ayer, entonces queda `FALLECIDA`, se publica `MASCOTA_INACTIVADA` y M2 cancela la cita (M2-011) (`test/e2e/registrar-fallecimiento.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Fecha imposible»: dada una mascota nacida en 2024, cuando se registra fallecimiento con fecha de 2023, entonces se rechaza con `FECHA_FALLECIMIENTO_INVALIDA` (`test/e2e/registrar-fallecimiento.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Doble registro»: dada una mascota ya `FALLECIDA`, cuando se intenta registrar otra vez, entonces se rechaza con `MASCOTA_FALLECIDA` y no se publica otro evento (`test/e2e/registrar-fallecimiento.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/registro/registrar-fallecimiento.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de contrato: el sobre de `MASCOTA_INACTIVADA` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/mascota-inactivada.publicacion.contract-spec.ts`)
+- [ ] T009 [P] [US1] Prueba «Registro»: dada una mascota `ACTIVA` con una cita futura, cuando se registra su fallecimiento con fecha de ayer, entonces queda `FALLECIDA`, se publica `MASCOTA_INACTIVADA` y M2 cancela la cita (M2-011) (`test/e2e/registrar-fallecimiento.e2e-spec.ts`) (hecho: queda `FALLECIDA`, la ficha guarda quién y cuándo y se publica `MASCOTA_INACTIVADA` en el outbox, e2e y contrato; falta que M2-011 cancele la cita, que depende de `modulo-2-agenda`)
+- [x] T010 [P] [US1] Prueba «Fecha imposible»: dada una mascota nacida en 2024, cuando se registra fallecimiento con fecha de 2023, entonces se rechaza con `FECHA_FALLECIMIENTO_INVALIDA` (`test/e2e/registrar-fallecimiento.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Doble registro»: dada una mascota ya `FALLECIDA`, cuando se intenta registrar otra vez, entonces se rechaza con `MASCOTA_FALLECIDA` y no se publica otro evento (`test/e2e/registrar-fallecimiento.e2e-spec.ts`)
+- [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/registro/registrar-fallecimiento.service.spec.ts`)
+- [x] T013 [P] [US1] Prueba de contrato: el sobre de `MASCOTA_INACTIVADA` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/mascota-inactivada.publicacion.contract-spec.ts`) (se llama `test/contract/mascota-inactivada.publicacion.spec.ts`: Jest solo recoge `*.spec.ts`, como en M1-003 y M1-004)
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] `POST /api/mascotas/{mascotaId}/fallecimiento` (Registra el fallecimiento): controller con `@Roles(RECEPCIONISTA, VETERINARIO)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`, `MASCOTA_FALLECIDA`, `FECHA_FALLECIMIENTO_INVALIDA`, `VERSION_EN_CONFLICTO`
-- [ ] T015 [US1] Componente `RegistrarFallecimiento` dentro de la pantalla de M1-004 (`/mascotas`), visible solo cuando aplica
+- [x] T014 [US1] `POST /api/mascotas/{mascotaId}/fallecimiento` (Registra el fallecimiento): controller con `@Roles(RECEPCIONISTA, VETERINARIO)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`, `MASCOTA_FALLECIDA`, `FECHA_FALLECIMIENTO_INVALIDA`, `VERSION_EN_CONFLICTO`
+- [x] T015 [US1] Componente `RegistrarFallecimiento` dentro de la pantalla de M1-004 (`/mascotas`), visible solo cuando aplica (`frontend/src/pages/registro/RegistrarFallecimiento.tsx`, abierto desde `GestionarMascotasPage.tsx`; visible solo en mascotas activas y para recepción y veterinaria)
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -191,9 +191,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T016 Cubrir con prueba y código: Una atención en borrador de la mascota (por ejemplo, una eutanasia) se puede finalizar después del registro; lo que se bloquea es iniciar atenciones nuevas.
-- [ ] T017 Cubrir con prueba y código: Si la mascota está hospitalizada, M2 la marca "requiere alta" y el veterinario debe registrar el alta con motivo `FALLECIMIENTO` para que se cobre la estancia.
-- [ ] T018 Cubrir con prueba y código: No hay "deshacer": un error se corrige con soporte (fuera de alcance de la versión 1).
+- [ ] T016 Cubrir con prueba y código: Una atención en borrador de la mascota (por ejemplo, una eutanasia) se puede finalizar después del registro; lo que se bloquea es iniciar atenciones nuevas. (parte de M1-009: no hay atenciones aún. Hecho aquí: la ficha de una fallecida sigue consultable y `Mascota.fallecida` queda disponible; falta que M1-009 bloquee iniciar atenciones nuevas y deje finalizar las en borrador)
+- [ ] T017 Cubrir con prueba y código: Si la mascota está hospitalizada, M2 la marca "requiere alta" y el veterinario debe registrar el alta con motivo `FALLECIMIENTO` para que se cobre la estancia. (parte de M2-015 y de la hospitalización de M2. Hecho aquí: el aviso lleva `motivo = FALLECIMIENTO`, que es lo que M2 usa para marcar «requiere alta»)
+- [x] T018 Cubrir con prueba y código: No hay "deshacer": un error se corrige con soporte (fuera de alcance de la versión 1). (no existe ninguna ruta ni método que reactive, edite o transfiera una fallecida: probado en e2e, unitarias y arquitectura)
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -201,11 +201,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T019 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T020 Verificar NFR-001 — Confiabilidad: el evento sale si y solo si el cambio se guardó (outbox).
-- [ ] T021 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-005-registrar-fallecimiento.md` con `docs/test-case-template.md`
-- [ ] T023 Revisar la marca `// Feature M1-005` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T019 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T020 Verificar NFR-001 — Confiabilidad: el evento sale si y solo si el cambio se guardó (outbox). (cambio y aviso en una transacción; probado con rollback en memoria, unitaria y e2e; el rollback real con PostgreSQL está en el archivo de integración, omitido sin `TEST_DATABASE_URL`)
+- [ ] T021 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature (SC-001 medido: 5 fallecimientos, 5 avisos, y dos envíos a la vez dejan uno solo. SC-002 depende de Agenda (M2-011) y de las atenciones (M1-009): aquí solo se prueba que la fallecida ya no admite cambios de ficha)
+- [x] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-005-registrar-fallecimiento.md` con `docs/test-case-template.md`
+- [x] T023 Revisar la marca `// Feature M1-005` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
