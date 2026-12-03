@@ -1,0 +1,203 @@
+// Feature M1-010
+// Reglas de lo que el veterinario agrega a una atención en borrador (FR-001 a FR-004, FR-006). Todo
+// es puro y sin NestJS ni Prisma: el caso de uso aporta lo que informan M4 (producto y lotes) y M1-001
+// (dosis del esquema) y la fecha de hoy en la zona de la clínica (lección 4: nunca el reloj real aquí).
+// Cantidades como texto decimal, comparadas con decimal.js (nunca `number`).
+import { DatosInvalidosError, type DetalleError } from '../../errors/error-dominio';
+import { DosisNoCorrespondeError } from '../../errors/dosis-no-corresponde.error';
+import { DosisRequeridaError } from '../../errors/dosis-requerida.error';
+import { LoteNoValidoError } from '../../errors/lote-no-valido.error';
+import { ProximaDosisInvalidaError } from '../../errors/proxima-dosis-invalida.error';
+import type { DosisEsquema } from '../catalogos/esquema-vacunacion';
+import { aDecimal, esDecimalTexto } from '../shared/decimal-texto';
+import { esFechaYmd } from '../shared/fechas';
+import { PATRON_UUID } from '../shared/sobre-evento';
+import type { LoteDisponible, ProductoDisponible } from './producto-disponible';
+
+/** Advertencia que el alta de un insumo puede traer (FR-006): no bloquea, solo avisa. */
+export const ADVERTENCIA_EXISTENCIA_INSUFICIENTE = 'EXISTENCIA_INSUFICIENTE';
+export type AdvertenciaDeInsumo = typeof ADVERTENCIA_EXISTENCIA_INSUFICIENTE;
+
+/** Lo que cabe en `atencion_insumo.cantidad` (numeric(10,2)). */
+const MAXIMO_CANTIDAD_INSUMO = '99999999.99';
+/** Lo que cabe en `atencion_servicio.cantidad` (integer). */
+const MAXIMO_CANTIDAD_SERVICIO = 2_147_483_647;
+
+export const CATEGORIA_VACUNA = 'VACUNA';
+
+export interface ComandoAgregarServicio {
+  servicioId: unknown;
+  cantidad: unknown;
+}
+
+export interface ComandoAgregarInsumo {
+  productoId: unknown;
+  loteId: unknown;
+  cantidad: unknown;
+  dosisCodigo?: unknown;
+  proximaDosisFecha?: unknown;
+}
+
+export interface ServicioPedido {
+  servicioId: string;
+  cantidad: number;
+}
+
+export interface InsumoPedido {
+  productoId: string;
+  loteId: string;
+  cantidad: string;
+  dosisCodigo: string | null;
+  proximaDosisFecha: string | null;
+}
+
+const uuid = (valor: unknown): valor is string =>
+  typeof valor === 'string' && PATRON_UUID.test(valor);
+
+/** FR-001: servicio del catálogo y cantidad entera >= 1. Reúne todos los problemas. */
+export function validarServicioPedido(comando: ComandoAgregarServicio): ServicioPedido {
+  const problemas: DetalleError[] = [];
+  if (!uuid(comando.servicioId)) {
+    problemas.push({ campo: 'servicioId', problema: 'Debe ser un identificador válido' });
+  }
+  const { cantidad } = comando;
+  if (
+    typeof cantidad !== 'number' ||
+    !Number.isInteger(cantidad) ||
+    cantidad < 1 ||
+    cantidad > MAXIMO_CANTIDAD_SERVICIO
+  ) {
+    problemas.push({ campo: 'cantidad', problema: 'Debe ser un número entero desde 1' });
+  }
+  if (problemas.length > 0) throw new DatosInvalidosError(problemas);
+  return { servicioId: comando.servicioId as string, cantidad: cantidad as number };
+}
+
+/**
+ * FR-002 y FR-004: producto y lote como identificadores, cantidad mayor que 0 con hasta 2 decimales
+ * (texto), y, si viene, el código de dosis y la fecha de la próxima dosis (`YYYY-MM-DD`).
+ */
+export function validarInsumoPedido(comando: ComandoAgregarInsumo): InsumoPedido {
+  const problemas: DetalleError[] = [];
+  if (!uuid(comando.productoId)) {
+    problemas.push({ campo: 'productoId', problema: 'Debe ser un identificador válido' });
+  }
+  if (!uuid(comando.loteId)) {
+    problemas.push({ campo: 'loteId', problema: 'Debe ser un identificador válido' });
+  }
+  if (
+    !esDecimalTexto(comando.cantidad, {
+      maxDecimales: 2,
+      permitirCero: false,
+      maximo: MAXIMO_CANTIDAD_INSUMO,
+    })
+  ) {
+    problemas.push({
+      campo: 'cantidad',
+      problema: 'Debe ser un número mayor que 0 con hasta 2 decimales, escrito como texto',
+    });
+  }
+  const { dosisCodigo, proximaDosisFecha } = comando;
+  if (
+    dosisCodigo !== undefined &&
+    dosisCodigo !== null &&
+    (typeof dosisCodigo !== 'string' || dosisCodigo.trim() === '')
+  ) {
+    problemas.push({
+      campo: 'dosisCodigo',
+      problema: 'Debe ser el código de la dosis del esquema',
+    });
+  }
+  if (
+    proximaDosisFecha !== undefined &&
+    proximaDosisFecha !== null &&
+    !esFechaYmd(proximaDosisFecha)
+  ) {
+    problemas.push({ campo: 'proximaDosisFecha', problema: 'Debe ser una fecha AAAA-MM-DD' });
+  }
+  if (problemas.length > 0) throw new DatosInvalidosError(problemas);
+  return {
+    productoId: comando.productoId as string,
+    loteId: comando.loteId as string,
+    cantidad: comando.cantidad as string,
+    dosisCodigo: typeof dosisCodigo === 'string' ? dosisCodigo.trim() : null,
+    proximaDosisFecha: typeof proximaDosisFecha === 'string' ? proximaDosisFecha : null,
+  };
+}
+
+export function esVacuna(producto: Pick<ProductoDisponible, 'categoria'>): boolean {
+  return producto.categoria === CATEGORIA_VACUNA;
+}
+
+/**
+ * Escenario «Lote vencido» (FR-002, T021): el lote debe ser del producto (aparece en `lotes[]` de la
+ * sede que informa M4) y no estar vencido. Un lote vence DESPUÉS de su fecha: el que vence hoy se
+ * puede usar, el que venció ayer no. Cualquier otra cosa es `LOTE_NO_VALIDO`.
+ */
+export function elegirLote(
+  producto: Pick<ProductoDisponible, 'lotes'>,
+  loteId: string,
+  hoy: string,
+): LoteDisponible {
+  const lote = producto.lotes.find((l) => l.loteId.toLowerCase() === loteId.toLowerCase());
+  if (!lote || lote.fechaVencimiento < hoy) throw new LoteNoValidoError();
+  return lote;
+}
+
+/**
+ * Escenario «Existencia insuficiente» (FR-006): si lo disponible del lote no alcanza para lo ya
+ * agregado de ese lote en la atención más lo nuevo, se acepta igual con una advertencia (el hecho
+ * físico ocurrió y M4 generará la alerta).
+ */
+export function advertenciasDeExistencia(
+  lote: Pick<LoteDisponible, 'cantidadDisponible'>,
+  cantidadNueva: string,
+  cantidadYaAgregadaDelLote: string,
+): AdvertenciaDeInsumo[] {
+  const necesaria = aDecimal(cantidadYaAgregadaDelLote).plus(aDecimal(cantidadNueva));
+  return aDecimal(lote.cantidadDisponible).lt(necesaria)
+    ? [ADVERTENCIA_EXISTENCIA_INSUFICIENTE]
+    : [];
+}
+
+/** Lo que resulta de validar la dosis de una vacuna. */
+export interface DosisAplicada {
+  dosisCodigo: string;
+  /** `YYYY-MM-DD` o nulo si el esquema no prevé otra dosis. */
+  proximaDosisFecha: string | null;
+}
+
+/**
+ * FR-004: una vacuna exige la dosis (`DOSIS_REQUERIDA`) y que sea del esquema de la especie de la
+ * mascota (`DOSIS_NO_CORRESPONDE`; una dosis retirada del esquema ya no corresponde). La próxima
+ * dosis es la fecha de aplicación (hoy) más el intervalo de la dosis, y se puede ajustar a una fecha
+ * posterior a hoy (`PROXIMA_DOSIS_INVALIDA`). BR-002: lo calculado queda en la línea.
+ */
+export function resolverDosisAplicada(
+  pedido: Pick<InsumoPedido, 'dosisCodigo' | 'proximaDosisFecha'>,
+  dosisDelEsquema: readonly DosisEsquema[],
+  hoy: string,
+): DosisAplicada {
+  if (pedido.dosisCodigo === null) throw new DosisRequeridaError();
+  const dosis = dosisDelEsquema.find((d) => d.activa && d.dosisCodigo === pedido.dosisCodigo);
+  if (!dosis) throw new DosisNoCorrespondeError();
+  if (pedido.proximaDosisFecha !== null) {
+    if (pedido.proximaDosisFecha <= hoy) throw new ProximaDosisInvalidaError();
+    return { dosisCodigo: dosis.dosisCodigo, proximaDosisFecha: pedido.proximaDosisFecha };
+  }
+  return { dosisCodigo: dosis.dosisCodigo, proximaDosisFecha: dosis.proximaDosisDesde(hoy) };
+}
+
+/** Un insumo que no es vacuna no lleva dosis ni próxima dosis (no son datos suyos). */
+export function exigirSinDatosDeVacuna(
+  pedido: Pick<InsumoPedido, 'dosisCodigo' | 'proximaDosisFecha'>,
+): void {
+  const problemas: DetalleError[] = [];
+  if (pedido.dosisCodigo !== null) {
+    problemas.push({ campo: 'dosisCodigo', problema: 'Solo una vacuna lleva dosis' });
+  }
+  if (pedido.proximaDosisFecha !== null) {
+    problemas.push({ campo: 'proximaDosisFecha', problema: 'Solo una vacuna lleva próxima dosis' });
+  }
+  if (problemas.length > 0) throw new DatosInvalidosError(problemas);
+}

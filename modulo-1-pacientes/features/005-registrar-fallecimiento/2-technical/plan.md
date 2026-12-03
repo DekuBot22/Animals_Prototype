@@ -191,7 +191,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T016 Cubrir con prueba y código: Una atención en borrador de la mascota (por ejemplo, una eutanasia) se puede finalizar después del registro; lo que se bloquea es iniciar atenciones nuevas. (parte de M1-009: no hay atenciones aún. Hecho aquí: la ficha de una fallecida sigue consultable y `Mascota.fallecida` queda disponible; falta que M1-009 bloquee iniciar atenciones nuevas y deje finalizar las en borrador)
+- [x] T016 Cubrir con prueba y código: Una atención en borrador de la mascota (por ejemplo, una eutanasia) se puede finalizar después del registro; lo que se bloquea es iniciar atenciones nuevas. (hecho en M1-009: iniciar una atención de una fallecida da `409 MASCOTA_FALLECIDA`; finalizar una en borrador funciona aunque la mascota fallezca después y su peso queda en la ficha; probado en `test/e2e/registrar-atencion-clinica.e2e-spec.ts` «T016 de M1-005…» y «Mascota fallecida…»)
 - [ ] T017 Cubrir con prueba y código: Si la mascota está hospitalizada, M2 la marca "requiere alta" y el veterinario debe registrar el alta con motivo `FALLECIMIENTO` para que se cobre la estancia. (parte de M2-015 y de la hospitalización de M2. Hecho aquí: el aviso lleva `motivo = FALLECIMIENTO`, que es lo que M2 usa para marcar «requiere alta»)
 - [x] T018 Cubrir con prueba y código: No hay "deshacer": un error se corrige con soporte (fuera de alcance de la versión 1). (no existe ninguna ruta ni método que reactive, edite o transfiera una fallecida: probado en e2e, unitarias y arquitectura)
 
@@ -203,7 +203,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T019 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
 - [x] T020 Verificar NFR-001 — Confiabilidad: el evento sale si y solo si el cambio se guardó (outbox). (cambio y aviso en una transacción; probado con rollback en memoria, unitaria y e2e; el rollback real con PostgreSQL está en el archivo de integración, omitido sin `TEST_DATABASE_URL`)
-- [ ] T021 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature (SC-001 medido: 5 fallecimientos, 5 avisos, y dos envíos a la vez dejan uno solo. SC-002 depende de Agenda (M2-011) y de las atenciones (M1-009): aquí solo se prueba que la fallecida ya no admite cambios de ficha)
+- [ ] T021 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature (SC-001 medido: 5 fallecimientos, 5 avisos, y dos envíos a la vez dejan uno solo. SC-002 depende de Agenda (M2-011): M1-009 ya bloquea iniciar atenciones nuevas de una fallecida (`MASCOTA_FALLECIDA`), pero falta la cancelación de citas de M2, que no existe)
 - [x] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-005-registrar-fallecimiento.md` con `docs/test-case-template.md`
 - [x] T023 Revisar la marca `// Feature M1-005` en todos los archivos y que `npm test` y `npm run lint` pasen
 

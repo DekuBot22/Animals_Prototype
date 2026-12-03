@@ -307,10 +307,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-009-registrar-atencion-clinica` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_registrar_atencion_clinica` con `atencion`, `atencion_servicio`, `atencion_insumo` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Registrar `ATENCION_FINALIZADA` (routing `pacientes.atencion.finalizada`) en el catálogo de eventos del relevo del outbox
+- [ ] T001 Crear la rama `feature/M1-009-registrar-atencion-clinica` desde `develop` (la ejecuta el usuario: no se usa git en esta entrega)
+- [ ] T002 Migración Prisma `<fecha>_registrar_atencion_clinica` con `atencion`, `atencion_servicio`, `atencion_insumo` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (la migración `20261201000900_registrar_atencion_clinica` está escrita y `prisma validate` pasa, pero NO se aplicó contra PostgreSQL: no hubo base en esta sesión)
+- [x] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores (`clinica.module.ts` importa `CatalogosModule` y `RegistroModule`, y registra los tokens `ATENCION_*`, `RELOJ_PORT`, `EXTENSIONES_FINALIZACION_ATENCION_PORT` y `REGISTRAR_ATENCION_CLINICA_USE_CASE`)
+- [x] T004 Registrar `ATENCION_FINALIZADA` (routing `pacientes.atencion.finalizada`) en el catálogo de eventos del relevo del outbox (ya estaba declarado en `modulo.config.ts` (`eventosPublicados`); lo comprueban la prueba de contrato y la de arquitectura)
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -322,11 +322,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/clinica/`: `Atencion`, `ExamenFisico`, `LineaServicioInsumo` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TIPO_ATENCION_INVALIDO` → 400, `CITA_YA_TIENE_ATENCION` → 409, `ATENCION_NO_ENCONTRADA` → 404, `ATENCION_NO_EDITABLE` → 409, `NO_ES_AUTOR` → 403, `ATENCION_SIN_SERVICIOS` → 409. Reutiliza `MASCOTA_NO_ENCONTRADA` (M1-004), `MASCOTA_FALLECIDA` (M1-004)
-- [ ] T007 Puerto de entrada `RegistrarAtencionClinicaUseCase` y puertos de salida (acceso a datos de `atencion`, `atencion_servicio`, `atencion_insumo`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T009 Mapeador `SobreEvento<AtencionFinalizadaDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
+- [x] T005 [P] Modelo de dominio en `src/domain/model/clinica/`: `Atencion`, `ExamenFisico`, `LineaServicioInsumo` con sus invariantes (sin NestJS ni Prisma) (`atencion.ts`, `examen-fisico.ts`, `linea-servicio-insumo.ts` en `src/domain/model/clinica/`, inmutables)
+- [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TIPO_ATENCION_INVALIDO` → 400, `CITA_YA_TIENE_ATENCION` → 409, `ATENCION_NO_ENCONTRADA` → 404, `ATENCION_NO_EDITABLE` → 409, `NO_ES_AUTOR` → 403, `ATENCION_SIN_SERVICIOS` → 409. Reutiliza `MASCOTA_NO_ENCONTRADA` (M1-004), `MASCOTA_FALLECIDA` (M1-004) (seis errores en `src/domain/errors/` con su estado HTTP y el mensaje exacto del contrato; el filtro de excepciones global ya traduce `ErrorDominio`)
+- [x] T007 Puerto de entrada `RegistrarAtencionClinicaUseCase` y puertos de salida (acceso a datos de `atencion`, `atencion_servicio`, `atencion_insumo`) (`ports/in/clinica/registrar-atencion-clinica.use-case.ts` y cinco puertos de salida en `ports/out/clinica/`, más `ports/out/reloj.port.ts` (reloj, para pruebas con hora fija))
+- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (adaptadores `prisma-atencion*.repository.ts` escritos y revisados por la prueba de arquitectura; su prueba de aislamiento con PostgreSQL no se ejecutó)
+- [x] T009 Mapeador `SobreEvento<AtencionFinalizadaDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento` (`datosDeAtencionFinalizada` + `AtencionEventosOutbox` sobre `FabricaSobres` y `OutboxPort`; el `INSERT` real es el de `OutboxRepository` (su prueba con PostgreSQL está en la de integración, omitida sin `TEST_DATABASE_URL`))
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -340,23 +340,23 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] Prueba «Desde la sala de espera»: dada una cita `EN_ATENCION` en M2, cuando el veterinario abre una atención nueva desde la cita de la mascota, entonces se crea la atención en estado «Borrador» con la cita, la sede activa y el veterinario que la abrió — técnico: `/atenciones/nueva?mascotaId=…&citaId=…`; `citaId`, sede activa y veterinario tomados del token (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Finalizar»: dada una atención en borrador con un servicio, cuando el autor la finaliza, entonces queda `FINALIZADA`, el precio de cada servicio se congela según el tamaño de la mascota y se publica `ATENCION_FINALIZADA` (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Sin servicios»: dada una atención sin servicios, cuando se intenta finalizar, entonces se rechaza con `ATENCION_SIN_SERVICIOS` (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Peso actualizado»: dado un examen físico con 12,4 kg, cuando se finaliza, entonces la ficha de la mascota queda con 12,4 kg (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
-- [ ] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/registrar-atencion-clinica.service.spec.ts`)
-- [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/registrar-atencion-clinica.repository.spec.ts`)
-- [ ] T016 [P] [US1] Prueba de contrato: el sobre de `ATENCION_FINALIZADA` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/atencion-finalizada.publicacion.contract-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Desde la sala de espera»: dada una cita `EN_ATENCION` en M2, cuando el veterinario abre una atención nueva desde la cita de la mascota, entonces se crea la atención en estado «Borrador» con la cita, la sede activa y el veterinario que la abrió — técnico: `/atenciones/nueva?mascotaId=…&citaId=…`; `citaId`, sede activa y veterinario tomados del token (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`) (e2e con la API real y dobles en memoria; la cita llega por el cuerpo (`citaId`), la sede por `X-Sede-Id` validada contra el token)
+- [x] T011 [P] [US1] Prueba «Finalizar»: dada una atención en borrador con un servicio, cuando el autor la finaliza, entonces queda `FINALIZADA`, el precio de cada servicio se congela según el tamaño de la mascota y se publica `ATENCION_FINALIZADA` (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`) (incluye el escenario de M1-002 T010 (precio por tamaño); los servicios se siembran con el acceso a datos porque agregarlos es M1-010)
+- [x] T012 [P] [US1] Prueba «Sin servicios»: dada una atención sin servicios, cuando se intenta finalizar, entonces se rechaza con `ATENCION_SIN_SERVICIOS` (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
+- [x] T013 [P] [US1] Prueba «Peso actualizado»: dado un examen físico con 12,4 kg, cuando se finaliza, entonces la ficha de la mascota queda con 12,4 kg (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
+- [x] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/registrar-atencion-clinica.service.spec.ts`) (dominio y examen físico en `test/unit/clinica/registrar-atencion-clinica.dominio.spec.ts`; los casos de uso se prueban en el e2e con puertos en memoria (no hay un `.service.spec.ts` aparte))
+- [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/registrar-atencion-clinica.repository.spec.ts`) (archivo escrito, tsc y lint limpios, pero omitido sin `TEST_DATABASE_URL`: NO se ejecutó)
+- [x] T016 [P] [US1] Prueba de contrato: el sobre de `ATENCION_FINALIZADA` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/atencion-finalizada.publicacion.contract-spec.ts`) (archivo `test/contract/atencion-finalizada.publicacion.spec.ts` (Jest solo recoge `*.spec.ts`) con el lector `test/support/contrato-atencion-finalizada.ts`; lee `docs/contratos-integracion.md` de la raíz)
 
 ### Implementation for User Story 1
 
-- [ ] T017 [US1] `POST /api/atenciones` (Crea una atención en borrador): controller con `@Roles(VETERINARIO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `MASCOTA_NO_ENCONTRADA`, `MASCOTA_FALLECIDA`, `TIPO_ATENCION_INVALIDO`, `CITA_YA_TIENE_ATENCION`
-- [ ] T018 [US1] `GET /api/atenciones/{atencionId}` (Detalle con líneas, receta, consentimientos y adendas): controller con `@Roles(VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ATENCION_NO_ENCONTRADA`
-- [ ] T019 [US1] `PUT /api/atenciones/{atencionId}` (Guarda el borrador): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `ATENCION_NO_ENCONTRADA`, `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `VERSION_EN_CONFLICTO`
-- [ ] T020 [US1] `POST /api/atenciones/{atencionId}/finalizar` (Finaliza): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_ENCONTRADA`, `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `ATENCION_SIN_SERVICIOS`, `VERSION_EN_CONFLICTO`
-- [ ] T021 [US1] Agregado `Atencion` con transición `BORRADOR → FINALIZADA` y VO `ExamenFisico` con sus rangos
-- [ ] T022 [US1] Puertos `ReglaFinalizacionAtencion[]` y `EfectoFinalizacionAtencion[]` (multi-provider por token) que `FinalizarAtencionService` ejecuta dentro de la transacción; 009 registra su regla "al menos un servicio" y su efecto "publicar ATENCION_FINALIZADA"
-- [ ] T023 [US1] Pantalla «Atención clínica» (`/atenciones/:id`) en `frontend/src/pages/clinica/RegistrarAtencionClinicaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T017 [US1] `POST /api/atenciones` (Crea una atención en borrador): controller con `@Roles(VETERINARIO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `MASCOTA_NO_ENCONTRADA`, `MASCOTA_FALLECIDA`, `TIPO_ATENCION_INVALIDO`, `CITA_YA_TIENE_ATENCION` (`RegistrarAtencionClinicaController`; la sede activa sale de `X-Sede-Id` con `@SedeActiva()`)
+- [x] T018 [US1] `GET /api/atenciones/{atencionId}` (Detalle con líneas, receta, consentimientos y adendas): controller con `@Roles(VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ATENCION_NO_ENCONTRADA` (también lo ve `ADMIN_CLINICA`; las líneas, la receta, los consentimientos y las adendas de M1-010 a M1-014 aún no existen (se devuelven las líneas de servicio e insumo))
+- [x] T019 [US1] `PUT /api/atenciones/{atencionId}` (Guarda el borrador): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `ATENCION_NO_ENCONTRADA`, `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `VERSION_EN_CONFLICTO`
+- [x] T020 [US1] `POST /api/atenciones/{atencionId}/finalizar` (Finaliza): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_ENCONTRADA`, `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `ATENCION_SIN_SERVICIOS`, `VERSION_EN_CONFLICTO` (guarda con control de versión y publica el aviso en la misma transacción)
+- [x] T021 [US1] Agregado `Atencion` con transición `BORRADOR → FINALIZADA` y VO `ExamenFisico` con sus rangos
+- [x] T022 [US1] Puertos `ReglaFinalizacionAtencion[]` y `EfectoFinalizacionAtencion[]` (multi-provider por token) que `FinalizarAtencionService` ejecuta dentro de la transacción; 009 registra su regla "al menos un servicio" y su efecto "publicar ATENCION_FINALIZADA" (Nest no soporta multi-provider por token: `ExtensionesFinalizacionAtencionRegistro` (adaptador neutro, vacío al arrancar) que M1-010, M1-011 y M1-012 llenan en `onModuleInit`; las reglas corren antes de congelar precios y los efectos después, dentro de la misma transacción)
+- [x] T023 [US1] Pantalla «Atención clínica» (`/atenciones/:id`) en `frontend/src/pages/clinica/RegistrarAtencionClinicaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica (`frontend/src/pages/clinica/RegistrarAtencionClinicaPage.tsx` (lista `/atenciones` y editor `/atenciones/:atencionId`); la mascota se indica con su identificador (`?mascotaId=&citaId=&hospitalizacionId=`), sin buscador (decisión de implementación por confirmar))
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -370,15 +370,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T024 [P] [US2] Prueba «Otro veterinario»: dado un borrador de la Dra. Gómez, cuando otro veterinario intenta editarlo, entonces se rechaza con `NO_ES_AUTOR` (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
-- [ ] T025 [P] [US2] Prueba «Finalizada»: dada una atención `FINALIZADA`, cuando se intenta editar, entonces se rechaza con `ATENCION_NO_EDITABLE` y se sugiere una adenda (M1-014) (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
-- [ ] T026 [P] [US2] Prueba «Descartar borrador»: dado un borrador abierto por error, cuando el autor lo descarta, entonces se elimina sin publicar ningún evento (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
-- [ ] T027 [P] [US2] Prueba «Listar mis borradores»: dado un veterinario con dos borradores abiertos y un borrador de otro colega, cuando abre «Mis borradores», entonces ve solo sus dos borradores, no el de su colega — técnico: `GET /api/atenciones?estado=BORRADOR` (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
+- [x] T024 [P] [US2] Prueba «Otro veterinario»: dado un borrador de la Dra. Gómez, cuando otro veterinario intenta editarlo, entonces se rechaza con `NO_ES_AUTOR` (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
+- [x] T025 [P] [US2] Prueba «Finalizada»: dada una atención `FINALIZADA`, cuando se intenta editar, entonces se rechaza con `ATENCION_NO_EDITABLE` y se sugiere una adenda (M1-014) (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
+- [x] T026 [P] [US2] Prueba «Descartar borrador»: dado un borrador abierto por error, cuando el autor lo descarta, entonces se elimina sin publicar ningún evento (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
+- [x] T027 [P] [US2] Prueba «Listar mis borradores»: dado un veterinario con dos borradores abiertos y un borrador de otro colega, cuando abre «Mis borradores», entonces ve solo sus dos borradores, no el de su colega — técnico: `GET /api/atenciones?estado=BORRADOR` (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T028 [US2] `DELETE /api/atenciones/{atencionId}` (Descarta un borrador): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_ENCONTRADA`, `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`
-- [ ] T029 [US2] `GET /api/atenciones` (Mis borradores): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos
+- [x] T028 [US2] `DELETE /api/atenciones/{atencionId}` (Descarta un borrador): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_ENCONTRADA`, `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`
+- [x] T029 [US2] `GET /api/atenciones` (Mis borradores): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -392,14 +392,14 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 3
 
-- [ ] T030 [P] [US3] Prueba «Urgencia»: dada una urgencia registrada por recepción como cita inmediata en M2 (M2-005), cuando el veterinario la atiende desde la sala de espera, entonces la atención de urgencia lleva la cita y Facturación aplica el recargo nocturno o de festivo con sus propias reglas (M3-002) (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
-- [ ] T031 [P] [US3] Prueba «Evolución sin hospitalización»: dada una atención de tipo evolución, cuando se crea sin indicar la hospitalización, entonces se rechaza con `TIPO_ATENCION_INVALIDO` — técnico: tipo `EVOLUCION`; sin `hospitalizacionId` (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
-- [ ] T032 [P] [US3] Prueba «Mascota fallecida»: dada una mascota `FALLECIDA`, cuando se intenta crear una atención, entonces se rechaza con `MASCOTA_FALLECIDA` (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
+- [x] T030 [P] [US3] Prueba «Urgencia»: dada una urgencia registrada por recepción como cita inmediata en M2 (M2-005), cuando el veterinario la atiende desde la sala de espera, entonces la atención de urgencia lleva la cita y Facturación aplica el recargo nocturno o de festivo con sus propias reglas (M3-002) (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
+- [x] T031 [P] [US3] Prueba «Evolución sin hospitalización»: dada una atención de tipo evolución, cuando se crea sin indicar la hospitalización, entonces se rechaza con `TIPO_ATENCION_INVALIDO` — técnico: tipo `EVOLUCION`; sin `hospitalizacionId` (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
+- [x] T032 [P] [US3] Prueba «Mascota fallecida»: dada una mascota `FALLECIDA`, cuando se intenta crear una atención, entonces se rechaza con `MASCOTA_FALLECIDA` (`test/e2e/registrar-atencion-clinica.e2e-spec.ts`)
 
 ### Implementation for User Story 3
 
-- [ ] T033 [US3] Índice único parcial `atencion(cita_id) WHERE cita_id IS NOT NULL`
-- [ ] T034 [US3] Validar `hospitalizacionId`: obligatorio si `tipo = EVOLUCION` y rechazado con `TIPO_ATENCION_INVALIDO` en los demás tipos
+- [ ] T033 [US3] Índice único parcial `atencion(cita_id) WHERE cita_id IS NOT NULL` (índice `uq_atencion_clinica_cita` en la migración; no aplicado contra PostgreSQL, así que la carrera real no se verificó)
+- [x] T034 [US3] Validar `hospitalizacionId`: obligatorio si `tipo = EVOLUCION` y rechazado con `TIPO_ATENCION_INVALIDO` en los demás tipos (`Atencion.validarInicio`)
 
 **Checkpoint**: la historia 3 funciona y se puede demostrar sola.
 
@@ -409,12 +409,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T035 Cubrir con prueba y código: Una cita solo puede tener una atención (`CITA_YA_TIENE_ATENCION`).
-- [ ] T036 Cubrir con prueba y código: Los borradores no vencen; la pantalla "Mis borradores" los lista para no olvidarlos.
-- [ ] T037 Cubrir con prueba y código: El examen físico valida rangos: temperatura 30–45 °C, FC 20–300, FR 5–150, condición corporal 1–9, peso 0,01–999,99 kg.
-- [ ] T038 Cubrir con prueba y código: M1 no valida `citaId` ni `hospitalizacionId` contra M2 (no hay llamada en ese sentido): los recibe de la navegación y los informa en el evento.
-- [ ] T039 Cubrir con prueba y código: Una atención sin cita (por ejemplo, un control que el veterinario hace directamente) es válida; en ese caso M2 no tiene nada que cerrar.
-- [ ] T040 Cubrir con prueba y código: Las extensiones agregan sus reglas de finalización con sus propios errores: `RECETA_SIN_ITEMS` (M1-011) y `CONSENTIMIENTO_REQUERIDO` (M1-012); la atención base solo los propaga.
+- [x] T035 Cubrir con prueba y código: Una cita solo puede tener una atención (`CITA_YA_TIENE_ATENCION`). (prueba también la carrera de dos aperturas a la vez (con el doble en memoria; el índice real, en la integración sin ejecutar))
+- [x] T036 Cubrir con prueba y código: Los borradores no vencen; la pantalla "Mis borradores" los lista para no olvidarlos.
+- [x] T037 Cubrir con prueba y código: El examen físico valida rangos: temperatura 30–45 °C, FC 20–300, FR 5–150, condición corporal 1–9, peso 0,01–999,99 kg.
+- [x] T038 Cubrir con prueba y código: M1 no valida `citaId` ni `hospitalizacionId` contra M2 (no hay llamada en ese sentido): los recibe de la navegación y los informa en el evento.
+- [x] T039 Cubrir con prueba y código: Una atención sin cita (por ejemplo, un control que el veterinario hace directamente) es válida; en ese caso M2 no tiene nada que cerrar.
+- [x] T040 Cubrir con prueba y código: Las extensiones agregan sus reglas de finalización con sus propios errores: `RECETA_SIN_ITEMS` (M1-011) y `CONSENTIMIENTO_REQUERIDO` (M1-012); la atención base solo los propaga.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -422,13 +422,13 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T041 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T042 Verificar NFR-001 — Confiabilidad: el evento sale si y solo si la atención quedó finalizada (outbox).
-- [ ] T043 Verificar NFR-002 — Rendimiento: guardar un borrador y finalizar una atención se sienten inmediatos para el veterinario. — *técnico*: guardar borrador p95 < 300 ms; finalizar p95 < 500 ms
-- [ ] T044 Verificar NFR-003 — Integridad: cada línea de servicio o insumo lleva un identificador propio y estable, para que M3 y M4 no procesen dos veces la misma línea. — *técnico*: `lineaId` único; idempotencia en M3 y M4
-- [ ] T045 Medir los criterios de éxito SC-001, SC-002, SC-003 con las pruebas de esta feature
-- [ ] T046 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-009-registrar-atencion-clinica.md` con `docs/test-case-template.md`
-- [ ] T047 Revisar la marca `// Feature M1-009` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T041 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores (`/docs-json` verificado en el e2e)
+- [x] T042 Verificar NFR-001 — Confiabilidad: el evento sale si y solo si la atención quedó finalizada (outbox). (e2e: si el outbox falla, la atención sigue en borrador, sin precio congelado y sin cambio de peso)
+- [ ] T043 Verificar NFR-002 — Rendimiento: guardar un borrador y finalizar una atención se sienten inmediatos para el veterinario. — *técnico*: guardar borrador p95 < 300 ms; finalizar p95 < 500 ms (no medido: no hay PostgreSQL ni herramienta de carga en esta entrega)
+- [x] T044 Verificar NFR-003 — Integridad: cada línea de servicio o insumo lleva un identificador propio y estable, para que M3 y M4 no procesen dos veces la misma línea. — *técnico*: `lineaId` único; idempotencia en M3 y M4 (e2e: cada línea con su `lineaId` en el aviso (dos servicios iguales son dos líneas))
+- [x] T045 Medir los criterios de éxito SC-001, SC-002, SC-003 con las pruebas de esta feature (SC-001 (un solo aviso aunque dos peticiones lleguen a la vez), SC-002 (lo finalizado no cambia) y SC-003 (un cambio posterior de precio no toca lo finalizado) medidos en el e2e)
+- [x] T046 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-009-registrar-atencion-clinica.md` con `docs/test-case-template.md`
+- [x] T047 Revisar la marca `// Feature M1-009` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

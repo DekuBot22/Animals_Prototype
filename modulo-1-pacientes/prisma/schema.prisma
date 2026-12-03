@@ -5,6 +5,10 @@
 // Feature M1-004
 // Feature M1-005
 // Feature M1-006
+// Feature M1-009
+// Feature M1-010
+// Feature M1-011
+// Feature M1-012
 generator client {
   provider = "prisma-client-js"
 }
@@ -130,7 +134,9 @@ model Servicio {
   actualizadoPor         String    @map("actualizado_por") @db.Uuid
   actualizadoEn          DateTime  @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
 
-  historial ServicioPrecioHistorial[]
+  historial        ServicioPrecioHistorial[]
+  // Feature M1-009
+  lineasDeAtencion AtencionServicio[]
 
   @@index([clinicaId, categoria], map: "idx_servicio_clinica_categoria")
   @@map("servicio")
@@ -178,6 +184,10 @@ model Tutor {
   actualizadoEn       DateTime @default(now()) @map("actualizado_en") @db.Timestamptz(6)
 
   mascotas          Mascota[]
+  // Feature M1-009
+  atenciones        Atencion[]
+  // Feature M1-011
+  recetas           Receta[]
   historialAnterior MascotaTutorHistorial[] @relation("HistorialTutorAnterior")
   historialNuevo    MascotaTutorHistorial[] @relation("HistorialTutorNuevo")
 
@@ -225,10 +235,16 @@ model Mascota {
   actualizadoPor             String    @map("actualizado_por") @db.Uuid
   actualizadoEn              DateTime  @default(now()) @map("actualizado_en") @db.Timestamptz(6)
 
-  tutor     Tutor                   @relation(fields: [tutorId], references: [id])
-  especie   Especie                 @relation(fields: [especieId], references: [id])
-  raza      Raza?                   @relation(fields: [razaId], references: [id])
-  historial MascotaTutorHistorial[]
+  tutor            Tutor                   @relation(fields: [tutorId], references: [id])
+  especie          Especie                 @relation(fields: [especieId], references: [id])
+  raza             Raza?                   @relation(fields: [razaId], references: [id])
+  historial        MascotaTutorHistorial[]
+  // Feature M1-009
+  atenciones       Atencion[]
+  // Feature M1-010
+  vacunasAplicadas VacunaAplicada[]
+  // Feature M1-011
+  recetas          Receta[]
 
   @@unique([clinicaId, numeroHistoria], map: "uq_mascota_clinica_historia")
   @@unique([clinicaId, microchip], map: "uq_mascota_clinica_microchip")
@@ -252,4 +268,227 @@ model MascotaTutorHistorial {
 
   @@index([clinicaId, mascotaId, cambiadoEn], map: "idx_mascota_tutor_historial_mascota")
   @@map("mascota_tutor_historial")
+}
+
+// Feature M1-009 · atenciones clínicas (contexto `clinica`). Una atención nace en BORRADOR, la edita
+// solo su autor y al finalizar queda inmutable (BR-001): el acceso a datos solo escribe una atención
+// con `estado = 'BORRADOR'` en el `where`. Un borrador descartado se borra con sus líneas; una
+// finalizada nunca. El índice único PARCIAL `(clinica_id, cita_id) WHERE cita_id IS NOT NULL` (una cita
+// solo tiene una atención) y los CHECK (tipo, estado, evolución con hospitalización, finalizada con
+// hora, textos de hasta 5000, líneas con cantidad y precio válidos) no se pueden declarar en Prisma:
+// viven en la migración, a mano. `cita_id` y `hospitalizacion_id` son referencias a M2 (sin llave
+// foránea) y `producto_id` y `lote_id` a M4. `actualizado_en` lo escribe el caso de uso.
+model Atencion {
+  id                    String    @id @db.Uuid
+  clinicaId             String    @map("clinica_id") @db.Uuid
+  sedeId                String    @map("sede_id") @db.Uuid
+  mascotaId             String    @map("mascota_id") @db.Uuid
+  tutorId               String    @map("tutor_id") @db.Uuid
+  tipo                  String
+  estado                String    @default("BORRADOR")
+  citaId                String?   @map("cita_id") @db.Uuid
+  hospitalizacionId     String?   @map("hospitalizacion_id") @db.Uuid
+  veterinarioId         String    @map("veterinario_id") @db.Uuid
+  veterinarioNombre     String    @map("veterinario_nombre")
+  iniciadaEn            DateTime  @map("iniciada_en") @db.Timestamptz(6)
+  finalizadaEn          DateTime? @map("finalizada_en") @db.Timestamptz(6)
+  motivo                String?
+  anamnesis             String?
+  diagnosticoPresuntivo String?   @map("diagnostico_presuntivo")
+  diagnosticoDefinitivo String?   @map("diagnostico_definitivo")
+  planTratamiento       String?   @map("plan_tratamiento")
+  observaciones         String?
+  examenFisico          Json?     @map("examen_fisico")
+  version               Int       @default(1)
+  creadoPor             String    @map("creado_por") @db.Uuid
+  creadoEn              DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor        String    @map("actualizado_por") @db.Uuid
+  actualizadoEn         DateTime  @default(now()) @map("actualizado_en") @db.Timestamptz(6)
+
+  mascota          Mascota            @relation(fields: [mascotaId], references: [id])
+  tutor            Tutor              @relation(fields: [tutorId], references: [id])
+  servicios        AtencionServicio[]
+  insumos          AtencionInsumo[]
+  // Feature M1-010
+  vacunasAplicadas VacunaAplicada[]
+  // Feature M1-011
+  // (una por atención: lo garantiza el índice único `uq_receta_clinica_atencion`)
+  recetas          Receta[]
+  // Feature M1-012
+  // (varios por atención: un error se corrige firmando otro)
+  consentimientos  Consentimiento[]
+
+  @@index([clinicaId, veterinarioId, estado, iniciadaEn], map: "idx_atencion_borradores")
+  @@index([clinicaId, mascotaId, iniciadaEn], map: "idx_atencion_mascota")
+  @@map("atencion")
+}
+
+// Feature M1-009 · servicios aplicados en una atención. `id` es el `lineaId` estable (clave de
+// idempotencia de M3). `precio_base` es nulo en borrador y se congela al finalizar (BR-002). La
+// agrega M1-010.
+model AtencionServicio {
+  id                     String   @id @db.Uuid
+  clinicaId              String   @map("clinica_id") @db.Uuid
+  atencionId             String   @map("atencion_id") @db.Uuid
+  servicioId             String   @map("servicio_id") @db.Uuid
+  codigo                 String
+  nombre                 String
+  categoriaServicio      String   @map("categoria_servicio")
+  cantidad               Int
+  precioBase             Decimal? @map("precio_base") @db.Decimal(12, 2)
+  categoriaImpuesto      String   @map("categoria_impuesto")
+  requiereConsentimiento Boolean  @map("requiere_consentimiento")
+  creadoEn               DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  atencion Atencion @relation(fields: [atencionId], references: [id], onDelete: Cascade)
+  servicio Servicio @relation(fields: [servicioId], references: [id])
+
+  @@index([clinicaId, atencionId], map: "idx_atencion_servicio_atencion")
+  @@map("atencion_servicio")
+}
+
+// Feature M1-009 · insumos aplicados en una atención (copia de lo que informó M4). `id` es el
+// `lineaId` estable. La agrega M1-010.
+model AtencionInsumo {
+  id                String    @id @db.Uuid
+  clinicaId         String    @map("clinica_id") @db.Uuid
+  atencionId        String    @map("atencion_id") @db.Uuid
+  productoId        String    @map("producto_id") @db.Uuid
+  loteId            String    @map("lote_id") @db.Uuid
+  codigoLote        String    @map("codigo_lote")
+  nombre            String
+  categoriaProducto String    @map("categoria_producto")
+  unidad            String
+  cantidad          Decimal   @db.Decimal(10, 2)
+  facturable        Boolean
+  precioBase        Decimal   @map("precio_base") @db.Decimal(12, 2)
+  categoriaImpuesto String    @map("categoria_impuesto")
+  dosisCodigo       String?   @map("dosis_codigo")
+  proximaDosisFecha DateTime? @map("proxima_dosis_fecha") @db.Date
+  creadoEn          DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  atencion         Atencion         @relation(fields: [atencionId], references: [id], onDelete: Cascade)
+  // Feature M1-010
+  vacunasAplicadas VacunaAplicada[]
+
+  @@index([clinicaId, atencionId], map: "idx_atencion_insumo_atencion")
+  @@map("atencion_insumo")
+}
+
+// Feature M1-010 · vacunas aplicadas (contexto `clinica`). Se crean al finalizar la atención, una por
+// cada línea de insumo de categoría vacuna; `id` es el `aplicacionId` del aviso `VACUNA_APLICADA`.
+// Solo se agregan: nada se edita ni se borra. Toda vacuna aplicada tiene lote y dosis (NFR-001).
+// `producto_id` y `lote_id` son referencias a M4 (sin llave foránea).
+model VacunaAplicada {
+  id                String    @id @db.Uuid
+  clinicaId         String    @map("clinica_id") @db.Uuid
+  sedeId            String    @map("sede_id") @db.Uuid
+  mascotaId         String    @map("mascota_id") @db.Uuid
+  atencionId        String    @map("atencion_id") @db.Uuid
+  insumoLineaId     String    @map("insumo_linea_id") @db.Uuid
+  productoId        String    @map("producto_id") @db.Uuid
+  nombreVacuna      String    @map("nombre_vacuna")
+  loteId            String    @map("lote_id") @db.Uuid
+  codigoLote        String    @map("codigo_lote")
+  dosisCodigo       String    @map("dosis_codigo")
+  dosisNombre       String    @map("dosis_nombre")
+  aplicadaEn        DateTime  @map("aplicada_en") @db.Timestamptz(6)
+  proximaDosisFecha DateTime? @map("proxima_dosis_fecha") @db.Date
+  veterinarioId     String    @map("veterinario_id") @db.Uuid
+  veterinarioNombre String    @map("veterinario_nombre")
+  creadoEn          DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  mascota     Mascota        @relation(fields: [mascotaId], references: [id])
+  atencion    Atencion       @relation(fields: [atencionId], references: [id])
+  insumoLinea AtencionInsumo @relation(fields: [insumoLineaId], references: [id])
+
+  @@unique([clinicaId, insumoLineaId], map: "uq_vacuna_aplicada_clinica_insumo_linea")
+  @@index([clinicaId, mascotaId, aplicadaEn], map: "idx_vacuna_aplicada_mascota")
+  @@index([clinicaId, atencionId], map: "idx_vacuna_aplicada_atencion")
+  @@map("vacuna_aplicada")
+}
+
+// Feature M1-011 · recetas (contexto `clinica`). La receta solo existe ligada a una atención y una
+// atención tiene como máximo una. Nace BORRADOR (sin consecutivo, `emitida_en` ni `vence_en`) y al
+// finalizar la atención pasa a EMITIDA con su `RX-NNNNNN`; `id` es el `recetaId` del aviso
+// `RECETA_EMITIDA`. `vence_en_dias` (1 a 90) es lo que pidió el veterinario; `vence_en` se calcula al
+// emitir. Se va con la atención si se descarta el borrador (ON DELETE CASCADE).
+model Receta {
+  id                 String    @id @db.Uuid
+  clinicaId          String    @map("clinica_id") @db.Uuid
+  sedeId             String    @map("sede_id") @db.Uuid
+  atencionId         String    @map("atencion_id") @db.Uuid
+  codigo             String?
+  mascotaId          String    @map("mascota_id") @db.Uuid
+  tutorId            String    @map("tutor_id") @db.Uuid
+  veterinarioId      String    @map("veterinario_id") @db.Uuid
+  veterinarioNombre  String    @map("veterinario_nombre")
+  tarjetaProfesional String    @map("tarjeta_profesional")
+  estado             String    @default("BORRADOR")
+  emitidaEn          DateTime? @map("emitida_en") @db.Timestamptz(6)
+  venceEnDias        Int       @default(30) @map("vence_en_dias")
+  venceEn            DateTime? @map("vence_en") @db.Date
+  observaciones      String?
+  version            Int       @default(1)
+  creadoPor          String    @map("creado_por") @db.Uuid
+  creadoEn           DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor     String    @map("actualizado_por") @db.Uuid
+  actualizadoEn      DateTime  @default(now()) @map("actualizado_en") @db.Timestamptz(6)
+
+  atencion Atencion     @relation(fields: [atencionId], references: [id], onDelete: Cascade)
+  mascota  Mascota      @relation(fields: [mascotaId], references: [id])
+  tutor    Tutor        @relation(fields: [tutorId], references: [id])
+  items    RecetaItem[]
+
+  @@unique([clinicaId, atencionId], map: "uq_receta_clinica_atencion")
+  @@unique([clinicaId, codigo], map: "uq_receta_clinica_codigo")
+  @@index([clinicaId, mascotaId], map: "idx_receta_mascota")
+  @@map("receta")
+}
+
+// Feature M1-011 · ítems de receta. `id` es el `itemId` del aviso; `producto_id` es una referencia a
+// M4 (sin llave foránea) y es nulo en un medicamento que se compra afuera. `orden` conserva el orden
+// en que el veterinario los escribió.
+model RecetaItem {
+  id           String  @id @db.Uuid
+  clinicaId    String  @map("clinica_id") @db.Uuid
+  recetaId     String  @map("receta_id") @db.Uuid
+  orden        Int
+  productoId   String? @map("producto_id") @db.Uuid
+  descripcion  String
+  cantidad     Decimal @db.Decimal(10, 2)
+  unidad       String
+  indicaciones String
+
+  receta Receta @relation(fields: [recetaId], references: [id], onDelete: Cascade)
+
+  @@unique([recetaId, orden], map: "uq_receta_item_receta_orden")
+  @@index([clinicaId, recetaId], map: "idx_receta_item_receta")
+  @@map("receta_item")
+}
+
+// Feature M1-012 · consentimientos informados firmados. Inmutables (FR-003): el acceso a datos solo crea
+// y lee. `servicio_linea_id` apunta a una línea de `atencion_servicio` sin llave foránea (la línea puede
+// quitarse del borrador después de firmar y el consentimiento no cambia). `firma_png` es la imagen PNG
+// tal cual se firmó (hasta 200 KB). Se va con el borrador de su atención si este se descarta.
+model Consentimiento {
+  id                      String   @id @db.Uuid
+  clinicaId               String   @map("clinica_id") @db.Uuid
+  atencionId              String   @map("atencion_id") @db.Uuid
+  servicioLineaId         String?  @map("servicio_linea_id") @db.Uuid
+  tipo                    String
+  texto                   String
+  firmanteNombre          String   @map("firmante_nombre")
+  firmanteTipoDocumento   String   @map("firmante_tipo_documento")
+  firmanteNumeroDocumento String   @map("firmante_numero_documento")
+  firmanteTipo            String   @map("firmante_tipo")
+  relacionConTutor        String?  @map("relacion_con_tutor")
+  firmaPng                Bytes    @map("firma_png")
+  firmadoEn               DateTime @map("firmado_en") @db.Timestamptz(6)
+  registradoPor           String   @map("registrado_por") @db.Uuid
+
+  atencion Atencion @relation(fields: [atencionId], references: [id], onDelete: Cascade)
+
+  @@index([clinicaId, atencionId, firmadoEn], map: "idx_consentimiento_atencion")
+  @@map("consentimiento")
 }

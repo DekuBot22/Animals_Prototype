@@ -102,7 +102,7 @@ test/
 │   └── clinica/
 │       └── emitir-receta.repository.spec.ts
 └── contract/
-    └── receta-emitida.publicacion.contract-spec.ts
+    └── receta-emitida.publicacion.spec.ts
 
 frontend/
 └── src/
@@ -225,10 +225,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-011-emitir-receta` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_emitir_receta` con `receta`, `receta_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Registrar `RECETA_EMITIDA` (routing `pacientes.receta.emitida`) en el catálogo de eventos del relevo del outbox
+- [ ] T001 Crear la rama `feature/M1-011-emitir-receta` desde `develop` — lo ejecuta el usuario (git no se usa en esta sesión)
+- [ ] T002 Migración Prisma `<fecha>_emitir_receta` con `receta`, `receta_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — escrita (`prisma/migrations/20261201001100_emitir_receta`) y validada con `prisma validate`, pero NO aplicada: sin PostgreSQL
+- [x] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T004 Registrar `RECETA_EMITIDA` (routing `pacientes.receta.emitida`) en el catálogo de eventos del relevo del outbox
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -240,11 +240,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/clinica/`: `Receta`, `ItemReceta` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `RECETA_SIN_ITEMS` → 400, `VENCIMIENTO_RECETA_INVALIDO` → 400, `RECETA_NO_ENCONTRADA` → 404. Reutiliza `ATENCION_NO_EDITABLE` (M1-009), `NO_ES_AUTOR` (M1-009)
-- [ ] T007 Puerto de entrada `EmitirRecetaUseCase` y puertos de salida (acceso a datos de `receta`, `receta_item`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T009 Mapeador `SobreEvento<RecetaEmitidaDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
+- [x] T005 [P] Modelo de dominio en `src/domain/model/clinica/`: `Receta`, `ItemReceta` con sus invariantes (sin NestJS ni Prisma)
+- [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `RECETA_SIN_ITEMS` → 400, `VENCIMIENTO_RECETA_INVALIDO` → 400, `RECETA_NO_ENCONTRADA` → 404. Reutiliza `ATENCION_NO_EDITABLE` (M1-009), `NO_ES_AUTOR` (M1-009)
+- [x] T007 Puerto de entrada `EmitirRecetaUseCase` y puertos de salida (acceso a datos de `receta`, `receta_item`)
+- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — adaptadores escritos con `clinicaId` en todo `where` (prueba de arquitectura); la integración contra PostgreSQL NO se ejecutó
+- [x] T009 Mapeador `SobreEvento<RecetaEmitidaDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -258,21 +258,21 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] Prueba «Receta emitida»: dado un borrador con receta de amoxicilina 14 tabletas, cuando se finaliza la atención, entonces la receta recibe `RX-000045`, queda `EMITIDA`, vence en 30 días y se publica `RECETA_EMITIDA` (`test/e2e/emitir-receta.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Medicamento externo»: dado un ítem sin `productoId`, cuando se emite, entonces M4 lo muestra como "no disponible en farmacia" y no lo dispensa (`test/e2e/emitir-receta.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Receta vacía»: dada una receta sin ítems, cuando se finaliza la atención, entonces se rechaza con `RECETA_SIN_ITEMS` (`test/e2e/emitir-receta.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Vencimiento fuera de rango»: dada una receta en borrador, cuando se pide que venza en 120 días, entonces se rechaza con `VENCIMIENTO_RECETA_INVALIDO` (`test/e2e/emitir-receta.e2e-spec.ts`)
-- [ ] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/emitir-receta.service.spec.ts`)
-- [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/emitir-receta.repository.spec.ts`)
-- [ ] T016 [P] [US1] Prueba de contrato: el sobre de `RECETA_EMITIDA` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/receta-emitida.publicacion.contract-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Receta emitida»: dado un borrador con receta de amoxicilina 14 tabletas, cuando se finaliza la atención, entonces la receta recibe `RX-000045`, queda `EMITIDA`, vence en 30 días y se publica `RECETA_EMITIDA` (`test/e2e/emitir-receta.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Medicamento externo»: dado un ítem sin `productoId`, cuando se emite, entonces M4 lo muestra como "no disponible en farmacia" y no lo dispensa (`test/e2e/emitir-receta.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Receta vacía»: dada una receta sin ítems, cuando se finaliza la atención, entonces se rechaza con `RECETA_SIN_ITEMS` (`test/e2e/emitir-receta.e2e-spec.ts`)
+- [x] T013 [P] [US1] Prueba «Vencimiento fuera de rango»: dada una receta en borrador, cuando se pide que venza en 120 días, entonces se rechaza con `VENCIMIENTO_RECETA_INVALIDO` (`test/e2e/emitir-receta.e2e-spec.ts`)
+- [x] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/emitir-receta.service.spec.ts`)
+- [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/emitir-receta.repository.spec.ts`) — escrita en `test/integration/clinica/emitir-receta.repository.spec.ts`; se omite sin `TEST_DATABASE_URL`, NO ejecutada
+- [x] T016 [P] [US1] Prueba de contrato: el sobre de `RECETA_EMITIDA` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/receta-emitida.publicacion.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T017 [US1] `PUT /api/atenciones/{atencionId}/receta` (Crea o reemplaza la receta en borrador): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `RECETA_SIN_ITEMS`, `VENCIMIENTO_RECETA_INVALIDO`, `VERSION_EN_CONFLICTO`
-- [ ] T018 [US1] `DELETE /api/atenciones/{atencionId}/receta` (Quita la receta del borrador): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`
-- [ ] T019 [US1] Registrar la regla de finalización "receta con al menos un ítem" y el efecto `EmitirReceta` (consecutivo `RECETA` con formato `RX-NNNNNN` + outbox `RECETA_EMITIDA`) en los puertos de M1-009
-- [ ] T020 [US1] Componente `EmitirReceta` dentro de la pantalla de M1-009 (`/atenciones/:id`), visible solo cuando aplica
-- [ ] T021 [US1] Buscador de medicamentos con M1-008 y vista de impresión `/recetas/:id/imprimir`
+- [x] T017 [US1] `PUT /api/atenciones/{atencionId}/receta` (Crea o reemplaza la receta en borrador): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `RECETA_SIN_ITEMS`, `VENCIMIENTO_RECETA_INVALIDO`, `VERSION_EN_CONFLICTO`
+- [x] T018 [US1] `DELETE /api/atenciones/{atencionId}/receta` (Quita la receta del borrador): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`
+- [x] T019 [US1] Registrar la regla de finalización "receta con al menos un ítem" y el efecto `EmitirReceta` (consecutivo `RECETA` con formato `RX-NNNNNN` + outbox `RECETA_EMITIDA`) en los puertos de M1-009
+- [x] T020 [US1] Componente `EmitirReceta` dentro de la pantalla de M1-009 (`/atenciones/:id`), visible solo cuando aplica
+- [x] T021 [US1] Buscador de medicamentos con M1-008 y vista de impresión `/recetas/:id/imprimir`
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -286,12 +286,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T022 [P] [US2] Prueba «Impresión»: dada una receta emitida, cuando se abre la vista de impresión, entonces muestra consecutivo, mascota, tutor, medicamentos, indicaciones, vencimiento y tarjeta profesional (`test/e2e/emitir-receta.e2e-spec.ts`)
-- [ ] T023 [P] [US2] Prueba «Inmutable»: dada una receta emitida, cuando se intenta modificar, entonces se rechaza con `ATENCION_NO_EDITABLE` (`test/e2e/emitir-receta.e2e-spec.ts`)
+- [x] T022 [P] [US2] Prueba «Impresión»: dada una receta emitida, cuando se abre la vista de impresión, entonces muestra consecutivo, mascota, tutor, medicamentos, indicaciones, vencimiento y tarjeta profesional (`test/e2e/emitir-receta.e2e-spec.ts`)
+- [x] T023 [P] [US2] Prueba «Inmutable»: dada una receta emitida, cuando se intenta modificar, entonces se rechaza con `ATENCION_NO_EDITABLE` (`test/e2e/emitir-receta.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T024 [US2] `GET /api/recetas/{recetaId}` (Receta para imprimir): controller con `@Roles(VETERINARIO, RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `RECETA_NO_ENCONTRADA`
+- [x] T024 [US2] `GET /api/recetas/{recetaId}` (Receta para imprimir): controller con `@Roles(VETERINARIO, RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `RECETA_NO_ENCONTRADA`
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -301,9 +301,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T025 Cubrir con prueba y código: Una atención tiene como máximo una receta.
-- [ ] T026 Cubrir con prueba y código: La receta en borrador desaparece si se descarta el borrador de la atención.
-- [ ] T027 Cubrir con prueba y código: El vencimiento se elige entre 1 y 90 días; por defecto 30.
+- [x] T025 Cubrir con prueba y código: Una atención tiene como máximo una receta.
+- [x] T026 Cubrir con prueba y código: La receta en borrador desaparece si se descarta el borrador de la atención.
+- [x] T027 Cubrir con prueba y código: El vencimiento se elige entre 1 y 90 días; por defecto 30.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -311,11 +311,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T028 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T029 Verificar NFR-001 — El consecutivo de recetas no tiene huecos (contador transaccional).
-- [ ] T030 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T031 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-011-emitir-receta.md` con `docs/test-case-template.md`
-- [ ] T032 Revisar la marca `// Feature M1-011` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T028 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T029 Verificar NFR-001 — El consecutivo de recetas no tiene huecos (contador transaccional).
+- [x] T030 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
+- [x] T031 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-011-emitir-receta.md` con `docs/test-case-template.md`
+- [x] T032 Revisar la marca `// Feature M1-011` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

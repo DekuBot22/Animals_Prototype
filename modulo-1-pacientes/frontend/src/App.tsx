@@ -2,6 +2,9 @@
 // Feature M1-001
 // Feature M1-002
 // Feature M1-003
+// Feature M1-009
+// Feature M1-011
+// Feature M1-012
 import { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
@@ -14,6 +17,14 @@ import { AccesoPage } from './pages/identidad/AccesoPage';
 import { GestionarTutoresPage } from './pages/registro/GestionarTutoresPage';
 // Feature M1-004
 import { GestionarMascotasPage } from './pages/registro/GestionarMascotasPage';
+// Feature M1-009
+import {
+  AtencionClinicaEditor,
+  RegistrarAtencionClinicaPage,
+} from './pages/clinica/RegistrarAtencionClinicaPage';
+// Feature M1-011
+import { ConsentimientoParaImprimirPage } from './pages/clinica/ConsentimientoParaImprimir';
+import { RecetaParaImprimirPage } from './pages/clinica/RecetaParaImprimir';
 
 // Sin sesión todo lleva al acceso, que manda al usuario al inicio de sesión único de M0.
 function RequiereSesion({ children }: { children: ReactNode }) {
@@ -93,6 +104,41 @@ export function App() {
           element={
             <RequiereRol ruta="/mascotas">
               <GestionarMascotasPage />
+            </RequiereRol>
+          }
+        />
+        {/* Feature M1-009 */}
+        <Route
+          path="/atenciones"
+          element={
+            <RequiereRol ruta="/atenciones">
+              <RegistrarAtencionClinicaPage />
+            </RequiereRol>
+          }
+        />
+        <Route
+          path="/atenciones/:atencionId"
+          element={
+            <RequiereRol ruta="/atenciones">
+              <AtencionClinicaEditor />
+            </RequiereRol>
+          }
+        />
+        {/* Feature M1-011: la hoja de la receta emitida (solo la ve quien puede abrir atenciones). */}
+        <Route
+          path="/recetas/:recetaId/imprimir"
+          element={
+            <RequiereRol ruta="/atenciones">
+              <RecetaParaImprimirPage />
+            </RequiereRol>
+          }
+        />
+        {/* Feature M1-012: la hoja del consentimiento firmado (solo la ve quien puede abrir atenciones). */}
+        <Route
+          path="/consentimientos/:consentimientoId/imprimir"
+          element={
+            <RequiereRol ruta="/atenciones">
+              <ConsentimientoParaImprimirPage />
             </RequiereRol>
           }
         />

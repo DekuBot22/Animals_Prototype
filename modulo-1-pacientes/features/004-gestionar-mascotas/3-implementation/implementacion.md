@@ -147,7 +147,7 @@ Ninguna.
 ## 8. Pendiente
 
 - La migración y la prueba de integración no se ejecutaron contra un PostgreSQL real (solo `prisma validate` con motores falsos): índices únicos en carrera, CHECK, `FOR UPDATE` del contador, `P2002` real, rollback con el outbox y aislamiento entre clínicas (T002, T008 y T014 siguen `[ ]`).
-- T027 (el peso se actualiza al finalizar una atención) es de M1-009.
+- T027 (el peso se actualiza al finalizar una atención) se completó en M1-009: `Mascota.conPeso` lo aplica `FinalizarAtencionService` dentro de la transacción de la finalización (ver `009-registrar-atencion-clinica/3-implementation/implementacion.md`).
 - T028 de M1-003 («deja de aparecer en las búsquedas por mascota») espera la búsqueda por mascota de M1-006.
 - No se probó RabbitMQ ni el efecto en M2-018 (avisar a Carlos y no a Ana): aquí se prueba que el aviso correcto queda en el outbox y cumple el contrato.
 - La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real.

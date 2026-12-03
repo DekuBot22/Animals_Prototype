@@ -232,10 +232,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-010-registrar-servicios-e-insumos-aplicados` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_registrar_servicios_e_insumos_aplicados` con `vacuna_aplicada` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Registrar `VACUNA_APLICADA` (routing `pacientes.vacuna.aplicada`) en el catálogo de eventos del relevo del outbox
+- [ ] T001 Crear la rama `feature/M1-010-registrar-servicios-e-insumos-aplicados` desde `develop` (no hecha: esta sesión no usa git; la rama la crea el usuario)
+- [ ] T002 Migración Prisma `<fecha>_registrar_servicios_e_insumos_aplicados` con `vacuna_aplicada` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (la migración está escrita a mano y `prisma validate` pasa, pero NO se aplicó a PostgreSQL: no lo hubo en esta sesión)
+- [x] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T004 Registrar `VACUNA_APLICADA` (routing `pacientes.vacuna.aplicada`) en el catálogo de eventos del relevo del outbox
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -247,11 +247,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/clinica/`: `LineaServicio`, `LineaInsumo`, `VacunaAplicada` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `LINEA_NO_ENCONTRADA` → 404, `LOTE_NO_VALIDO` → 409, `DOSIS_REQUERIDA` → 400, `DOSIS_NO_CORRESPONDE` → 409, `PROXIMA_DOSIS_INVALIDA` → 400. Reutiliza `ATENCION_NO_EDITABLE` (M1-009), `NO_ES_AUTOR` (M1-009), `SERVICIO_NO_ENCONTRADO` (M1-002), `PRODUCTO_NO_ENCONTRADO` (M1-008)
-- [ ] T007 Puerto de entrada `RegistrarServiciosEInsumosAplicadosUseCase` y puertos de salida (acceso a datos de `vacuna_aplicada`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T009 Mapeador `SobreEvento<VacunaAplicadaDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
+- [x] T005 [P] Modelo de dominio en `src/domain/model/clinica/`: `LineaServicio`, `LineaInsumo`, `VacunaAplicada` con sus invariantes (sin NestJS ni Prisma)
+- [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `LINEA_NO_ENCONTRADA` → 404, `LOTE_NO_VALIDO` → 409, `DOSIS_REQUERIDA` → 400, `DOSIS_NO_CORRESPONDE` → 409, `PROXIMA_DOSIS_INVALIDA` → 400. Reutiliza `ATENCION_NO_EDITABLE` (M1-009), `NO_ES_AUTOR` (M1-009), `SERVICIO_NO_ENCONTRADO` (M1-002), `PRODUCTO_NO_ENCONTRADO` (M1-008)
+- [x] T007 Puerto de entrada `RegistrarServiciosEInsumosAplicadosUseCase` y puertos de salida (acceso a datos de `vacuna_aplicada`)
+- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (los adaptadores filtran por `clinicaId` y esto lo comprueba la prueba de arquitectura; sigue `[ ]` porque la prueba de integración de aislamiento no se pudo ejecutar sin PostgreSQL)
+- [x] T009 Mapeador `SobreEvento<VacunaAplicadaDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -265,22 +265,22 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] Prueba «Agregar servicio»: dada una atención en borrador, cuando agrega "Consulta general" cantidad 1, entonces aparece la línea con su `lineaId`; el precio se congelará al finalizar (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Agregar insumo»: dado M4 informa el lote L2309A vigente, cuando agrega 1 ampolla de meloxicam de ese lote, entonces la línea copia nombre, lote, unidad, si es facturable, precio base y categoría de impuesto de M4 (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Lote vencido»: dado un lote vencido ayer, cuando se intenta usar, entonces se rechaza con `LOTE_NO_VALIDO` (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Existencia insuficiente»: dado M4 informa existencia 0 del lote, cuando el veterinario lo registra igual, entonces se acepta con advertencia: el hecho físico ocurrió y M4 generará la alerta (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
-- [ ] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/registrar-servicios-e-insumos-aplicados.service.spec.ts`)
-- [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/registrar-servicios-e-insumos-aplicados.repository.spec.ts`)
-- [ ] T016 [P] [US1] Prueba de contrato: el sobre de `VACUNA_APLICADA` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/vacuna-aplicada.publicacion.contract-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Agregar servicio»: dada una atención en borrador, cuando agrega "Consulta general" cantidad 1, entonces aparece la línea con su `lineaId`; el precio se congelará al finalizar (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Agregar insumo»: dado M4 informa el lote L2309A vigente, cuando agrega 1 ampolla de meloxicam de ese lote, entonces la línea copia nombre, lote, unidad, si es facturable, precio base y categoría de impuesto de M4 (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Lote vencido»: dado un lote vencido ayer, cuando se intenta usar, entonces se rechaza con `LOTE_NO_VALIDO` (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
+- [x] T013 [P] [US1] Prueba «Existencia insuficiente»: dado M4 informa existencia 0 del lote, cuando el veterinario lo registra igual, entonces se acepta con advertencia: el hecho físico ocurrió y M4 generará la alerta (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
+- [ ] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/registrar-servicios-e-insumos-aplicados.service.spec.ts`) (sigue `[ ]`: `test/unit/clinica/registrar-servicios-e-insumos-aplicados.dominio.spec.ts` cubre el dominio con 20 pruebas, pero el caso de uso solo se prueba con dobles en el e2e, no en una prueba unitaria propia con puertos simulados)
+- [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/registrar-servicios-e-insumos-aplicados.repository.spec.ts`) (sigue `[ ]`: el archivo existe pero se omite sin `TEST_DATABASE_URL`; no se ejecutó; además solo comprueba índice y CHECK de la migración, no el aislamiento entre clínicas)
+- [x] T016 [P] [US1] Prueba de contrato: el sobre de `VACUNA_APLICADA` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/vacuna-aplicada.publicacion.contract-spec.ts`) (el archivo se llama `vacuna-aplicada.publicacion.spec.ts`, no `.contract-spec.ts`: Jest solo recoge `*.spec.ts`; incluye la comprobación de ATENCION_FINALIZADA con insumos reales)
 
 ### Implementation for User Story 1
 
-- [ ] T017 [US1] `POST /api/atenciones/{atencionId}/servicios` (Agrega servicio): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `SERVICIO_NO_ENCONTRADO`
-- [ ] T018 [US1] `DELETE /api/atenciones/{atencionId}/servicios/{lineaId}` (Quita servicio): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `LINEA_NO_ENCONTRADA`
-- [ ] T019 [US1] `POST /api/atenciones/{atencionId}/insumos` (Agrega insumo o vacuna): controller con `@Roles(VETERINARIO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `PRODUCTO_NO_ENCONTRADO`, `LOTE_NO_VALIDO`, `DOSIS_REQUERIDA`, `DOSIS_NO_CORRESPONDE`, `PROXIMA_DOSIS_INVALIDA`, `FARMACIA_NO_DISPONIBLE`
-- [ ] T020 [US1] `DELETE /api/atenciones/{atencionId}/insumos/{lineaId}` (Quita insumo): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `LINEA_NO_ENCONTRADA`
-- [ ] T021 [US1] Validar el lote con la respuesta de M1-008 (`lotes[]` de la sede, no vencido) antes de guardar la línea
-- [ ] T022 [US1] Componente `RegistrarServiciosEInsumosAplicados` dentro de la pantalla de M1-009 (`/atenciones/:id`), visible solo cuando aplica
+- [x] T017 [US1] `POST /api/atenciones/{atencionId}/servicios` (Agrega servicio): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `SERVICIO_NO_ENCONTRADO`
+- [x] T018 [US1] `DELETE /api/atenciones/{atencionId}/servicios/{lineaId}` (Quita servicio): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `LINEA_NO_ENCONTRADA`
+- [x] T019 [US1] `POST /api/atenciones/{atencionId}/insumos` (Agrega insumo o vacuna): controller con `@Roles(VETERINARIO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `PRODUCTO_NO_ENCONTRADO`, `LOTE_NO_VALIDO`, `DOSIS_REQUERIDA`, `DOSIS_NO_CORRESPONDE`, `PROXIMA_DOSIS_INVALIDA`, `FARMACIA_NO_DISPONIBLE`
+- [x] T020 [US1] `DELETE /api/atenciones/{atencionId}/insumos/{lineaId}` (Quita insumo): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `LINEA_NO_ENCONTRADA`
+- [x] T021 [US1] Validar el lote con la respuesta de M1-008 (`lotes[]` de la sede, no vencido) antes de guardar la línea
+- [x] T022 [US1] Componente `RegistrarServiciosEInsumosAplicados` dentro de la pantalla de M1-009 (`/atenciones/:id`), visible solo cuando aplica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -294,14 +294,14 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T023 [P] [US2] Prueba «Vacuna con dosis»: dada la dosis `RABIA` con intervalo 365 días, cuando aplica la vacuna hoy, entonces la próxima dosis propuesta es dentro de 365 días y el veterinario puede ajustarla (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
-- [ ] T024 [P] [US2] Prueba «Vacuna sin dosis»: dado un producto de categoría `VACUNA`, cuando se agrega sin dosis, entonces se rechaza con `DOSIS_REQUERIDA` (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
-- [ ] T025 [P] [US2] Prueba «Dosis de otra especie»: dada una dosis del esquema felino, cuando se aplica a un perro, entonces se rechaza con `DOSIS_NO_CORRESPONDE` (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
-- [ ] T026 [P] [US2] Prueba «Al finalizar»: dada una atención con dos vacunas, cuando se finaliza, entonces se crean dos vacunas aplicadas y se publican dos `VACUNA_APLICADA` (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
+- [x] T023 [P] [US2] Prueba «Vacuna con dosis»: dada la dosis `RABIA` con intervalo 365 días, cuando aplica la vacuna hoy, entonces la próxima dosis propuesta es dentro de 365 días y el veterinario puede ajustarla (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
+- [x] T024 [P] [US2] Prueba «Vacuna sin dosis»: dado un producto de categoría `VACUNA`, cuando se agrega sin dosis, entonces se rechaza con `DOSIS_REQUERIDA` (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
+- [x] T025 [P] [US2] Prueba «Dosis de otra especie»: dada una dosis del esquema felino, cuando se aplica a un perro, entonces se rechaza con `DOSIS_NO_CORRESPONDE` (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
+- [x] T026 [P] [US2] Prueba «Al finalizar»: dada una atención con dos vacunas, cuando se finaliza, entonces se crean dos vacunas aplicadas y se publican dos `VACUNA_APLICADA` (`test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T027 [US2] Registrar el efecto de finalización `CrearVacunasAplicadas` (puerto `EfectoFinalizacionAtencion` de M1-009) que inserta `vacuna_aplicada` y escribe un `VACUNA_APLICADA` por vacuna en el outbox
+- [x] T027 [US2] Registrar el efecto de finalización `CrearVacunasAplicadas` (puerto `EfectoFinalizacionAtencion` de M1-009) que inserta `vacuna_aplicada` y escribe un `VACUNA_APLICADA` por vacuna en el outbox
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -311,9 +311,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T028 Cubrir con prueba y código: Si M4 (farmacia) no responde, el veterinario puede seguir agregando servicios y estos se guardan igual; mientras la atención siga en borrador puede volver a agregar los insumos cuando la farmacia responda. — *técnico*: `FARMACIA_NO_DISPONIBLE`
-- [ ] T029 Cubrir con prueba y código: El precio de un insumo es el que informó M4 al agregarlo (M4 es su dueño); el de un servicio se congela al finalizar (M1 es su dueño).
-- [ ] T030 Cubrir con prueba y código: Un insumo no facturable viaja igual en el evento (M4 lo descuenta), pero M3 no lo cobra.
+- [x] T028 Cubrir con prueba y código: Si M4 (farmacia) no responde, el veterinario puede seguir agregando servicios y estos se guardan igual; mientras la atención siga en borrador puede volver a agregar los insumos cuando la farmacia responda. — *técnico*: `FARMACIA_NO_DISPONIBLE`
+- [x] T029 Cubrir con prueba y código: El precio de un insumo es el que informó M4 al agregarlo (M4 es su dueño); el de un servicio se congela al finalizar (M1 es su dueño).
+- [x] T030 Cubrir con prueba y código: Un insumo no facturable viaja igual en el evento (M4 lo descuenta), pero M3 no lo cobra.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -321,11 +321,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T031 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T032 Verificar NFR-001 — Trazabilidad: toda vacuna aplicada tiene lote.
-- [ ] T033 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T034 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-010-registrar-servicios-e-insumos-aplicados.md` con `docs/test-case-template.md`
-- [ ] T035 Revisar la marca `// Feature M1-010` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T031 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T032 Verificar NFR-001 — Trazabilidad: toda vacuna aplicada tiene lote.
+- [x] T033 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
+- [x] T034 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-010-registrar-servicios-e-insumos-aplicados.md` con `docs/test-case-template.md` (hecho: ambos documentos escritos)
+- [x] T035 Revisar la marca `// Feature M1-010` en todos los archivos y que `npm test` y `npm run lint` pasen (verificado al cierre: typecheck, lint, prettier, npm test, test:e2e, build y frontend verdes)
 
 ---
 

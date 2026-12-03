@@ -363,7 +363,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
 - [x] T026 Cubrir con prueba y código: La edad se calcula desde la fecha de nacimiento; si es estimada se muestra "aprox.".
-- [ ] T027 Cubrir con prueba y código: El peso de la ficha se actualiza también al finalizar una atención con peso (M1-009). (depende de M1-009: la finalización de la atención aún no existe; la ficha ya guarda `pesoKg` y se edita con `PUT`)
+- [x] T027 Cubrir con prueba y código: El peso de la ficha se actualiza también al finalizar una atención con peso (M1-009). (hecho en M1-009: `FinalizarAtencionService` llama `Mascota.conPeso` dentro de la transacción de la finalización; probado en `test/e2e/registrar-atencion-clinica.e2e-spec.ts` «Peso actualizado…» (12,4 kg en la ficha, versión +1) y «sin peso en el examen la ficha no se toca»)
 - [x] T028 Cubrir con prueba y código: El número de historia nunca se reutiliza, ni siquiera si la mascota fallece.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.

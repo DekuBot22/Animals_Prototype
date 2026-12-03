@@ -2,6 +2,7 @@
 // Feature M1-001
 // Feature M1-002
 // Feature M1-003
+// Feature M1-009
 // Roles de la plataforma (plan de plataforma) y las pantallas de M1 que ve cada uno. Cada feature
 // con pantalla agrega la suya a `PANTALLAS`.
 
@@ -43,7 +44,13 @@ export const PANTALLAS: PantallaM1[] = [
   // M1-003: recepción y administración registran y editan; el veterinario solo busca y ve.
   { ruta: '/tutores', titulo: 'Tutores', roles: ['RECEPCIONISTA', 'ADMIN_CLINICA', 'VETERINARIO'] },
   // Feature M1-004: ficha de la mascota; los tres roles registran y editan.
-  { ruta: '/mascotas', titulo: 'Mascotas', roles: ['RECEPCIONISTA', 'ADMIN_CLINICA', 'VETERINARIO'] },
+  {
+    ruta: '/mascotas',
+    titulo: 'Mascotas',
+    roles: ['RECEPCIONISTA', 'ADMIN_CLINICA', 'VETERINARIO'],
+  },
+  // Feature M1-009: atención clínica; la escribe el veterinario.
+  { ruta: '/atenciones', titulo: 'Atención clínica', roles: ['VETERINARIO'] },
 ];
 
 export function pantallasDe(roles: readonly string[]): PantallaM1[] {

@@ -156,7 +156,7 @@ Ninguna, ni en el backend ni en el frontend.
 
 - La migración `20261201000500` y la prueba de integración no se han ejecutado contra un PostgreSQL real (solo `prisma validate` con motores falsos). Lo que solo se comprueba allí: la columna y los CHECK nuevos, el rollback real del cambio con el outbox, que dos peticiones a la vez dejen una sola fila en `outbox_evento` y el aislamiento entre clínicas (T007 sigue `[ ]`).
 - No se probó RabbitMQ ni el efecto en M2-011 (cancelar las citas futuras y los recordatorios): aquí se prueba que el aviso correcto queda en el outbox y cumple el contrato (T009 y SC-002 siguen `[ ]`).
-- T016 (finalizar una atención en borrador, no iniciar nuevas) es de M1-009; T017 (alta con motivo `FALLECIMIENTO`) es de la hospitalización de M2 (M2-015). Aquí queda el estado `FALLECIDA` consultable (`Mascota.fallecida`) y el `motivo` del aviso.
+- T016 (finalizar una atención en borrador, no iniciar nuevas) se completó en M1-009 (`MASCOTA_FALLECIDA` al iniciar; finaliza el borrador aunque la mascota fallezca); T017 (alta con motivo `FALLECIMIENTO`) es de la hospitalización de M2 (M2-015). Aquí queda el estado `FALLECIDA` consultable (`Mascota.fallecida`) y el `motivo` del aviso.
 - La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real.
 - T001 (la rama) la crea el usuario.
 

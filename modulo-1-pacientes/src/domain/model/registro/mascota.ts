@@ -1,5 +1,6 @@
 // Feature M1-004
 // Feature M1-005
+// Feature M1-009
 // Mascota: el paciente. La historia clínica sigue al animal, no al tutor (BR-001): cambiar de tutor
 // no toca su número de historia ni sus datos. Pertenece a una sola clínica y nunca se borra. Una
 // fallecida no se edita (FR-005; el fallecimiento lo registra M1-005 con `registrarFallecimiento`,
@@ -387,6 +388,20 @@ export class Mascota {
       ...this.datos(),
       estado: 'FALLECIDA',
       fallecimiento,
+      actualizadoEn: ahora,
+    });
+  }
+
+  /**
+   * M1-009 (FR-005, escenario «Peso actualizado»): la ficha toma el peso del examen físico de la
+   * atención que se finaliza. A diferencia de `conDatos`, no exige que esté activa: una atención en
+   * borrador de una mascota que falleció después (por ejemplo, una eutanasia) se finaliza igual y
+   * su peso es el último conocido. El peso ya viene validado (texto decimal de 0,01 a 999,99).
+   */
+  conPeso(pesoKg: string, ahora: Date): Mascota {
+    return new Mascota({
+      ...this.datos(),
+      pesoKg: formatearDecimal(pesoKg, 2),
       actualizadoEn: ahora,
     });
   }

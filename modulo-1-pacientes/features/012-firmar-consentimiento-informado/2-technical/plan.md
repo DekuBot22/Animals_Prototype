@@ -187,9 +187,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-012-firmar-consentimiento-informado` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_firmar_consentimiento_informado` con `consentimiento` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M1-012-firmar-consentimiento-informado` desde `develop` — lo ejecuta el usuario (git no se usa en esta sesión)
+- [ ] T002 Migración Prisma `<fecha>_firmar_consentimiento_informado` con `consentimiento` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — escrita (`prisma/migrations/20261201001200_firmar_consentimiento_informado`) y validada con `prisma validate`, pero NO aplicada: sin PostgreSQL
+- [x] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -201,10 +201,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/clinica/`: `ConsentimientoInformado` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `FIRMA_INVALIDA` → 400, `CONSENTIMIENTO_NO_ENCONTRADO` → 404, `CONSENTIMIENTO_REQUERIDO` → 409. Reutiliza `ATENCION_NO_EDITABLE` (M1-009), `NO_ES_AUTOR` (M1-009), `LINEA_NO_ENCONTRADA` (M1-010)
-- [ ] T006 Puerto de entrada `FirmarConsentimientoInformadoUseCase` y puertos de salida (acceso a datos de `consentimiento`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/clinica/`: `ConsentimientoInformado` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `FIRMA_INVALIDA` → 400, `CONSENTIMIENTO_NO_ENCONTRADO` → 404, `CONSENTIMIENTO_REQUERIDO` → 409. Reutiliza `ATENCION_NO_EDITABLE` (M1-009), `NO_ES_AUTOR` (M1-009), `LINEA_NO_ENCONTRADA` (M1-010)
+- [x] T006 Puerto de entrada `FirmarConsentimientoInformadoUseCase` y puertos de salida (acceso a datos de `consentimiento`)
+- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — adaptador Prisma escrito, con todos sus `where` por `clinicaId` (prueba de arquitectura y dobles); falta ejecutar la prueba de integración de aislamiento contra PostgreSQL
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -218,19 +218,19 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Bloqueo sin firma»: dada una atención con un servicio que requiere consentimiento, cuando se intenta finalizar, entonces se rechaza con `CONSENTIMIENTO_REQUERIDO` (`test/e2e/firmar-consentimiento-informado.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Firma»: dado el tutor presente, cuando firma en la tableta el texto de cirugía, entonces se guarda el texto aceptado, la firma, el firmante y la hora; ya se puede finalizar (`test/e2e/firmar-consentimiento-informado.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Firma inválida»: dada una imagen de 500 KB, cuando se envía, entonces se rechaza con `FIRMA_INVALIDA` (`test/e2e/firmar-consentimiento-informado.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/firmar-consentimiento-informado.service.spec.ts`)
-- [ ] T012 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Bloqueo sin firma»: dada una atención con un servicio que requiere consentimiento, cuando se intenta finalizar, entonces se rechaza con `CONSENTIMIENTO_REQUERIDO` (`test/e2e/firmar-consentimiento-informado.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Firma»: dado el tutor presente, cuando firma en la tableta el texto de cirugía, entonces se guarda el texto aceptado, la firma, el firmante y la hora; ya se puede finalizar (`test/e2e/firmar-consentimiento-informado.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Firma inválida»: dada una imagen de 500 KB, cuando se envía, entonces se rechaza con `FIRMA_INVALIDA` (`test/e2e/firmar-consentimiento-informado.e2e-spec.ts`)
+- [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/firmar-consentimiento-informado.service.spec.ts`)
+- [ ] T012 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts`) — escrita en `test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts` (índice, CHECK, cascada), omitida sin `TEST_DATABASE_URL`: NO se ejecutó
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] `POST /api/atenciones/{atencionId}/consentimientos` (Registra un consentimiento): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `FIRMA_INVALIDA`, `LINEA_NO_ENCONTRADA`
-- [ ] T014 [US1] `GET /api/consentimientos/{consentimientoId}` (Consentimiento para imprimir): controller con `@Roles(VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `CONSENTIMIENTO_NO_ENCONTRADO`
-- [ ] T015 [US1] Registrar la regla de finalización `ReglaConsentimientoRequerido` (lanza `CONSENTIMIENTO_REQUERIDO`) en el puerto de M1-009
-- [ ] T016 [US1] Componente `FirmarConsentimientoInformado` dentro de la pantalla de M1-009 (`/atenciones/:id`), visible solo cuando aplica
-- [ ] T017 [US1] Componente de firma en canvas que exporta PNG y plantillas de texto por tipo
+- [x] T013 [US1] `POST /api/atenciones/{atencionId}/consentimientos` (Registra un consentimiento): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `ATENCION_NO_EDITABLE`, `NO_ES_AUTOR`, `FIRMA_INVALIDA`, `LINEA_NO_ENCONTRADA`
+- [x] T014 [US1] `GET /api/consentimientos/{consentimientoId}` (Consentimiento para imprimir): controller con `@Roles(VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `CONSENTIMIENTO_NO_ENCONTRADO`
+- [x] T015 [US1] Registrar la regla de finalización `ReglaConsentimientoRequerido` (lanza `CONSENTIMIENTO_REQUERIDO`) en el puerto de M1-009
+- [x] T016 [US1] Componente `FirmarConsentimientoInformado` dentro de la pantalla de M1-009 (`/atenciones/:id`), visible solo cuando aplica
+- [x] T017 [US1] Componente de firma en canvas que exporta PNG y plantillas de texto por tipo
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -240,9 +240,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T018 Cubrir con prueba y código: Un consentimiento firmado no se edita ni se borra; si hubo un error se registra otro.
-- [ ] T019 Cubrir con prueba y código: Puede firmar el tutor o la persona que él autorice en el momento; se guardan su nombre y su documento, si firma el tutor o una persona autorizada y, en este último caso, su parentesco o relación con el tutor, escrito libremente. — *técnico*: `firmante_tipo` (`TUTOR` | `AUTORIZADO`) y `relacion_con_tutor` opcional, texto libre
-- [ ] T020 Cubrir con prueba y código: El texto de cada tipo de consentimiento es fijo en esta versión (la clínica no lo configura) y el veterinario puede completarlo antes de la firma; queda copiado tal como se aceptó.
+- [x] T018 Cubrir con prueba y código: Un consentimiento firmado no se edita ni se borra; si hubo un error se registra otro.
+- [x] T019 Cubrir con prueba y código: Puede firmar el tutor o la persona que él autorice en el momento; se guardan su nombre y su documento, si firma el tutor o una persona autorizada y, en este último caso, su parentesco o relación con el tutor, escrito libremente. — *técnico*: `firmante_tipo` (`TUTOR` | `AUTORIZADO`) y `relacion_con_tutor` opcional, texto libre
+- [x] T020 Cubrir con prueba y código: El texto de cada tipo de consentimiento es fijo en esta versión (la clínica no lo configura) y el veterinario puede completarlo antes de la firma; queda copiado tal como se aceptó.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -250,11 +250,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T021 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T022 Verificar NFR-001 — Integridad: el texto y la firma se guardan tal cual se aceptaron.
-- [ ] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T024 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-012-firmar-consentimiento-informado.md` con `docs/test-case-template.md`
-- [ ] T025 Revisar la marca `// Feature M1-012` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T021 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T022 Verificar NFR-001 — Integridad: el texto y la firma se guardan tal cual se aceptaron.
+- [x] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T024 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-012-firmar-consentimiento-informado.md` con `docs/test-case-template.md`
+- [x] T025 Revisar la marca `// Feature M1-012` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
