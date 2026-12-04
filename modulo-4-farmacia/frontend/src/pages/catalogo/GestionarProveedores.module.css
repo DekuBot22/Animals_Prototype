@@ -1,0 +1,12 @@
+/* Feature M4-001 */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.nit {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

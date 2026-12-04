@@ -1,0 +1,62 @@
+/* Feature M1-015 */
+.hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.membrete {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.clinica {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.datos dt {
+  font-weight: 600;
+}
+
+.datos dd {
+  margin: 0;
+}
+
+.vencida {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.seccion {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+/* La vista de impresión deja solo la hoja del carnet: sin menú lateral ni botones. */
+@media print {
+  .noImprimir,
+  :global(aside) {
+    display: none !important;
+  }
+}

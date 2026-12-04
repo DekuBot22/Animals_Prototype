@@ -120,8 +120,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-013-consultar-historia-clinica` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M1-013-consultar-historia-clinica` desde `develop` (la ejecuta el usuario)
+- [x] T002 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -133,10 +133,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T003 [P] Modelo de dominio en `src/domain/model/clinica/`: `HistoriaClinica` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T004 [P] Reutiliza los errores de dominio `MASCOTA_NO_ENCONTRADA` (M1-004); no crea errores nuevos
-- [ ] T005 Puerto de entrada `ConsultarHistoriaClinicaUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T003 [P] Modelo de dominio en `src/domain/model/clinica/`: `HistoriaClinica` con sus invariantes (sin NestJS ni Prisma)
+- [x] T004 [P] Reutiliza los errores de dominio `MASCOTA_NO_ENCONTRADA` (M1-004); no crea errores nuevos
+- [x] T005 Puerto de entrada `ConsultarHistoriaClinicaUseCase` y puertos de salida
+- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — NOTA: adaptadores Prisma hechos y filtrados por `clinica_id` (prueba de arquitectura + dobles); la prueba de integración de aislamiento entre clínicas está escrita pero omitida sin PostgreSQL (no ejecutada)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -150,15 +150,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Prueba «Línea de tiempo»: dada una mascota con 5 atenciones, 3 vacunas y 1 receta, cuando se abre la historia, entonces se ven en orden de más reciente a más antigua, filtrables por tipo y fechas (`test/e2e/consultar-historia-clinica.e2e-spec.ts`)
-- [ ] T008 [P] [US1] Prueba «Borradores»: dado un borrador de otro veterinario, cuando se abre la historia, entonces no aparece: solo se muestran atenciones finalizadas (`test/e2e/consultar-historia-clinica.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Recepción»: dada una recepcionista, cuando intenta abrir la historia, entonces se rechaza con `PROHIBIDO`; ella usa el carnet (M1-015) (`test/e2e/consultar-historia-clinica.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/consultar-historia-clinica.service.spec.ts`)
+- [x] T007 [P] [US1] Prueba «Línea de tiempo»: dada una mascota con 5 atenciones, 3 vacunas y 1 receta, cuando se abre la historia, entonces se ven en orden de más reciente a más antigua, filtrables por tipo y fechas (`test/e2e/consultar-historia-clinica.e2e-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Borradores»: dado un borrador de otro veterinario, cuando se abre la historia, entonces no aparece: solo se muestran atenciones finalizadas (`test/e2e/consultar-historia-clinica.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Recepción»: dada una recepcionista, cuando intenta abrir la historia, entonces se rechaza con `PROHIBIDO`; ella usa el carnet (M1-015) (`test/e2e/consultar-historia-clinica.e2e-spec.ts`)
+- [x] T010 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/consultar-historia-clinica.service.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] `GET /api/mascotas/{mascotaId}/historia` (Línea de tiempo): controller con `@Roles(VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`
-- [ ] T012 [US1] Pantalla «Historia clínica» (`/mascotas/:id/historia`) en `frontend/src/pages/clinica/ConsultarHistoriaClinicaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T011 [US1] `GET /api/mascotas/{mascotaId}/historia` (Línea de tiempo): controller con `@Roles(VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`
+- [x] T012 [US1] Pantalla «Historia clínica» (`/mascotas/:id/historia`) en `frontend/src/pages/clinica/ConsultarHistoriaClinicaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica — NOTA: la recarga ante `VERSION_EN_CONFLICTO` no aplica (la pantalla es de solo lectura); los errores de carga se resuelven con «Reintentar»
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -168,8 +168,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T013 Cubrir con prueba y código: La historia de una mascota fallecida sigue disponible.
-- [ ] T014 Cubrir con prueba y código: La curva de peso usa el peso de cada atención finalizada.
+- [x] T013 Cubrir con prueba y código: La historia de una mascota fallecida sigue disponible.
+- [x] T014 Cubrir con prueba y código: La curva de peso usa el peso de cada atención finalizada.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -177,11 +177,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T015 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T016 Verificar NFR-001 — Rendimiento: la primera página de la historia se abre de forma inmediata aunque la mascota tenga muchas atenciones. — *técnico*: primera página p95 < 400 ms con 200 atenciones
-- [ ] T017 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T018 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-013-consultar-historia-clinica.md` con `docs/test-case-template.md`
-- [ ] T019 Revisar la marca `// Feature M1-013` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T015 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [ ] T016 Verificar NFR-001 — Rendimiento: la primera página de la historia se abre de forma inmediata aunque la mascota tenga muchas atenciones. — *técnico*: primera página p95 < 400 ms con 200 atenciones — NOTA: la primera página pide solo 20 registros por fuente (probado con 200 atenciones en dobles) y la migración agrega los índices; el p95 < 400 ms sobre PostgreSQL real no se midió
+- [x] T017 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
+- [x] T018 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-013-consultar-historia-clinica.md` con `docs/test-case-template.md`
+- [x] T019 Revisar la marca `// Feature M1-013` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

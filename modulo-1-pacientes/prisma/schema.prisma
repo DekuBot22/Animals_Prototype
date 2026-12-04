@@ -9,6 +9,7 @@
 // Feature M1-010
 // Feature M1-011
 // Feature M1-012
+// Feature M1-014
 generator client {
   provider = "prisma-client-js"
 }
@@ -317,6 +318,9 @@ model Atencion {
   // Feature M1-012
   // (varios por atención: un error se corrige firmando otro)
   consentimientos  Consentimiento[]
+  // Feature M1-014
+  // (una atención finalizada puede tener varias; ninguna se edita ni se borra)
+  adendas          Adenda[]
 
   @@index([clinicaId, veterinarioId, estado, iniciadaEn], map: "idx_atencion_borradores")
   @@index([clinicaId, mascotaId, iniciadaEn], map: "idx_atencion_mascota")
@@ -491,4 +495,23 @@ model Consentimiento {
 
   @@index([clinicaId, atencionId, firmadoEn], map: "idx_consentimiento_atencion")
   @@map("consentimiento")
+}
+
+// Feature M1-014 · adendas a atenciones finalizadas. Inmutables (FR-003): el acceso a datos solo crea y
+// lee y la base rechaza UPDATE y DELETE con un disparador (solo en la migración). `creada_en` la pone la
+// base con `now()` (FR-002). La llave foránea a `atencion` es RESTRICT: una atención con adendas no se
+// borra (una finalizada tampoco se descarta nunca).
+model Adenda {
+  id          String   @id @db.Uuid
+  clinicaId   String   @map("clinica_id") @db.Uuid
+  atencionId  String   @map("atencion_id") @db.Uuid
+  texto       String
+  autorId     String   @map("autor_id") @db.Uuid
+  autorNombre String   @map("autor_nombre")
+  creadaEn    DateTime @default(dbgenerated("now()")) @map("creada_en") @db.Timestamptz(6)
+
+  atencion Atencion @relation(fields: [atencionId], references: [id], onDelete: Restrict)
+
+  @@index([clinicaId, atencionId, creadaEn], map: "idx_adenda_atencion")
+  @@map("adenda")
 }

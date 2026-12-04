@@ -3,6 +3,9 @@
 // Feature M1-010
 // Feature M1-011
 // Feature M1-012
+// Feature M1-013
+// Feature M1-014
+// Feature M1-015
 // Contexto `clinica`: conecta cada puerto con su adaptador (regla 4). M1-008 aporta el puerto de
 // Farmacia (cliente de S-M4-01) y su proxy para las pantallas; M1-009 a M1-014 agregan aquí lo
 // suyo. `FARMACIA_PORT` se exporta para M1-010 (insumos y vacunas) y M1-011 (receta). M1-009
@@ -14,10 +17,16 @@
 // sus recetas e ítems, el aviso `RECETA_EMITIDA` y registra su regla, su efecto y su complemento del
 // detalle de la atención de la misma manera. M1-012 (consentimiento informado) agrega sus
 // consentimientos firmados y registra su regla de finalización y su complemento del detalle; no
-// publica avisos.
+// publica avisos. M1-013 (historia clínica) agrega su acceso a datos de solo lectura y su caso de
+// uso de consulta; no registra extensiones ni publica avisos. M1-014 (adenda) agrega el acceso a datos
+// de las adendas y su caso de uso; la historia las lee por ese mismo acceso a datos. No registra
+// extensiones ni publica avisos.
 import { Module } from '@nestjs/common';
 import { ReglaConsentimientoRequerido } from '../../application/services/clinica/consentimiento-requerido-al-finalizar';
 import { ConsentimientosEnDetalleDeAtencion } from '../../application/services/clinica/consentimientos-en-detalle-de-atencion';
+import { AgregarAdendaService } from '../../application/services/clinica/agregar-adenda.service';
+import { ConsultarCarnetDeVacunacionService } from '../../application/services/clinica/consultar-carnet-de-vacunacion.service';
+import { ConsultarHistoriaClinicaService } from '../../application/services/clinica/consultar-historia-clinica.service';
 import { FirmarConsentimientoInformadoService } from '../../application/services/clinica/firmar-consentimiento-informado.service';
 import { CrearVacunasAplicadasAlFinalizar } from '../../application/services/clinica/crear-vacunas-aplicadas-al-finalizar';
 import {
@@ -52,8 +61,23 @@ import {
   REGISTRAR_SERVICIOS_E_INSUMOS_APLICADOS_USE_CASE,
   type RegistrarServiciosEInsumosAplicadosUseCase,
 } from '../../domain/ports/in/clinica/registrar-servicios-e-insumos-aplicados.use-case';
+import {
+  CONSULTAR_HISTORIA_CLINICA_USE_CASE,
+  type ConsultarHistoriaClinicaUseCase,
+} from '../../domain/ports/in/clinica/consultar-historia-clinica.use-case';
+import {
+  AGREGAR_ADENDA_USE_CASE,
+  type AgregarAdendaUseCase,
+} from '../../domain/ports/in/clinica/agregar-adenda.use-case';
+import { ADENDA_REPOSITORY_PORT } from '../../domain/ports/out/clinica/adenda.repository.port';
+import { HISTORIA_CLINICA_REPOSITORY_PORT } from '../../domain/ports/out/clinica/historia-clinica.repository.port';
+import {
+  CONSULTAR_CARNET_DE_VACUNACION_USE_CASE,
+  type ConsultarCarnetDeVacunacionUseCase,
+} from '../../domain/ports/in/clinica/consultar-carnet-de-vacunacion.use-case';
 import { ESQUEMA_DOSIS_REPOSITORY_PORT } from '../../domain/ports/out/catalogos/esquema-dosis.repository.port';
 import { ESQUEMA_VACUNACION_REPOSITORY_PORT } from '../../domain/ports/out/catalogos/esquema-vacunacion.repository.port';
+import { RAZA_REPOSITORY_PORT } from '../../domain/ports/out/catalogos/raza.repository.port';
 import { ESPECIE_REPOSITORY_PORT } from '../../domain/ports/out/catalogos/especie.repository.port';
 import { SERVICIO_REPOSITORY_PORT } from '../../domain/ports/out/catalogos/servicio.repository.port';
 import { ATENCION_EVENTOS_PORT } from '../../domain/ports/out/clinica/atencion-eventos.port';
@@ -91,6 +115,9 @@ import { MASCOTA_REPOSITORY_PORT } from '../../domain/ports/out/registro/mascota
 import { TUTOR_REPOSITORY_PORT } from '../../domain/ports/out/registro/tutor.repository.port';
 import { RELOJ_PORT } from '../../domain/ports/out/reloj.port';
 import { TRANSACCION_PORT } from '../../domain/ports/out/transaccion.port';
+import { AgregarAdendaController } from '../adapters/in/http/clinica/agregar-adenda.controller';
+import { ConsultarCarnetDeVacunacionController } from '../adapters/in/http/clinica/consultar-carnet-de-vacunacion.controller';
+import { ConsultarHistoriaClinicaController } from '../adapters/in/http/clinica/consultar-historia-clinica.controller';
 import { FirmarConsentimientoInformadoController } from '../adapters/in/http/clinica/firmar-consentimiento-informado.controller';
 import { EmitirRecetaController } from '../adapters/in/http/clinica/emitir-receta.controller';
 import { RegistrarServiciosEInsumosAplicadosController } from '../adapters/in/http/clinica/registrar-servicios-e-insumos-aplicados.controller';
@@ -104,6 +131,8 @@ import { VacunaAplicadaEventosOutbox } from '../adapters/out/messaging/vacuna-ap
 import { RegistroDeExtensionesDeServiciosEInsumos } from '../adapters/out/clinica/registro-de-extensiones-de-servicios-e-insumos';
 import { RegistroDeExtensionesDeReceta } from '../adapters/out/clinica/registro-de-extensiones-de-receta';
 import { RegistroDeExtensionesDeConsentimiento } from '../adapters/out/clinica/registro-de-extensiones-de-consentimiento';
+import { PrismaAdendaRepository } from '../adapters/out/persistence/clinica/prisma-adenda.repository';
+import { PrismaHistoriaClinicaRepository } from '../adapters/out/persistence/clinica/prisma-historia-clinica.repository';
 import { PrismaConsentimientoRepository } from '../adapters/out/persistence/clinica/prisma-consentimiento.repository';
 import { PrismaRecetaItemRepository } from '../adapters/out/persistence/clinica/prisma-receta-item.repository';
 import { PrismaRecetaRepository } from '../adapters/out/persistence/clinica/prisma-receta.repository';
@@ -127,6 +156,9 @@ import { RegistroModule } from './registro.module';
     RegistrarServiciosEInsumosAplicadosController,
     EmitirRecetaController,
     FirmarConsentimientoInformadoController,
+    ConsultarHistoriaClinicaController,
+    AgregarAdendaController,
+    ConsultarCarnetDeVacunacionController,
   ],
   providers: [
     // Puerto de salida: cliente de S-M4-01 (el cliente HTTP lo crea la fábrica de la base).
@@ -178,6 +210,18 @@ import { RegistroModule } from './registro.module';
     {
       provide: CONSENTIMIENTO_REPOSITORY_PORT,
       useFactory: (prisma: PrismaService) => new PrismaConsentimientoRepository(prisma),
+      inject: [PrismaService],
+    },
+    // M1-013: acceso a datos de solo lectura de la historia clínica
+    {
+      provide: HISTORIA_CLINICA_REPOSITORY_PORT,
+      useFactory: (prisma: PrismaService) => new PrismaHistoriaClinicaRepository(prisma),
+      inject: [PrismaService],
+    },
+    // M1-014: adendas (sin aviso: no publica eventos)
+    {
+      provide: ADENDA_REPOSITORY_PORT,
+      useFactory: (prisma: PrismaService) => new PrismaAdendaRepository(prisma),
       inject: [PrismaService],
     },
     // Adaptador neutro (regla 9): arranca sin reglas ni efectos; M1-010, M1-011 y M1-012 registran los suyos.
@@ -369,6 +413,40 @@ import { RegistroModule } from './registro.module';
         EXTENSIONES_FINALIZACION_ATENCION_PORT,
         ReglaConsentimientoRequerido,
         ConsentimientosEnDetalleDeAtencion,
+      ],
+    },
+    // M1-013: el caso de uso de la historia clínica (solo lectura)
+    {
+      provide: CONSULTAR_HISTORIA_CLINICA_USE_CASE,
+      useFactory: (
+        ...dependencias: ConstructorParameters<typeof ConsultarHistoriaClinicaService>
+      ): ConsultarHistoriaClinicaUseCase => new ConsultarHistoriaClinicaService(...dependencias),
+      inject: [HISTORIA_CLINICA_REPOSITORY_PORT, MASCOTA_REPOSITORY_PORT, ADENDA_REPOSITORY_PORT],
+    },
+    // M1-014: el caso de uso de agregar adenda
+    {
+      provide: AGREGAR_ADENDA_USE_CASE,
+      useFactory: (
+        ...dependencias: ConstructorParameters<typeof AgregarAdendaService>
+      ): AgregarAdendaUseCase => new AgregarAdendaService(...dependencias),
+      inject: [ATENCION_REPOSITORY_PORT, ADENDA_REPOSITORY_PORT, GENERADOR_ID_PORT],
+    },
+    // M1-015: el caso de uso del carnet de vacunación (solo lectura)
+    {
+      provide: CONSULTAR_CARNET_DE_VACUNACION_USE_CASE,
+      useFactory: (
+        ...dependencias: ConstructorParameters<typeof ConsultarCarnetDeVacunacionService>
+      ): ConsultarCarnetDeVacunacionUseCase =>
+        new ConsultarCarnetDeVacunacionService(...dependencias),
+      inject: [
+        MASCOTA_REPOSITORY_PORT,
+        TUTOR_REPOSITORY_PORT,
+        ESPECIE_REPOSITORY_PORT,
+        RAZA_REPOSITORY_PORT,
+        ESQUEMA_VACUNACION_REPOSITORY_PORT,
+        ESQUEMA_DOSIS_REPOSITORY_PORT,
+        VACUNA_APLICADA_REPOSITORY_PORT,
+        RELOJ_PORT,
       ],
     },
     {

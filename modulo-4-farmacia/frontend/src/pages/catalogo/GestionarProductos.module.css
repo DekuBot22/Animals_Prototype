@@ -1,0 +1,25 @@
+/* Feature M4-002 */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.codigo,
+.importe {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sedes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

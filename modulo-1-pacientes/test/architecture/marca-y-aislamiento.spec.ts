@@ -11,6 +11,9 @@
 // Feature M1-010
 // Feature M1-011
 // Feature M1-012
+// Feature M1-013
+// Feature M1-014
+// Feature M1-015
 // Regla 8 (cada archivo empieza con la marca de feature) y aislamiento por clínica.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,6 +40,15 @@ const DE_M1_011 = /receta/;
 
 /** Archivos que nacieron en M1-012 (firmar consentimiento informado): llevan solo su marca. */
 const DE_M1_012 = /consentimiento|firma-png|firma-ejemplo|firma-invalida/;
+
+/** Archivos que nacieron en M1-013 (consultar historia clínica): llevan solo su marca. */
+const DE_M1_013 = /historia-clinica/;
+
+/** Archivos que nacieron en M1-014 (agregar adenda): llevan solo su marca. Coinciden con `/clinica/` de M1-008. */
+const DE_M1_014 = /adenda/;
+
+/** Archivos que nacieron en M1-015 (consultar carnet de vacunación): llevan solo su marca. */
+const DE_M1_015 = /carnet/;
 
 describe('marca de feature', () => {
   it('la prueba no es vacía', () => {
@@ -901,7 +913,10 @@ describe('M1-008 · consultar productos y existencias de M4 (S-M4-01)', () => {
       !DE_M1_011.test(f.ruta) &&
       !DE_M1_010.test(f.ruta) &&
       !DE_M1_011.test(f.ruta) &&
-      !DE_M1_012.test(f.ruta),
+      !DE_M1_012.test(f.ruta) &&
+      !DE_M1_013.test(f.ruta) &&
+      !DE_M1_014.test(f.ruta) &&
+      !DE_M1_015.test(f.ruta),
   );
   const src = deM1008.filter((f) => f.ruta.startsWith('src/'));
   // `clinica.module.ts` también cablea la atención clínica (M1-009): el acceso a datos de allí es de M1-009.
@@ -1497,5 +1512,248 @@ describe('aislamiento por clínica', () => {
     const prisma = leerFuentes('src').find((f) => f.ruta.endsWith('prisma.service.ts'));
     expect(prisma?.texto).toContain('VERIFICAR_FILTRO_CLINICA');
     expect(prisma?.texto).toContain('crearVerificadorFiltroClinica');
+  });
+});
+
+describe('M1-013 · consultar historia clínica', () => {
+  const deM1013 = archivos.filter((f) => DE_M1_013.test(f.ruta));
+  const src = deM1013.filter((f) => f.ruta.startsWith('src/'));
+  const leer = (ruta: string) => archivos.find((f) => f.ruta === ruta)!;
+  const codigo = (ruta: string) => sinComentarios(leer(ruta).texto);
+
+  it('los archivos de la feature llevan "Feature M1-013" (primera línea)', () => {
+    expect(deM1013.length).toBeGreaterThanOrEqual(9);
+    const sinMarca = deM1013
+      .filter((f) => f.texto.split(/\r?\n/, 1)[0] !== '// Feature M1-013')
+      .map((f) => f.ruta);
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('los archivos compartidos que la feature tocó llevan también "Feature M1-013" (debajo de la marca de origen)', () => {
+    const tocados = [
+      'src/infrastructure/config/clinica.module.ts',
+      'test/support/app-atencion.ts',
+      'test/architecture/marca-y-aislamiento.spec.ts',
+    ];
+    const sinMarca = tocados.filter((ruta) => {
+      const f = archivos.find((a) => a.ruta === ruta);
+      return !f || !f.texto.split(/\r?\n/, 18).includes('// Feature M1-013');
+    });
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('FR-004: ni el puerto ni el acceso a datos ni el controlador escriben', () => {
+    const puerto = codigo('src/domain/ports/out/clinica/historia-clinica.repository.port.ts');
+    expect(puerto).not.toMatch(
+      /\b(crear|agregar|guardar|actualizar|modificar|eliminar|borrar|update|delete|insert)\w*\(/i,
+    );
+    const repo = codigo(
+      'src/infrastructure/adapters/out/persistence/clinica/prisma-historia-clinica.repository.ts',
+    );
+    expect(repo).not.toMatch(
+      /\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\(|\$executeRaw|\$queryRaw/,
+    );
+    const controlador = codigo(
+      'src/infrastructure/adapters/in/http/clinica/consultar-historia-clinica.controller.ts',
+    );
+    expect(controlador).not.toMatch(/@(Post|Put|Patch|Delete)\(/);
+    expect(controlador).toMatch(/@Roles\('VETERINARIO', 'ADMIN_CLINICA'\)/);
+  });
+
+  it('BR-001 y aislamiento: el acceso a datos filtra por clínica y por mascota, nunca por tutor', () => {
+    const repo = codigo(
+      'src/infrastructure/adapters/out/persistence/clinica/prisma-historia-clinica.repository.ts',
+    );
+    expect(repo).not.toMatch(/tutorId/);
+    for (const f of src) {
+      const c = sinComentarios(f.texto);
+      if (/persistence/.test(f.ruta))
+        for (const w of [...c.matchAll(/where:\s*\{[^}]*\}/g)].map((m) => m[0]))
+          expect(w).toMatch(/clinicaId/);
+      expect({ ruta: f.ruta, logs: /console\.|Logger/.test(c) }).toEqual({
+        ruta: f.ruta,
+        logs: false,
+      });
+    }
+  });
+
+  it('FR-004 y SC-002: el acceso a datos solo lee lo definitivo y el dominio rechaza borradores', () => {
+    const repo = codigo(
+      'src/infrastructure/adapters/out/persistence/clinica/prisma-historia-clinica.repository.ts',
+    );
+    expect(repo.match(/estado: 'FINALIZADA'/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(repo).toMatch(/estado: 'EMITIDA'/);
+    expect(codigo('src/domain/model/clinica/historia-clinica.ts')).toMatch(
+      /estado !== 'FINALIZADA'[\s\S]*estado !== 'EMITIDA'/,
+    );
+  });
+
+  it('la migración no crea tablas: solo índices de la historia', () => {
+    const sql = readFileSync(
+      join(RAIZ, 'prisma/migrations/20261201001300_consultar_historia_clinica/migration.sql'),
+      'utf8',
+    )
+      .split(/\r?\n/)
+      .filter((l) => !l.startsWith('--'))
+      .join('\n');
+    expect(sql).not.toMatch(/CREATE TABLE|ALTER TABLE|DROP/i);
+    expect(sql.match(/CREATE INDEX/g)).toHaveLength(3);
+  });
+});
+
+describe('M1-014 · agregar adenda', () => {
+  const deM1014 = archivos.filter((f) => DE_M1_014.test(f.ruta));
+  const src = deM1014.filter((f) => f.ruta.startsWith('src/'));
+  const leer = (ruta: string) => archivos.find((f) => f.ruta === ruta)!;
+  const codigo = (ruta: string) => sinComentarios(leer(ruta).texto);
+
+  it('los archivos de la feature llevan "Feature M1-014" (primera línea)', () => {
+    expect(deM1014.length).toBeGreaterThanOrEqual(11);
+    const sinMarca = deM1014
+      .filter((f) => f.texto.split(/\r?\n/, 1)[0] !== '// Feature M1-014')
+      .map((f) => f.ruta);
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('los archivos compartidos que la feature tocó llevan también "Feature M1-014" (debajo de la marca de origen)', () => {
+    const tocados = [
+      'src/infrastructure/config/clinica.module.ts',
+      'src/application/services/clinica/consultar-historia-clinica.service.ts',
+      'src/domain/ports/in/clinica/consultar-historia-clinica.use-case.ts',
+      'src/infrastructure/adapters/in/http/clinica/consultar-historia-clinica.controller.ts',
+      'src/infrastructure/adapters/in/http/clinica/consultar-historia-clinica.dto.ts',
+      'test/unit/clinica/consultar-historia-clinica.service.spec.ts',
+      'test/e2e/consultar-historia-clinica.e2e-spec.ts',
+      'test/support/app-atencion.ts',
+      'test/architecture/marca-y-aislamiento.spec.ts',
+    ];
+    const sinMarca = tocados.filter((ruta) => {
+      const f = archivos.find((a) => a.ruta === ruta);
+      return !f || !f.texto.split(/\r?\n/, 18).includes('// Feature M1-014');
+    });
+    expect(sinMarca).toEqual([]);
+    const schema = readFileSync(join(RAIZ, 'prisma/schema.prisma'), 'utf8');
+    expect(schema.split(/\r?\n/, 24).join('\n')).toContain('// Feature M1-014');
+  });
+
+  it('FR-003 y BR-001: ni el puerto, ni el acceso a datos, ni el controlador cambian o borran una adenda', () => {
+    const puerto = codigo('src/domain/ports/out/clinica/adenda.repository.port.ts');
+    expect(puerto).not.toMatch(
+      /\b(actualizar|modificar|guardar|eliminar|borrar|editar|update|delete)\w*\(/i,
+    );
+    const repo = codigo(
+      'src/infrastructure/adapters/out/persistence/clinica/prisma-adenda.repository.ts',
+    );
+    expect(repo).not.toMatch(
+      /\.(update|updateMany|upsert|delete|deleteMany)\(|\$executeRaw|\$queryRaw/,
+    );
+    const controlador = codigo(
+      'src/infrastructure/adapters/in/http/clinica/agregar-adenda.controller.ts',
+    );
+    expect((controlador.match(/@(Get|Post|Put|Patch|Delete)\(/g) ?? []).length).toBe(1);
+    expect(controlador).toMatch(/@Post\([^)]*\)\s*@Roles\('VETERINARIO'\)/);
+    expect(controlador).not.toMatch(/@(Get|Put|Patch|Delete)\(/);
+  });
+
+  it('BR-001 y FR-004: el caso de uso solo lee la atención y no usa transacción, outbox ni eventos', () => {
+    const servicio = codigo('src/application/services/clinica/agregar-adenda.service.ts');
+    expect(servicio).toMatch(/this\.atenciones\.buscar\(/);
+    expect(servicio.match(/this\.atenciones\.\w+/g)).toEqual(['this.atenciones.buscar']);
+    expect(servicio).not.toMatch(/Transaccion|Outbox|Eventos|publicar/i);
+  });
+
+  it('todo where de la persistencia filtra por clinicaId; sin logs ni RabbitMQ directo', () => {
+    for (const f of src) {
+      const c = sinComentarios(f.texto);
+      if (/persistence/.test(f.ruta))
+        for (const w of [...c.matchAll(/where:\s*\{[^}]*\}/g)].map((m) => m[0]))
+          expect(w).toMatch(/clinicaId/);
+      expect({ ruta: f.ruta, logs: /console\.|Logger/.test(c) }).toEqual({
+        ruta: f.ruta,
+        logs: false,
+      });
+      expect({ ruta: f.ruta, amqp: /amqplib|ClientProxy|publish\(/.test(c) }).toEqual({
+        ruta: f.ruta,
+        amqp: false,
+      });
+    }
+  });
+
+  it('la historia lee las adendas por el puerto de las adendas, no las escribe y no las usa para cambiar el total', () => {
+    const servicio = codigo(
+      'src/application/services/clinica/consultar-historia-clinica.service.ts',
+    );
+    expect(servicio).toMatch(/this\.adendas\.listarPorAtenciones\(/);
+    expect(servicio).not.toMatch(/this\.adendas\.crear\(/);
+  });
+
+  it('la migración crea adenda con clinica_id, el CHECK de 10 a 2000, la hora now() y el disparador de inmutabilidad', () => {
+    const sql = readFileSync(
+      join(RAIZ, 'prisma/migrations/20261201001400_agregar_adenda/migration.sql'),
+      'utf8',
+    );
+    expect(sql).toMatch(/CREATE TABLE "adenda"\s*\(/);
+    expect(sql).toMatch(/"clinica_id"\s+UUID NOT NULL/);
+    expect(sql).toMatch(/BETWEEN 10 AND 2000/);
+    expect(sql).toMatch(/"creada_en" TIMESTAMPTZ\(6\) NOT NULL DEFAULT now\(\)/);
+    expect(sql).toMatch(/BEFORE UPDATE OR DELETE ON "adenda"/);
+    expect(sql).toMatch(/ON DELETE RESTRICT/);
+  });
+});
+
+describe('M1-015 · consultar carnet de vacunación', () => {
+  const deM1015 = archivos.filter((f) => DE_M1_015.test(f.ruta));
+  const leer = (ruta: string) => archivos.find((f) => f.ruta === ruta)!;
+  const codigo = (ruta: string) => sinComentarios(leer(ruta).texto);
+
+  it('los archivos de la feature llevan "Feature M1-015" (primera línea)', () => {
+    expect(deM1015.length).toBeGreaterThanOrEqual(8);
+    const sinMarca = deM1015
+      .filter((f) => f.texto.split(/\r?\n/, 1)[0] !== '// Feature M1-015')
+      .map((f) => f.ruta);
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('los archivos compartidos que la feature tocó llevan también "Feature M1-015" (debajo de la marca de origen)', () => {
+    const tocados = [
+      'src/infrastructure/config/clinica.module.ts',
+      'src/domain/ports/out/clinica/vacuna-aplicada.repository.port.ts',
+      'src/infrastructure/adapters/out/persistence/clinica/prisma-vacuna-aplicada.repository.ts',
+      'test/support/vacunas-memoria.ts',
+      'test/architecture/marca-y-aislamiento.spec.ts',
+    ];
+    const sinMarca = tocados.filter((ruta) => {
+      const f = archivos.find((a) => a.ruta === ruta);
+      return !f || !f.texto.split(/\r?\n/, 18).includes('// Feature M1-015');
+    });
+    expect(sinMarca).toEqual([]);
+  });
+
+  it('BR-001 y solo lectura: el controlador solo lee (rol de los tres actores) y el dominio no toca NestJS ni Prisma', () => {
+    const controlador = codigo(
+      'src/infrastructure/adapters/in/http/clinica/consultar-carnet-de-vacunacion.controller.ts',
+    );
+    expect(controlador).not.toMatch(/@(Post|Put|Patch|Delete)\(/);
+    expect(controlador).toMatch(/@Roles\('RECEPCIONISTA', 'VETERINARIO', 'ADMIN_CLINICA'\)/);
+    expect(codigo('src/domain/model/clinica/carnet.ts')).not.toMatch(/@nestjs|@prisma/);
+    expect(
+      codigo('src/application/services/clinica/consultar-carnet-de-vacunacion.service.ts'),
+    ).not.toMatch(/\.(agregar|crear|guardar)\(|TransaccionPort|OutboxPort/);
+  });
+
+  it('«hoy» sale del reloj inyectado y de la zona de la clínica, nunca de new Date() ni Date.now()', () => {
+    for (const ruta of [
+      'src/domain/model/clinica/carnet.ts',
+      'src/application/services/clinica/consultar-carnet-de-vacunacion.service.ts',
+    ]) {
+      expect(codigo(ruta)).not.toMatch(/new Date\(\)|Date\.now\(\)/);
+    }
+  });
+
+  it('el acceso a datos de las vacunas por mascota filtra por clínica', () => {
+    const repo = codigo(
+      'src/infrastructure/adapters/out/persistence/clinica/prisma-vacuna-aplicada.repository.ts',
+    );
+    expect(repo).toMatch(/where: \{ clinicaId, mascotaId \}/);
   });
 });

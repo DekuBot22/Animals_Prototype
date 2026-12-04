@@ -1,0 +1,97 @@
+/* Feature M1-013 */
+.linea {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.registro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.encabezadoRegistro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.fecha {
+  color: var(--color-text-muted, #5b6470);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.detalle {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.detalle dt {
+  font-weight: 600;
+}
+
+.detalle dd {
+  margin: 0;
+}
+
+.curva {
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+}
+
+.puntos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+/* Feature M1-014 */
+.adendas {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 12px;
+  border-left: 3px solid var(--color-border, #c9d1d9);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adenda {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.adenda p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.adendaAccion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.textoAdenda {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.accionesAdenda {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}

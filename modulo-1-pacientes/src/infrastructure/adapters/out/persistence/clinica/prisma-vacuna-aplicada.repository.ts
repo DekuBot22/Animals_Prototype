@@ -1,4 +1,5 @@
 // Feature M1-010
+// Feature M1-015
 // Acceso a datos de las vacunas aplicadas. Prisma Client tipado, sin SQL crudo. Todo filtra por
 // `clinicaId`. Solo se agrega (al finalizar la atención, en su transacción); nada se edita ni se
 // borra. Una línea de insumo solo da una vacuna aplicada: el índice único
@@ -77,6 +78,16 @@ export class PrismaVacunaAplicadaRepository implements VacunaAplicadaRepositoryP
       this.db(tx).vacunaAplicada.findMany({
         where: { clinicaId, atencionId },
         orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }],
+      }),
+    );
+    return filas.map(vacunaAplicadaDeFila);
+  }
+
+  async listarPorMascota(clinicaId: string, mascotaId: string): Promise<VacunaAplicada[]> {
+    const filas = await this.ejecutar(() =>
+      this.db().vacunaAplicada.findMany({
+        where: { clinicaId, mascotaId },
+        orderBy: [{ aplicadaEn: 'asc' }, { id: 'asc' }],
       }),
     );
     return filas.map(vacunaAplicadaDeFila);

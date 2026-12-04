@@ -154,9 +154,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-014-agregar-adenda` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_agregar_adenda` con `adenda` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M1-014-agregar-adenda` desde `develop` (la ejecuta el usuario)
+- [ ] T002 Migración Prisma `<fecha>_agregar_adenda` con `adenda` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (hecho: `prisma/migrations/20261201001400_agregar_adenda/migration.sql` escrita y el esquema validado con Prisma; falta: aplicarla a un PostgreSQL real)
+- [x] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -168,10 +168,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/clinica/`: `Adenda` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `ADENDA_SOLO_FINALIZADA` → 409. Reutiliza `ATENCION_NO_ENCONTRADA` (M1-009)
-- [ ] T006 Puerto de entrada `AgregarAdendaUseCase` y puertos de salida (acceso a datos de `adenda`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/clinica/`: `Adenda` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `ADENDA_SOLO_FINALIZADA` → 409. Reutiliza `ATENCION_NO_ENCONTRADA` (M1-009)
+- [x] T006 Puerto de entrada `AgregarAdendaUseCase` y puertos de salida (acceso a datos de `adenda`)
+- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: el acceso a datos Prisma, siempre con `clinica_id`, probado con la prueba de arquitectura; falta: la prueba de integración de aislamiento contra PostgreSQL real, que es T013)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -185,17 +185,17 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Adenda»: dada una atención finalizada, cuando un veterinario agrega "El peso correcto es 12,8 kg", entonces la adenda queda con su autor y su hora debajo de la atención (`test/e2e/agregar-adenda.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Borrador»: dada una atención en borrador, cuando se intenta agregar una adenda, entonces se rechaza con `ADENDA_SOLO_FINALIZADA`: el borrador se edita directamente (`test/e2e/agregar-adenda.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Texto corto»: dado un texto de 5 caracteres, cuando se envía, entonces se rechaza con el aviso de que uno o más campos no cumplen las reglas — técnico: `DATOS_INVALIDOS` (`test/e2e/agregar-adenda.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Adenda inmutable»: dada una adenda ya guardada, cuando alguien intenta editarla o borrarla, entonces no se permite y la adenda queda tal como se guardó — técnico: no existen endpoints de edición ni de borrado (`test/e2e/agregar-adenda.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/agregar-adenda.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/agregar-adenda.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Adenda»: dada una atención finalizada, cuando un veterinario agrega "El peso correcto es 12,8 kg", entonces la adenda queda con su autor y su hora debajo de la atención (`test/e2e/agregar-adenda.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Borrador»: dada una atención en borrador, cuando se intenta agregar una adenda, entonces se rechaza con `ADENDA_SOLO_FINALIZADA`: el borrador se edita directamente (`test/e2e/agregar-adenda.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Texto corto»: dado un texto de 5 caracteres, cuando se envía, entonces se rechaza con el aviso de que uno o más campos no cumplen las reglas — técnico: `DATOS_INVALIDOS` (`test/e2e/agregar-adenda.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Adenda inmutable»: dada una adenda ya guardada, cuando alguien intenta editarla o borrarla, entonces no se permite y la adenda queda tal como se guardó — técnico: no existen endpoints de edición ni de borrado (`test/e2e/agregar-adenda.e2e-spec.ts`)
+- [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/agregar-adenda.service.spec.ts`)
+- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/agregar-adenda.repository.spec.ts`) (hecho: `test/integration/clinica/agregar-adenda.repository.spec.ts` escrita, se omite sin `TEST_DATABASE_URL`; falta: ejecutarla con PostgreSQL real y sembrar dos clínicas)
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] `POST /api/atenciones/{atencionId}/adendas` (Agrega adenda): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `ATENCION_NO_ENCONTRADA`, `ADENDA_SOLO_FINALIZADA`
-- [ ] T015 [US1] Componente `AgregarAdenda` dentro de la pantalla de M1-013 (`/mascotas/:id/historia`), visible solo cuando aplica
+- [x] T014 [US1] `POST /api/atenciones/{atencionId}/adendas` (Agrega adenda): controller con `@Roles(VETERINARIO)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `ATENCION_NO_ENCONTRADA`, `ADENDA_SOLO_FINALIZADA`
+- [x] T015 [US1] Componente `AgregarAdenda` dentro de la pantalla de M1-013 (`/mascotas/:id/historia`), visible solo cuando aplica (en `frontend/src/pages/clinica/AgregarAdenda.tsx`, junto a las demás pantallas de la carpeta, y dentro de `ConsultarHistoriaClinicaPage`)
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -205,8 +205,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T016 Cubrir con prueba y código: Cualquier veterinario de la clínica puede agregar una adenda (no solo el autor original).
-- [ ] T017 Cubrir con prueba y código: Una adenda no cambia cargos ni insumos ya informados a M3 y M4; un error de cobro se corrige en M3 (M3-014).
+- [x] T016 Cubrir con prueba y código: Cualquier veterinario de la clínica puede agregar una adenda (no solo el autor original).
+- [x] T017 Cubrir con prueba y código: Una adenda no cambia cargos ni insumos ya informados a M3 y M4; un error de cobro se corrige en M3 (M3-014).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -214,11 +214,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T018 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T019 Verificar NFR-001 — Auditabilidad completa.
-- [ ] T020 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-014-agregar-adenda.md` con `docs/test-case-template.md`
-- [ ] T022 Revisar la marca `// Feature M1-014` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T018 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [ ] T019 Verificar NFR-001 — Auditabilidad completa. (hecho: autor y hora de la base guardados, ninguna operación de cambio o borrado en puerto, acceso a datos ni controlador, probado en e2e y arquitectura; falta: comprobar el disparador de inmutabilidad contra PostgreSQL real)
+- [x] T020 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-014-agregar-adenda.md` con `docs/test-case-template.md`
+- [x] T022 Revisar la marca `// Feature M1-014` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

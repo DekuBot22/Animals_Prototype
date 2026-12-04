@@ -285,9 +285,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M4-002-gestionar-productos` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_gestionar_productos` con `producto`, `producto_sede`, `producto_precio_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/catalogo.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M4-002-gestionar-productos` desde `develop` (la ejecuta el usuario)
+- [ ] T002 Migración Prisma `<fecha>_gestionar_productos` con `producto`, `producto_sede`, `producto_precio_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (hecho: migración `20261204000200_gestionar_productos` escrita a mano y `prisma validate` con motores simulados; falta: aplicarla a un PostgreSQL real y comprobar índices, CHECK y claves foráneas)
+- [x] T003 Registrar en `src/infrastructure/config/catalogo.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -299,10 +299,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/catalogo/`: `Producto`, `StockMinimo` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `PRODUCTO_NO_ENCONTRADO` → 404, `CODIGO_PRODUCTO_DUPLICADO` → 409, `PRECIO_INVALIDO` → 400, `CAMBIO_NO_PERMITIDO` → 409. Reutiliza `PROVEEDOR_NO_ENCONTRADO` (M4-001)
-- [ ] T006 Puerto de entrada `GestionarProductosUseCase` y puertos de salida (acceso a datos de `producto`, `producto_sede`, `producto_precio_historial`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/catalogo/`: `Producto`, `StockMinimo` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `PRODUCTO_NO_ENCONTRADO` → 404, `CODIGO_PRODUCTO_DUPLICADO` → 409, `PRECIO_INVALIDO` → 400, `CAMBIO_NO_PERMITIDO` → 409. Reutiliza `PROVEEDOR_NO_ENCONTRADO` (M4-001)
+- [x] T006 Puerto de entrada `GestionarProductosUseCase` y puertos de salida (acceso a datos de `producto`, `producto_sede`, `producto_precio_historial`)
+- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: tres adaptadores Prisma con `clinicaId` en cada consulta y pruebas unitarias con cliente falso; falta: la prueba de aislamiento entre clínicas contra PostgreSQL real, escrita y omitida sin `TEST_DATABASE_URL`)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -316,22 +316,22 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Medicamento»: dado un código que no existe, cuando crea amoxicilina 250 mg como medicamento, en tabletas, con precio 1.200 y categoría de impuesto excluido, entonces queda activo, con receta obligatoria y manejo de lote — técnico: categoría `MEDICAMENTO`, unidad `TABLETA`, impuesto `EXCLUIDO` (`test/e2e/gestionar-productos.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Insumo incluido»: dado gasas estériles, cuando se crean con `facturableEnAtencion = false`, entonces se descuentan del inventario pero no se cobran aparte en una atención (`test/e2e/gestionar-productos.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Cambio de precio»: dado un producto a 1.200, cuando se cambia a 1.300, entonces queda en el historial; lo ya dispensado conserva 1.200 (`test/e2e/gestionar-productos.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Código repetido»: dado un producto `AMX-250`, cuando se crea otro igual, entonces se rechaza con `CODIGO_PRODUCTO_DUPLICADO` (`test/e2e/gestionar-productos.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/catalogo/gestionar-productos.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogo/gestionar-productos.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Medicamento»: dado un código que no existe, cuando crea amoxicilina 250 mg como medicamento, en tabletas, con precio 1.200 y categoría de impuesto excluido, entonces queda activo, con receta obligatoria y manejo de lote — técnico: categoría `MEDICAMENTO`, unidad `TABLETA`, impuesto `EXCLUIDO` (`test/e2e/gestionar-productos.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Insumo incluido»: dado gasas estériles, cuando se crean con `facturableEnAtencion = false`, entonces se descuentan del inventario pero no se cobran aparte en una atención (`test/e2e/gestionar-productos.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Cambio de precio»: dado un producto a 1.200, cuando se cambia a 1.300, entonces queda en el historial; lo ya dispensado conserva 1.200 (`test/e2e/gestionar-productos.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Código repetido»: dado un producto `AMX-250`, cuando se crea otro igual, entonces se rechaza con `CODIGO_PRODUCTO_DUPLICADO` (`test/e2e/gestionar-productos.e2e-spec.ts`)
+- [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/catalogo/gestionar-productos.service.spec.ts`)
+- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogo/gestionar-productos.repository.spec.ts`) (hecho: prueba escrita en `test/integration/catalogo/gestionar-productos.repository.spec.ts`; falta: ejecutarla contra PostgreSQL real, hoy se omite sin `TEST_DATABASE_URL`)
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] `GET /admin/productos` (Catálogo completo): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T015 [US1] `POST /admin/productos` (Crea producto): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `CODIGO_PRODUCTO_DUPLICADO`, `PRECIO_INVALIDO`, `PROVEEDOR_NO_ENCONTRADO`
-- [ ] T016 [US1] `PUT /admin/productos/{productoId}` (Edita producto (código no editable)): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `PRODUCTO_NO_ENCONTRADO`, `PRECIO_INVALIDO`, `CAMBIO_NO_PERMITIDO`, `VERSION_EN_CONFLICTO`
-- [ ] T017 [US1] `PATCH /admin/productos/{productoId}/archivar` (Archiva): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `PRODUCTO_NO_ENCONTRADO`, `VERSION_EN_CONFLICTO`
-- [ ] T018 [US1] `GET /admin/productos/{productoId}/historial-precios` (Historial de precios): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `PRODUCTO_NO_ENCONTRADO`
-- [ ] T019 [US1] Agregado `Producto` con las invariantes por categoría y VO `PrecioBase` (decimal.js)
-- [ ] T020 [US1] Pantalla «Productos» (`/configuracion/productos`) en `frontend/src/pages/catalogo/GestionarProductosPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T014 [US1] `GET /admin/productos` (Catálogo completo): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T015 [US1] `POST /admin/productos` (Crea producto): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `CODIGO_PRODUCTO_DUPLICADO`, `PRECIO_INVALIDO`, `PROVEEDOR_NO_ENCONTRADO`
+- [x] T016 [US1] `PUT /admin/productos/{productoId}` (Edita producto (código no editable)): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `PRODUCTO_NO_ENCONTRADO`, `PRECIO_INVALIDO`, `CAMBIO_NO_PERMITIDO`, `VERSION_EN_CONFLICTO`
+- [x] T017 [US1] `PATCH /admin/productos/{productoId}/archivar` (Archiva): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `PRODUCTO_NO_ENCONTRADO`, `VERSION_EN_CONFLICTO`
+- [x] T018 [US1] `GET /admin/productos/{productoId}/historial-precios` (Historial de precios): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `PRODUCTO_NO_ENCONTRADO`
+- [x] T019 [US1] Agregado `Producto` con las invariantes por categoría y VO `PrecioBase` (decimal.js)
+- [x] T020 [US1] Pantalla «Productos» (`/configuracion/productos`) en `frontend/src/pages/catalogo/GestionarProductosPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -345,12 +345,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T021 [P] [US2] Prueba «Mínimo»: dado amoxicilina en la sede A, cuando se define mínimo 50, entonces si la existencia baja de 50 aparece `STOCK_BAJO` (`test/e2e/gestionar-productos.e2e-spec.ts`)
-- [ ] T022 [P] [US2] Prueba «Otra sede»: dada una sede que no está entre las sedes del usuario, cuando se define su mínimo, entonces se rechaza porque la sede no está entre las sedes del usuario — técnico: no está en el token; `SEDE_NO_PERMITIDA` (`test/e2e/gestionar-productos.e2e-spec.ts`)
+- [ ] T021 [P] [US2] Prueba «Mínimo»: dado amoxicilina en la sede A, cuando se define mínimo 50, entonces si la existencia baja de 50 aparece `STOCK_BAJO` (`test/e2e/gestionar-productos.e2e-spec.ts`) (hecho: definir el mínimo, devolverlo en el catálogo y subir la versión del producto; falta: la alerta «Stock bajo» cuando la existencia baja del mínimo, que es de M4-011)
+- [x] T022 [P] [US2] Prueba «Otra sede»: dada una sede que no está entre las sedes del usuario, cuando se define su mínimo, entonces se rechaza porque la sede no está entre las sedes del usuario — técnico: no está en el token; `SEDE_NO_PERMITIDA` (`test/e2e/gestionar-productos.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T023 [US2] `PUT /admin/productos/{productoId}/stock-minimo` (Stock mínimo por sede): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PRODUCTO_NO_ENCONTRADO`, `SEDE_NO_PERMITIDA`, `VERSION_EN_CONFLICTO`
+- [x] T023 [US2] `PUT /admin/productos/{productoId}/stock-minimo` (Stock mínimo por sede): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PRODUCTO_NO_ENCONTRADO`, `SEDE_NO_PERMITIDA`, `VERSION_EN_CONFLICTO`
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -360,9 +360,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T024 Cubrir con prueba y código: `MEDICAMENTO` y `VACUNA` siempre manejan lote; `MEDICAMENTO` requiere receta por defecto (editable).
-- [ ] T025 Cubrir con prueba y código: No se cambia el manejo de lote ni la unidad de un producto con movimientos (`CAMBIO_NO_PERMITIDO`).
-- [ ] T026 Cubrir con prueba y código: Archivar no borra: el producto deja de ofrecerse y su kardex se conserva.
+- [x] T024 Cubrir con prueba y código: `MEDICAMENTO` y `VACUNA` siempre manejan lote; `MEDICAMENTO` requiere receta por defecto (editable).
+- [x] T025 Cubrir con prueba y código: No se cambia el manejo de lote ni la unidad de un producto con movimientos (`CAMBIO_NO_PERMITIDO`). (completada en M4-003: el adaptador provisional se reemplazó por `PrismaMovimientosProductoAdapter`, que consulta `movimiento_inventario` con `clinicaId`; probado con cliente falso, con e2e de punta a punta tras registrar una entrada real y con la prueba de integración de M4-003, que se omite sin PostgreSQL)
+- [ ] T026 Cubrir con prueba y código: Archivar no borra: el producto deja de ofrecerse y su kardex se conserva. (hecho: archivar no borra nada, el producto sale del catálogo activo y el código sigue ocupado; con las tablas de M4-003 el kardex y los lotes se conservan al archivar (e2e y claves foráneas sin cascada) y las entradas siguen consultables; falta: comprobar que se deja de ofrecer en `GET /api/productos` (M4-006) y la consulta del kardex (M4-004))
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -370,11 +370,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T027 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T028 Verificar NFR-001 — Los importes se manejan como decimales exactos.
-- [ ] T029 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T030 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-002-gestionar-productos.md` con `docs/test-case-template.md`
-- [ ] T031 Revisar la marca `// Feature M4-002` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T027 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T028 Verificar NFR-001 — Los importes se manejan como decimales exactos.
+- [x] T029 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T030 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-002-gestionar-productos.md` con `docs/test-case-template.md`
+- [x] T031 Revisar la marca `// Feature M4-002` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

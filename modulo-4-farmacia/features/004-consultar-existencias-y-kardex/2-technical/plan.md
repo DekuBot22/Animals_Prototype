@@ -135,8 +135,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M4-004-consultar-existencias-y-kardex` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M4-004-consultar-existencias-y-kardex` desde `develop` (la ejecuta el usuario)
+- [x] T002 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -148,10 +148,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T003 [P] Modelo de dominio en `src/domain/model/inventario/`: `ExistenciaDisponible`, `Kardex` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T004 [P] Reutiliza los errores de dominio `PRODUCTO_NO_ENCONTRADO` (M4-002); no crea errores nuevos
-- [ ] T005 Puerto de entrada `ConsultarExistenciasYKardexUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T003 [P] Modelo de dominio en `src/domain/model/inventario/`: `ExistenciaDisponible`, `Kardex` con sus invariantes (sin NestJS ni Prisma)
+- [x] T004 [P] Reutiliza los errores de dominio `PRODUCTO_NO_ENCONTRADO` (M4-002); no crea errores nuevos
+- [x] T005 Puerto de entrada `ConsultarExistenciasYKardexUseCase` y puertos de salida
+- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — Hecho: adaptadores Prisma `prisma-existencias.repository.ts` y `prisma-kardex.repository.ts` con `clinicaId` siempre (prueba unitaria con cliente falso). Falta: ejecutar la prueba de integración de aislamiento (`test/integration/inventario/consultar-existencias-y-kardex.repository.spec.ts`, escrita, se omite sin `TEST_DATABASE_URL`).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -165,15 +165,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Prueba «Existencias»: dado amoxicilina con dos lotes en la sede, cuando se consulta, entonces se ve la existencia disponible (la suma de los lotes no vencidos), el mínimo y cada lote con su vencimiento en orden FEFO (`test/e2e/consultar-existencias-y-kardex.e2e-spec.ts`)
-- [ ] T008 [P] [US1] Prueba «Negativa»: dado un lote con −3, cuando se consulta, entonces aparece en rojo con la indicación de ajustar y resta de la existencia disponible (`test/e2e/consultar-existencias-y-kardex.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Vencido»: dado un producto con un lote vencido con existencia, cuando se consulta, entonces el lote vencido se lista aparte, señalado, y no suma a la existencia disponible (`test/e2e/consultar-existencias-y-kardex.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/consultar-existencias-y-kardex.service.spec.ts`)
+- [x] T007 [P] [US1] Prueba «Existencias»: dado amoxicilina con dos lotes en la sede, cuando se consulta, entonces se ve la existencia disponible (la suma de los lotes no vencidos), el mínimo y cada lote con su vencimiento en orden FEFO (`test/e2e/consultar-existencias-y-kardex.e2e-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Negativa»: dado un lote con −3, cuando se consulta, entonces aparece en rojo con la indicación de ajustar y resta de la existencia disponible (`test/e2e/consultar-existencias-y-kardex.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Vencido»: dado un producto con un lote vencido con existencia, cuando se consulta, entonces el lote vencido se lista aparte, señalado, y no suma a la existencia disponible (`test/e2e/consultar-existencias-y-kardex.e2e-spec.ts`)
+- [x] T010 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/consultar-existencias-y-kardex.service.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] `GET /api/existencias` (Existencias de la sede): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
-- [ ] T012 [US1] Pantalla «Existencias y kardex» (`/inventario`) en `frontend/src/pages/inventario/ConsultarExistenciasYKardexPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T011 [US1] `GET /api/existencias` (Existencias de la sede): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
+- [x] T012 [US1] Pantalla «Existencias y kardex» (`/inventario`) en `frontend/src/pages/inventario/ConsultarExistenciasYKardexPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica — Pantalla de solo lectura: la recarga ante `VERSION_EN_CONFLICTO` no aplica; sí recarga al cambiar la sede activa.
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -187,11 +187,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T013 [P] [US2] Prueba «Kardex»: dado entradas, salidas por atención y una dispensación, cuando se consulta el kardex del mes, entonces se ven los movimientos en orden con tipo, origen (por ejemplo `RX-000045`), cantidad y saldo del lote (`test/e2e/consultar-existencias-y-kardex.e2e-spec.ts`)
+- [x] T013 [P] [US2] Prueba «Kardex»: dado entradas, salidas por atención y una dispensación, cuando se consulta el kardex del mes, entonces se ven los movimientos en orden con tipo, origen (por ejemplo `RX-000045`), cantidad y saldo del lote (`test/e2e/consultar-existencias-y-kardex.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T014 [US2] `GET /api/kardex` (Kardex de un producto): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PRODUCTO_NO_ENCONTRADO`
+- [x] T014 [US2] `GET /api/kardex` (Kardex de un producto): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PRODUCTO_NO_ENCONTRADO`
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -201,8 +201,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T015 Cubrir con prueba y código: La existencia disponible de la sede suma los lotes no vencidos, incluidos los negativos y el lote técnico «sin lote»; los vencidos se muestran aparte y no suman.
-- [ ] T016 Cubrir con prueba y código: Una consulta de kardex abarca como máximo un año.
+- [x] T015 Cubrir con prueba y código: La existencia disponible de la sede suma los lotes no vencidos, incluidos los negativos y el lote técnico «sin lote»; los vencidos se muestran aparte y no suman.
+- [x] T016 Cubrir con prueba y código: Una consulta de kardex abarca como máximo un año.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -210,11 +210,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T017 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T018 Verificar NFR-001 — Rendimiento: la consulta de existencias responde de forma ágil aunque el catálogo sea grande. — *técnico*: existencias p95 < 300 ms con 3.000 productos
-- [ ] T019 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T020 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-004-consultar-existencias-y-kardex.md` con `docs/test-case-template.md`
-- [ ] T021 Revisar la marca `// Feature M4-004` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T017 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [ ] T018 Verificar NFR-001 — Rendimiento: la consulta de existencias responde de forma ágil aunque el catálogo sea grande. — *técnico*: existencias p95 < 300 ms con 3.000 productos — Hecho: prueba de rendimiento con 3.000 productos escrita en la prueba de integración. Falta: medirla sobre PostgreSQL real (se omite sin `TEST_DATABASE_URL`).
+- [ ] T019 Medir los criterios de éxito SC-001 con las pruebas de esta feature — Hecho: prueba e2e «SC-001» (saldo del lote = suma de sus movimientos) y la de integración escrita. Falta: correr la de integración sobre PostgreSQL real.
+- [x] T020 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-004-consultar-existencias-y-kardex.md` con `docs/test-case-template.md`
+- [x] T021 Revisar la marca `// Feature M4-004` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

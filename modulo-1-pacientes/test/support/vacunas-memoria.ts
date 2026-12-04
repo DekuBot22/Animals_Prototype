@@ -1,4 +1,5 @@
 // Feature M1-010
+// Feature M1-015
 // Doble en memoria del acceso a datos de las vacunas aplicadas. Reproduce lo que hace la base: el
 // índice único `(clinica_id, insumo_linea_id)` y el rollback de la transacción (`guardar`).
 import type { VacunaAplicada } from '../../src/domain/model/clinica/vacuna-aplicada';
@@ -34,5 +35,11 @@ export class VacunasAplicadasMemoria implements VacunaAplicadaRepositoryPort {
     return this.almacen.vacunas.filter(
       (v) => v.clinicaId === clinicaId && v.atencionId === atencionId,
     );
+  }
+
+  async listarPorMascota(clinicaId: string, mascotaId: string): Promise<VacunaAplicada[]> {
+    return this.almacen.vacunas
+      .filter((v) => v.clinicaId === clinicaId && v.mascotaId === mascotaId)
+      .sort((a, b) => a.aplicadaEn.getTime() - b.aplicadaEn.getTime() || a.id.localeCompare(b.id));
   }
 }

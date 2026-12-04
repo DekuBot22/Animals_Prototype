@@ -245,9 +245,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M4-003-registrar-entrada-de-mercancia` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_registrar_entrada_de_mercancia` con `lote`, `movimiento_inventario`, `entrada_mercancia`, `entrada_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M4-003-registrar-entrada-de-mercancia` desde `develop` (la ejecuta el usuario)
+- [ ] T002 Migración Prisma `<fecha>_registrar_entrada_de_mercancia` con `lote`, `movimiento_inventario`, `entrada_mercancia`, `entrada_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (hecho: migración escrita a mano (4 tablas, CHECK, índices únicos con clinica_id, claves foráneas sin cascada, disparador de solo inserción en el kardex) y `prisma validate` con motores falsos; falta aplicarla en un PostgreSQL real)
+- [x] T003 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -259,10 +259,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `EntradaMercancia`, `Lote`, `MovimientoInventario` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `PROVEEDOR_INACTIVO` → 409, `LOTE_OBLIGATORIO` → 400, `LOTE_VENCIDO` → 409, `LOTE_CON_OTRO_VENCIMIENTO` → 409, `CANTIDAD_INVALIDA` → 400, `LOTE_NO_VALIDO` → 409. Reutiliza `PROVEEDOR_NO_ENCONTRADO` (M4-001), `PRODUCTO_NO_ENCONTRADO` (M4-002)
-- [ ] T006 Puerto de entrada `RegistrarEntradaDeMercanciaUseCase` y puertos de salida (acceso a datos de `lote`, `movimiento_inventario`, `entrada_mercancia`, `entrada_item`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `EntradaMercancia`, `Lote`, `MovimientoInventario` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `PROVEEDOR_INACTIVO` → 409, `LOTE_OBLIGATORIO` → 400, `LOTE_VENCIDO` → 409, `LOTE_CON_OTRO_VENCIMIENTO` → 409, `CANTIDAD_INVALIDA` → 400, `LOTE_NO_VALIDO` → 409. Reutiliza `PROVEEDOR_NO_ENCONTRADO` (M4-001), `PRODUCTO_NO_ENCONTRADO` (M4-002)
+- [x] T006 Puerto de entrada `RegistrarEntradaDeMercanciaUseCase` y puertos de salida (acceso a datos de `lote`, `movimiento_inventario`, `entrada_mercancia`, `entrada_item`)
+- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: cuatro adaptadores Prisma siempre con `clinicaId`, probados con cliente falso; falta ejecutar la prueba de integración de aislamiento contra PostgreSQL (T014))
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -276,22 +276,22 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Entrada»: dada una factura del proveedor con 100 tabletas del lote AMX0925 que vence en 2027-09, cuando se registra la entrada, entonces el lote queda con 100 unidades en la sede y el kardex muestra la `ENTRADA` con su costo (`test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Lote existente»: dado el lote AMX0925 con 20 unidades, cuando llegan 50 más del mismo lote y vencimiento, entonces el lote queda con 70 (`test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Otro vencimiento»: dado el lote AMX0925 con vencimiento 2027-09, cuando llega con vencimiento 2027-10, entonces se rechaza con `LOTE_CON_OTRO_VENCIMIENTO` (`test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Sin lote»: dada una vacuna sin código de lote, cuando se registra, entonces se rechaza con `LOTE_OBLIGATORIO` (`test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Vencido»: dado un lote que ya venció, cuando se registra, entonces se rechaza con `LOTE_VENCIDO` (`test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/registrar-entrada-de-mercancia.service.spec.ts`)
-- [ ] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/inventario/registrar-entrada-de-mercancia.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Entrada»: dada una factura del proveedor con 100 tabletas del lote AMX0925 que vence en 2027-09, cuando se registra la entrada, entonces el lote queda con 100 unidades en la sede y el kardex muestra la `ENTRADA` con su costo (`test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Lote existente»: dado el lote AMX0925 con 20 unidades, cuando llegan 50 más del mismo lote y vencimiento, entonces el lote queda con 70 (`test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Otro vencimiento»: dado el lote AMX0925 con vencimiento 2027-09, cuando llega con vencimiento 2027-10, entonces se rechaza con `LOTE_CON_OTRO_VENCIMIENTO` (`test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Sin lote»: dada una vacuna sin código de lote, cuando se registra, entonces se rechaza con `LOTE_OBLIGATORIO` (`test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Vencido»: dado un lote que ya venció, cuando se registra, entonces se rechaza con `LOTE_VENCIDO` (`test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts`)
+- [x] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/registrar-entrada-de-mercancia.service.spec.ts`)
+- [ ] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/inventario/registrar-entrada-de-mercancia.repository.spec.ts`) (hecho: prueba escrita (11 casos: incremento atómico con entradas simultáneas, todo o nada, CHECK, índices, disparador, aislamiento, T025 y T026 de M4-002); se omite sin `TEST_DATABASE_URL` y no se ha corrido)
 
 ### Implementation for User Story 1
 
-- [ ] T015 [US1] `POST /api/entradas` (Registra una entrada): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PROVEEDOR_NO_ENCONTRADO`, `PROVEEDOR_INACTIVO`, `PRODUCTO_NO_ENCONTRADO`, `LOTE_OBLIGATORIO`, `LOTE_VENCIDO`, `LOTE_CON_OTRO_VENCIMIENTO`, `CANTIDAD_INVALIDA`
-- [ ] T016 [US1] `GET /api/entradas` (Entradas de la sede): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
-- [ ] T017 [US1] `GET /api/entradas/{entradaId}` (Detalle): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T018 [US1] Servicio de aplicación `RegistrarEntradaDeMercanciaService` reutilizable por M4-012 (recepción de órdenes)
-- [ ] T019 [US1] Acceso a datos `InventarioRepository.mover(loteId, cantidadConSigno, origen)` único para todas las entradas, salidas y ajustes del módulo; valida que el lote sea del producto y de la sede (`LOTE_NO_VALIDO`)
-- [ ] T020 [US1] Pantalla «Entradas de mercancía» (`/inventario/entradas`) en `frontend/src/pages/inventario/RegistrarEntradaDeMercanciaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T015 [US1] `POST /api/entradas` (Registra una entrada): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PROVEEDOR_NO_ENCONTRADO`, `PROVEEDOR_INACTIVO`, `PRODUCTO_NO_ENCONTRADO`, `LOTE_OBLIGATORIO`, `LOTE_VENCIDO`, `LOTE_CON_OTRO_VENCIMIENTO`, `CANTIDAD_INVALIDA`
+- [x] T016 [US1] `GET /api/entradas` (Entradas de la sede): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
+- [x] T017 [US1] `GET /api/entradas/{entradaId}` (Detalle): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T018 [US1] Servicio de aplicación `RegistrarEntradaDeMercanciaService` reutilizable por M4-012 (recepción de órdenes)
+- [ ] T019 [US1] Acceso a datos `InventarioRepository.mover(loteId, cantidadConSigno, origen)` único para todas las entradas, salidas y ajustes del módulo; valida que el lote sea del producto y de la sede (`LOTE_NO_VALIDO`) (hecho: `mover` vive en `MovimientoInventarioRepositoryPort` (adaptador Prisma con `update` por id, clínica, sede y producto con `increment`; `LOTE_NO_VALIDO` ante P2025), probado con cliente falso y doble en memoria; falta confirmarlo contra PostgreSQL (T014))
+- [ ] T020 [US1] Pantalla «Entradas de mercancía» (`/inventario/entradas`) en `frontend/src/pages/inventario/RegistrarEntradaDeMercanciaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica (hecho: pantalla `/inventario/entradas` con lista, filtros, detalle y formulario, estados de carga, vacío y error, fechas en la zona de la clínica, build y 10 pruebas verdes; falta: el auxiliar de farmacia no puede elegir productos hasta que M4-006 ofrezca `GET /api/productos` (hoy usa `GET /admin/productos`, solo administrador); `VERSION_EN_CONFLICTO` no aplica porque las entradas no se editan)
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -301,9 +301,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T021 Cubrir con prueba y código: Un producto que no maneja lote se registra en el lote técnico `SIN-LOTE` de la sede.
-- [ ] T022 Cubrir con prueba y código: Si un lote tenía existencia negativa, la entrada la compensa.
-- [ ] T023 Cubrir con prueba y código: Una entrada no se edita: un error se corrige con un ajuste (M4-005).
+- [x] T021 Cubrir con prueba y código: Un producto que no maneja lote se registra en el lote técnico `SIN-LOTE` de la sede.
+- [x] T022 Cubrir con prueba y código: Si un lote tenía existencia negativa, la entrada la compensa.
+- [x] T023 Cubrir con prueba y código: Una entrada no se edita: un error se corrige con un ajuste (M4-005).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -311,11 +311,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T024 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T025 Verificar NFR-001 — Consistencia: la cantidad del lote y su movimiento en el kardex se guardan juntos, y no se pierden cantidades cuando dos personas registran mercancía del mismo lote a la vez. — *técnico*: el lote se actualiza con `UPDATE … SET cantidad = cantidad + :n` y el movimiento guarda el saldo devuelto, en la misma transacción
-- [ ] T026 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T027 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-003-registrar-entrada-de-mercancia.md` con `docs/test-case-template.md`
-- [ ] T028 Revisar la marca `// Feature M4-003` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T024 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [ ] T025 Verificar NFR-001 — Consistencia: la cantidad del lote y su movimiento en el kardex se guardan juntos, y no se pierden cantidades cuando dos personas registran mercancía del mismo lote a la vez. — *técnico*: el lote se actualiza con `UPDATE … SET cantidad = cantidad + :n` y el movimiento guarda el saldo devuelto, en la misma transacción (hecho: `mover` suma con `increment` sin leer antes y el movimiento guarda el saldo devuelto, en la misma transacción; probado con doble en memoria y cliente falso; falta comprobar la concurrencia real en PostgreSQL (T014))
+- [x] T026 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T027 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-003-registrar-entrada-de-mercancia.md` con `docs/test-case-template.md`
+- [x] T028 Revisar la marca `// Feature M4-003` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

@@ -121,8 +121,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M1-015-consultar-carnet-de-vacunacion` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M1-015-consultar-carnet-de-vacunacion` desde `develop` (la ejecuta el usuario)
+- [x] T002 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -134,10 +134,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T003 [P] Modelo de dominio en `src/domain/model/clinica/`: `Carnet` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T004 [P] Reutiliza los errores de dominio `MASCOTA_NO_ENCONTRADA` (M1-004); no crea errores nuevos
-- [ ] T005 Puerto de entrada `ConsultarCarnetDeVacunacionUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T003 [P] Modelo de dominio en `src/domain/model/clinica/`: `Carnet` con sus invariantes (sin NestJS ni Prisma)
+- [x] T004 [P] Reutiliza los errores de dominio `MASCOTA_NO_ENCONTRADA` (M1-004); no crea errores nuevos
+- [x] T005 Puerto de entrada `ConsultarCarnetDeVacunacionUseCase` y puertos de salida
+- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: `listarPorMascota` en `PrismaVacunaAplicadaRepository` filtra por `clinica_id` y `mascota_id`, y la prueba de integración está escrita; falta ejecutarla contra PostgreSQL, que no existe en esta sesión)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -151,17 +151,17 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Prueba «Carnet»: dada una mascota con Múltiple y Rabia aplicadas, cuando se abre el carnet, entonces se ven fecha, vacuna, dosis, lote, veterinario y próxima dosis de cada una (`test/e2e/consultar-carnet-de-vacunacion.e2e-spec.ts`)
-- [ ] T008 [P] [US1] Prueba «Pendientes»: dado un esquema de tres dosis del que se aplicaron dos, cuando se abre el carnet, entonces la tercera aparece como pendiente con su fecha sugerida y estado `PROXIMA` o `VENCIDA` (`test/e2e/consultar-carnet-de-vacunacion.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Al día»: dada una mascota cuya única dosis pendiente tiene una fecha sugerida a más de 30 días, cuando se abre el carnet, entonces esa dosis aparece como `AL_DIA` y el carnet no muestra dosis próximas ni vencidas (`test/e2e/consultar-carnet-de-vacunacion.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Impresión»: dado un carnet, cuando se imprime, entonces sale con los datos de la clínica, la mascota y el tutor (`test/e2e/consultar-carnet-de-vacunacion.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/consultar-carnet-de-vacunacion.service.spec.ts`)
+- [x] T007 [P] [US1] Prueba «Carnet»: dada una mascota con Múltiple y Rabia aplicadas, cuando se abre el carnet, entonces se ven fecha, vacuna, dosis, lote, veterinario y próxima dosis de cada una (`test/e2e/consultar-carnet-de-vacunacion.e2e-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Pendientes»: dado un esquema de tres dosis del que se aplicaron dos, cuando se abre el carnet, entonces la tercera aparece como pendiente con su fecha sugerida y estado `PROXIMA` o `VENCIDA` (`test/e2e/consultar-carnet-de-vacunacion.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Al día»: dada una mascota cuya única dosis pendiente tiene una fecha sugerida a más de 30 días, cuando se abre el carnet, entonces esa dosis aparece como `AL_DIA` y el carnet no muestra dosis próximas ni vencidas (`test/e2e/consultar-carnet-de-vacunacion.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Impresión»: dado un carnet, cuando se imprime, entonces sale con los datos de la clínica, la mascota y el tutor (`test/e2e/consultar-carnet-de-vacunacion.e2e-spec.ts`)
+- [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/consultar-carnet-de-vacunacion.service.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T012 [US1] `GET /api/mascotas/{mascotaId}/carnet` (Carnet): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`
-- [ ] T013 [US1] Calcular `fechaSugerida` de cada dosis pendiente: la primera = `fecha_nacimiento + edad_minima_semanas × 7 días`; las siguientes = `aplicada_en` de la dosis anterior + su `intervalo_dias`. Estado con la fecha local de la clínica: `VENCIDA` si `fechaSugerida < hoy`, `PROXIMA` si está entre hoy y hoy + 30 días, `AL_DIA` si es posterior; el carnet está al día cuando no hay `PROXIMA` ni `VENCIDA`. Sin `fecha_nacimiento` la primera dosis sale con `fechaSugerida` nula y estado `PROXIMA`
-- [ ] T014 [US1] Pantalla «Carnet de vacunación» (`/mascotas/:id/carnet`) en `frontend/src/pages/clinica/ConsultarCarnetDeVacunacionPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T012 [US1] `GET /api/mascotas/{mascotaId}/carnet` (Carnet): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`
+- [x] T013 [US1] Calcular `fechaSugerida` de cada dosis pendiente: la primera = `fecha_nacimiento + edad_minima_semanas × 7 días`; las siguientes = `aplicada_en` de la dosis anterior + su `intervalo_dias`. Estado con la fecha local de la clínica: `VENCIDA` si `fechaSugerida < hoy`, `PROXIMA` si está entre hoy y hoy + 30 días, `AL_DIA` si es posterior; el carnet está al día cuando no hay `PROXIMA` ni `VENCIDA`. Sin `fecha_nacimiento` la primera dosis sale con `fechaSugerida` nula y estado `PROXIMA`
+- [x] T014 [US1] Pantalla «Carnet de vacunación» (`/mascotas/:id/carnet`) en `frontend/src/pages/clinica/ConsultarCarnetDeVacunacionPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -171,9 +171,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T015 Cubrir con prueba y código: Una mascota sin esquema para su especie muestra solo lo aplicado.
-- [ ] T016 Cubrir con prueba y código: El estado de cada dosis se calcula con la fecha local de la clínica.
-- [ ] T017 Cubrir con prueba y código: Si la mascota no tiene fecha de nacimiento, la primera dosis aparece pendiente sin fecha sugerida y con estado «Próxima», para que el veterinario la revise. — *técnico*: `fechaSugerida` nula y `estado = PROXIMA`; el carnet no queda al día
+- [x] T015 Cubrir con prueba y código: Una mascota sin esquema para su especie muestra solo lo aplicado.
+- [x] T016 Cubrir con prueba y código: El estado de cada dosis se calcula con la fecha local de la clínica.
+- [x] T017 Cubrir con prueba y código: Si la mascota no tiene fecha de nacimiento, la primera dosis aparece pendiente sin fecha sugerida y con estado «Próxima», para que el veterinario la revise. — *técnico*: `fechaSugerida` nula y `estado = PROXIMA`; el carnet no queda al día
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -181,11 +181,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T018 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T019 Verificar NFR-001 — Rendimiento: el carnet se abre de forma inmediata para la recepción. — *técnico*: p95 < 300 ms
-- [ ] T020 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-015-consultar-carnet-de-vacunacion.md` con `docs/test-case-template.md`
-- [ ] T022 Revisar la marca `// Feature M1-015` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T018 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [ ] T019 Verificar NFR-001 — Rendimiento: el carnet se abre de forma inmediata para la recepción. — *técnico*: p95 < 300 ms (hecho: p95 < 300 ms con el acceso a datos en memoria en e2e; falta medirlo sobre PostgreSQL real)
+- [x] T020 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-015-consultar-carnet-de-vacunacion.md` con `docs/test-case-template.md`
+- [x] T022 Revisar la marca `// Feature M1-015` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

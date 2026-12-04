@@ -1,0 +1,56 @@
+/* Feature M4-004 */
+.numero {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.lotes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.lote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.negativo {
+  color: var(--color-danger, #b42318);
+  font-weight: 600;
+}
+
+.vencido {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+}
+
+.seccionVencidos {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--borde, #d9dce1);
+}
+
+.bajo {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}

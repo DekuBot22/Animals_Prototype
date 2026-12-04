@@ -1,12 +1,13 @@
 // Feature M1-004
 // Feature M1-005
+// Feature M1-015
 // Pantalla «Ficha de la mascota» (/mascotas): se busca al tutor (por nombre, apellido o documento) y
 // se ven sus mascotas con número de historia, edad, peso y alertas. Recepción, veterinario y
 // administración registran y editan; solo recepción y administración cambian la mascota de tutor.
 // Una mascota fallecida se ve (con la fecha y la causa) pero no se edita ni se transfiere. No hay
 // borrado. Recepción y veterinaria registran el fallecimiento de una mascota activa (M1-005).
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   mascotasDeTutor,
   especiesParaMascotas,
@@ -344,6 +345,13 @@ export function GestionarMascotasPage() {
                         <td>
                           {m.estado === 'ACTIVA' ? (
                             <div className={styles.acciones}>
+                              {/* M1-015: abre el carnet de vacunación. */}
+                              <Link
+                                to={`/mascotas/${m.mascotaId}/carnet`}
+                                aria-label={`Ver el carnet de vacunación de ${m.nombre}`}
+                              >
+                                Carnet
+                              </Link>
                               <Button
                                 variant="secondary"
                                 aria-label={`Editar a ${m.nombre}`}
@@ -371,7 +379,15 @@ export function GestionarMascotasPage() {
                               )}
                             </div>
                           ) : (
-                            <span className={tabla.secundario}>Solo consulta</span>
+                            <div className={styles.acciones}>
+                              <Link
+                                to={`/mascotas/${m.mascotaId}/carnet`}
+                                aria-label={`Ver el carnet de vacunación de ${m.nombre}`}
+                              >
+                                Carnet
+                              </Link>
+                              <span className={tabla.secundario}>Solo consulta</span>
+                            </div>
                           )}
                         </td>
                       </tr>

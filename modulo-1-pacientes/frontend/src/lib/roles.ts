@@ -3,6 +3,8 @@
 // Feature M1-002
 // Feature M1-003
 // Feature M1-009
+// Feature M1-013
+// Feature M1-015
 // Roles de la plataforma (plan de plataforma) y las pantallas de M1 que ve cada uno. Cada feature
 // con pantalla agrega la suya a `PANTALLAS`.
 
@@ -59,4 +61,18 @@ export function pantallasDe(roles: readonly string[]): PantallaM1[] {
 
 export function puedeVer(roles: readonly string[], ruta: string): boolean {
   return pantallasDe(roles).some((pantalla) => pantalla.ruta === ruta);
+}
+
+// Feature M1-013: la historia clínica (`/mascotas/:mascotaId/historia`) no está en el menú; la ven el
+// veterinario y el administrador de la clínica (la recepción usa el carnet de vacunación).
+export function puedeVerHistoriaClinica(roles: readonly string[]): boolean {
+  return roles.some((rol) => rol === 'VETERINARIO' || rol === 'ADMIN_CLINICA');
+}
+
+// Feature M1-015: el carnet de vacunación (`/mascotas/:mascotaId/carnet`) tampoco está en el menú; lo
+// abren recepción, veterinario y administrador de la clínica.
+export function puedeVerCarnetDeVacunacion(roles: readonly string[]): boolean {
+  return roles.some(
+    (rol) => rol === 'RECEPCIONISTA' || rol === 'VETERINARIO' || rol === 'ADMIN_CLINICA',
+  );
 }

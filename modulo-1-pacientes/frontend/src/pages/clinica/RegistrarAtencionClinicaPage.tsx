@@ -2,13 +2,14 @@
 // Feature M1-010
 // Feature M1-011
 // Feature M1-012
+// Feature M1-013
 // Pantalla «Atención clínica» (/atenciones): el veterinario ve «Mis borradores», abre una atención
 // (desde la cita, con `?mascotaId=&citaId=&hospitalizacionId=`), la completa (motivo, anamnesis,
 // examen físico, diagnósticos, plan y observaciones), la guarda como borrador, la finaliza o la
 // descarta. Una atención finalizada solo se lee. Los servicios e insumos se agregan y quitan en la sección de M1-010
 // (ServiciosEInsumosAplicados); sin al menos un servicio, finalizar lo dice. Fechas en la zona horaria de la clínica.
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   abrirAtencion,
   atencionPorId,
@@ -369,6 +370,9 @@ export function AtencionClinicaEditor() {
         {atencion.finalizadaEn
           ? ` · Finalizó ${formatearFechaHora(atencion.finalizadaEn, zona)}`
           : ''}
+        {/* Feature M1-013 */}
+        {' · '}
+        <Link to={`/mascotas/${atencion.mascota.mascotaId}/historia`}>Ver historia clínica</Link>
       </p>
 
       {atencion.estado === 'FINALIZADA' && (

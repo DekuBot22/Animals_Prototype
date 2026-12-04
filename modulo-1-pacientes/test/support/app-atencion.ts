@@ -2,6 +2,8 @@
 // Feature M1-010
 // Feature M1-011
 // Feature M1-012
+// Feature M1-013
+// Feature M1-014
 // App de M1 para las pruebas e2e de la atención clínica: núcleo + autenticación (RS256 con un par
 // generado en la prueba) + el módulo REAL del contexto `clinica` (controller, casos de uso, adaptador
 // del outbox con la fábrica de sobres real y registro neutro de extensiones) con los contextos
@@ -16,8 +18,10 @@ import { ESQUEMA_VACUNACION_REPOSITORY_PORT } from '../../src/domain/ports/out/c
 import { RAZA_REPOSITORY_PORT } from '../../src/domain/ports/out/catalogos/raza.repository.port';
 import { SERVICIO_PRECIO_HISTORIAL_REPOSITORY_PORT } from '../../src/domain/ports/out/catalogos/servicio-precio-historial.repository.port';
 import { SERVICIO_REPOSITORY_PORT } from '../../src/domain/ports/out/catalogos/servicio.repository.port';
+import { ADENDA_REPOSITORY_PORT } from '../../src/domain/ports/out/clinica/adenda.repository.port';
 import { ATENCION_INSUMO_REPOSITORY_PORT } from '../../src/domain/ports/out/clinica/atencion-insumo.repository.port';
 import { CONSENTIMIENTO_REPOSITORY_PORT } from '../../src/domain/ports/out/clinica/consentimiento.repository.port';
+import { HISTORIA_CLINICA_REPOSITORY_PORT } from '../../src/domain/ports/out/clinica/historia-clinica.repository.port';
 import { RECETA_ITEM_REPOSITORY_PORT } from '../../src/domain/ports/out/clinica/receta-item.repository.port';
 import { RECETA_REPOSITORY_PORT } from '../../src/domain/ports/out/clinica/receta.repository.port';
 import { VACUNA_APLICADA_REPOSITORY_PORT } from '../../src/domain/ports/out/clinica/vacuna-aplicada.repository.port';
@@ -60,7 +64,9 @@ import {
   RazasMemoria,
 } from './catalogos-memoria';
 import { TransaccionMemoria } from './dobles';
+import { AdendasMemoria, AlmacenAdendas } from './adendas-memoria';
 import { AlmacenConsentimientos, ConsentimientosMemoria } from './consentimientos-memoria';
+import { HistoriaClinicaMemoria } from './historia-clinica-memoria';
 import { AlmacenRecetas, RecetaItemsMemoria, RecetasMemoria } from './recetas-memoria';
 import { AlmacenVacunas, VacunasAplicadasMemoria } from './vacunas-memoria';
 import {
@@ -98,7 +104,16 @@ export class DoblesDeAtencion {
   readonly vacunas = new AlmacenVacunas();
   readonly recetas = new AlmacenRecetas();
   readonly consentimientos = new AlmacenConsentimientos();
+  /** M1-014: adendas (la historia las lee por el mismo acceso a datos). */
+  readonly adendas = new AlmacenAdendas();
   readonly transaccion = new TransaccionMemoria();
+  /** M1-013: la historia clínica lee los almacenes de atenciones, vacunas, recetas y consentimientos. */
+  readonly historia = new HistoriaClinicaMemoria(
+    this.atenciones,
+    this.vacunas,
+    this.recetas,
+    this.consentimientos,
+  );
   readonly reloj = new RelojFijo(HORA_DE_INICIO);
   readonly extensiones = new ExtensionesDePrueba();
 
@@ -155,6 +170,16 @@ export class DoblesDeAtencion {
     this.recetas.falloAlEmitir = null;
     this.consentimientos.consentimientos = [];
     this.consentimientos.escrituras = 0;
+    this.adendas.adendas = [];
+    this.adendas.escrituras = 0;
+    this.historia.lecturas = {
+      atenciones: 0,
+      vacunas: 0,
+      recetas: 0,
+      consentimientos: 0,
+      curva: 0,
+    };
+    this.historia.limites = [];
     this.outbox.filas = [];
     this.outbox.falloAlAgregar = null;
     this.extensiones.limpiar();
@@ -198,6 +223,10 @@ export class DoblesDeAtencion {
       .useValue(new RecetaItemsMemoria(this.recetas))
       .overrideProvider(CONSENTIMIENTO_REPOSITORY_PORT)
       .useValue(new ConsentimientosMemoria(this.consentimientos))
+      .overrideProvider(ADENDA_REPOSITORY_PORT)
+      .useValue(new AdendasMemoria(this.adendas, this.reloj))
+      .overrideProvider(HISTORIA_CLINICA_REPOSITORY_PORT)
+      .useValue(this.historia)
       .overrideProvider(EXTENSIONES_FINALIZACION_ATENCION_PORT)
       .useValue(this.extensiones)
       .overrideProvider(RELOJ_PORT)
