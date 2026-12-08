@@ -1,4 +1,5 @@
 // Feature M4-003
+// Feature M4-012
 // Entrada de mercancía: recepción de un proveedor en una sede, con sus ítems (FR-001). Aquí viven la
 // validación de los datos que llegan, las reglas del lote por producto (BR-001, FR-003) y el cálculo
 // de importes con decimal.js. Una entrada no se edita: un error se corrige con un ajuste (M4-005).
@@ -175,7 +176,7 @@ export function validarEntrada(comando: ComandoDeEntrada): EntradaValidada {
       }
       if (ok) {
         items.push({
-          productoId: item.productoId as string,
+          productoId: (item.productoId as string).toLowerCase(),
           codigoLote,
           fechaVencimiento: fecha,
           cantidad: formatearDecimal(item.cantidad as string, 2),
@@ -239,6 +240,7 @@ export interface DatosEntrada {
   observaciones: string | null;
   recibidaEn: Date;
   recibidaPor: string;
+  ordenCompraId?: string | null;
 }
 
 export class EntradaMercancia {
@@ -250,6 +252,7 @@ export class EntradaMercancia {
   readonly observaciones: string | null;
   readonly recibidaEn: Date;
   readonly recibidaPor: string;
+  readonly ordenCompraId: string | null;
 
   constructor(datos: DatosEntrada) {
     this.id = datos.id;
@@ -260,6 +263,7 @@ export class EntradaMercancia {
     this.observaciones = datos.observaciones;
     this.recibidaEn = datos.recibidaEn;
     this.recibidaPor = datos.recibidaPor;
+    this.ordenCompraId = datos.ordenCompraId ?? null;
   }
 }
 

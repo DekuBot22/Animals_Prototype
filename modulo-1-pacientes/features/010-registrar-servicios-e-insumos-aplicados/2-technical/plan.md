@@ -177,8 +177,8 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 | Campo | Tipo | Obligatorio | Regla |
 |---|---|---|---|
 | productoId | uuid | Sí |  |
-| loteId | uuid | Sí |  |
-| cantidad | decimal | Sí | > 0 |
+| loteId | uuid | Si el producto maneja lote | Ausente o null si el producto no maneja lote (corrección de 2026-12-04; ver `3-implementation/implementacion.md`, sección 5) |
+| cantidad | decimal | Sí | > 0, máx. 2 decimales |
 | dosisCodigo | string | Si es vacuna |  |
 | proximaDosisFecha | date | No | Si se omite, se propone |
 

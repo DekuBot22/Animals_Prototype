@@ -1,8 +1,11 @@
 // Feature BASE
+// Feature M4-012
 // Feature M4-001
 // Feature M4-002
 // Feature M4-003
 // Feature M4-004
+// Feature M4-009
+// Feature M4-011
 import { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
@@ -11,6 +14,9 @@ import { Notice } from './components/ui/Notice';
 import { pantallasDe, puedeVer } from './lib/roles';
 import { GestionarProductosPage } from './pages/catalogo/GestionarProductosPage';
 import { GestionarProveedoresPage } from './pages/catalogo/GestionarProveedoresPage';
+import { GenerarOrdenDeCompraPage } from './pages/compras/GenerarOrdenDeCompraPage';
+import { DispensarRecetaPage } from './pages/dispensacion/DispensarRecetaPage';
+import { ConsultarAlertasDeStockYVencimientoPage } from './pages/inventario/ConsultarAlertasDeStockYVencimientoPage';
 import { ConsultarExistenciasYKardexPage } from './pages/inventario/ConsultarExistenciasYKardexPage';
 import { RegistrarEntradaDeMercanciaPage } from './pages/inventario/RegistrarEntradaDeMercanciaPage';
 import { AccesoPage } from './pages/identidad/AccesoPage';
@@ -96,6 +102,32 @@ export function App() {
           element={
             <RequiereRol ruta="/inventario">
               <ConsultarExistenciasYKardexPage />
+            </RequiereRol>
+          }
+        />
+        {/* Feature M4-009 */}
+        <Route
+          path="/farmacia/recetas"
+          element={
+            <RequiereRol ruta="/farmacia/recetas">
+              <DispensarRecetaPage />
+            </RequiereRol>
+          }
+        />
+        {/* Feature M4-011 */}
+        <Route
+          path="/inventario/alertas"
+          element={
+            <RequiereRol ruta="/inventario/alertas">
+              <ConsultarAlertasDeStockYVencimientoPage />
+            </RequiereRol>
+          }
+        />
+        <Route
+          path="/compras/ordenes"
+          element={
+            <RequiereRol ruta="/compras/ordenes">
+              <GenerarOrdenDeCompraPage />
             </RequiereRol>
           }
         />

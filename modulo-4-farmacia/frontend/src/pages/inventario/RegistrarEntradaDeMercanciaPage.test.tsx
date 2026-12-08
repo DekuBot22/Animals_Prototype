@@ -1,9 +1,10 @@
 // Feature M4-003
+// Feature M4-006
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EntradaApi, EntradaDetalleApi } from '../../api/entradas';
-import type { ProductoApi } from '../../api/productos';
+import type { ProductoConExistenciaApi } from '../../api/entradas';
 import { error, instalarFetch, renderizarApp, sesionDePrueba, type Ruta } from '../../test/helpers';
 import { cuerpoDeEntrada, validarEntradaLocal } from './FormularioDeEntrada';
 
@@ -73,16 +74,14 @@ const amx = {
   nombre: 'Amoxicilina 250 mg',
   unidad: 'TABLETA',
   manejaLote: true,
-  estado: 'ACTIVO',
-} as ProductoApi;
+} as ProductoConExistenciaApi;
 const gasas = {
   productoId: 'p-2',
   codigo: 'GAS-01',
   nombre: 'Gasas',
   unidad: 'UNIDAD',
   manejaLote: false,
-  estado: 'ACTIVO',
-} as ProductoApi;
+} as ProductoConExistenciaApi;
 const proveedor = { proveedorId: 'pv-1', razonSocial: 'Distribuidora del Caribe', activo: true };
 
 const pagina = (items: EntradaApi[]) => ({
@@ -94,7 +93,7 @@ const catalogos: Record<string, Ruta> = {
     status: 200,
     body: { items: [proveedor], pagina: 1, tamanoPagina: 100, total: 1 },
   },
-  'GET /admin/productos': {
+  'GET /api/productos': {
     status: 200,
     body: { items: [amx, gasas], pagina: 1, tamanoPagina: 100, total: 2 },
   },
@@ -258,7 +257,7 @@ describe('pantalla «Entradas de mercancía»', () => {
         status: 200,
         body: { items: [proveedor], pagina: 1, tamanoPagina: 100, total: 1 },
       },
-      'GET /admin/productos': error(
+      'GET /api/productos': error(
         403,
         'PROHIBIDO',
         'El rol del usuario no permite esta operación o el recurso no le corresponde.',
@@ -275,6 +274,67 @@ describe('pantalla «Entradas de mercancía»', () => {
     instalarFetch({ ...base, 'GET /api/entradas': pagina([]) });
     abrir();
     expect(await screen.findByRole('link', { name: 'Entradas de mercancía' })).toBeInTheDocument();
+  });
+});
+
+describe('productos del formulario: GET /api/productos (S-M4-01, T020 de M4-003)', () => {
+  const abrirFormulario = async () => {
+    abrir();
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar entrada' }));
+    const d = await screen.findByRole('dialog');
+    await within(d).findByLabelText(/^Proveedor/);
+    return d;
+  };
+
+  it('el auxiliar de farmacia elige productos con GET /api/productos y la sede activa; no llama a /admin/productos (solo administrador)', async () => {
+    const llamadas = instalarFetch({ ...base, ...catalogos, 'GET /api/entradas': pagina([]) });
+    const d = await abrirFormulario();
+    const pedido = llamadas.find((l) => l.path === '/api/productos')!;
+    expect(pedido.headers['X-Sede-Id']).toBe('s-1');
+    expect(pedido.query.get('tamanoPagina')).toBe('100');
+    expect(pedido.query.get('pagina')).toBe('1');
+    expect(llamadas.some((l) => l.path === '/admin/productos')).toBe(false);
+    const opciones = within(within(d).getByLabelText(/Producto \(ítem 1\)/)).getAllByRole('option');
+    expect(opciones.map((o) => o.textContent)).toEqual([
+      expect.stringContaining('Elija'),
+      expect.stringContaining('Amoxicilina 250 mg'),
+      expect.stringContaining('Gasas'),
+    ]);
+  });
+
+  it('un producto que maneja lote pide código de lote aunque la respuesta de S-M4-01 no traiga estado ni versión', async () => {
+    instalarFetch({ ...base, ...catalogos, 'GET /api/entradas': pagina([]) });
+    const d = await abrirFormulario();
+    await userEvent.selectOptions(within(d).getByLabelText(/Producto \(ítem 1\)/), 'p-1');
+    expect(within(d).getByLabelText(/Código de lote/)).toBeInTheDocument();
+  });
+
+  it('pide todas las páginas de 100 (más de 100 productos): el último de la segunda página también se ofrece', async () => {
+    const muchos = Array.from({ length: 100 }, (_, n) => ({
+      ...gasas,
+      productoId: `m-${n}`,
+      codigo: `M-${n}`,
+      nombre: `Masivo ${n}`,
+    }));
+    const llamadas = instalarFetch({
+      ...base,
+      ...catalogos,
+      'GET /api/entradas': pagina([]),
+      'GET /api/productos': (p) => ({
+        status: 200,
+        body:
+          p.query.get('pagina') === '2'
+            ? { items: [amx], pagina: 2, tamanoPagina: 100, total: 101 }
+            : { items: muchos, pagina: 1, tamanoPagina: 100, total: 101 },
+      }),
+    });
+    const d = await abrirFormulario();
+    expect(
+      llamadas.filter((l) => l.path === '/api/productos').map((l) => l.query.get('pagina')),
+    ).toEqual(['1', '2']);
+    const opciones = within(within(d).getByLabelText(/Producto \(ítem 1\)/)).getAllByRole('option');
+    expect(opciones).toHaveLength(102);
+    expect(opciones.at(-1)!.textContent).toContain('Amoxicilina 250 mg');
   });
 });
 

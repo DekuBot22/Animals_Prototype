@@ -32,7 +32,8 @@ export interface ComandoAgregarServicio {
 
 export interface ComandoAgregarInsumo {
   productoId: unknown;
-  loteId: unknown;
+  /** Obligatorio si el producto maneja lote; ausente o nulo si no (se decide con el producto de M4). */
+  loteId?: unknown;
   cantidad: unknown;
   dosisCodigo?: unknown;
   proximaDosisFecha?: unknown;
@@ -45,7 +46,8 @@ export interface ServicioPedido {
 
 export interface InsumoPedido {
   productoId: string;
-  loteId: string;
+  /** Nulo si el pedido no trae lote (el producto puede no manejarlo: lo decide `elegirLote`). */
+  loteId: string | null;
   cantidad: string;
   dosisCodigo: string | null;
   proximaDosisFecha: string | null;
@@ -74,7 +76,8 @@ export function validarServicioPedido(comando: ComandoAgregarServicio): Servicio
 }
 
 /**
- * FR-002 y FR-004: producto y lote como identificadores, cantidad mayor que 0 con hasta 2 decimales
+ * FR-002 y FR-004: producto y, si viene, lote como identificadores (si el lote es obligatorio o no
+ * lo decide el producto: `elegirLote`), cantidad mayor que 0 con hasta 2 decimales
  * (texto), y, si viene, el código de dosis y la fecha de la próxima dosis (`YYYY-MM-DD`).
  */
 export function validarInsumoPedido(comando: ComandoAgregarInsumo): InsumoPedido {
@@ -82,7 +85,7 @@ export function validarInsumoPedido(comando: ComandoAgregarInsumo): InsumoPedido
   if (!uuid(comando.productoId)) {
     problemas.push({ campo: 'productoId', problema: 'Debe ser un identificador válido' });
   }
-  if (!uuid(comando.loteId)) {
+  if (comando.loteId !== undefined && comando.loteId !== null && !uuid(comando.loteId)) {
     problemas.push({ campo: 'loteId', problema: 'Debe ser un identificador válido' });
   }
   if (
@@ -118,7 +121,7 @@ export function validarInsumoPedido(comando: ComandoAgregarInsumo): InsumoPedido
   if (problemas.length > 0) throw new DatosInvalidosError(problemas);
   return {
     productoId: comando.productoId as string,
-    loteId: comando.loteId as string,
+    loteId: typeof comando.loteId === 'string' ? comando.loteId : null,
     cantidad: comando.cantidad as string,
     dosisCodigo: typeof dosisCodigo === 'string' ? dosisCodigo.trim() : null,
     proximaDosisFecha: typeof proximaDosisFecha === 'string' ? proximaDosisFecha : null,
@@ -130,15 +133,32 @@ export function esVacuna(producto: Pick<ProductoDisponible, 'categoria'>): boole
 }
 
 /**
- * Escenario «Lote vencido» (FR-002, T021): el lote debe ser del producto (aparece en `lotes[]` de la
- * sede que informa M4) y no estar vencido. Un lote vence DESPUÉS de su fecha: el que vence hoy se
- * puede usar, el que venció ayer no. Cualquier otra cosa es `LOTE_NO_VALIDO`.
+ * Escenario «Lote vencido» (FR-002, T021) y decisión de diseño de lotes (por confirmar con el equipo,
+ * `docs/contratos-integracion.md`): un producto que maneja lote exige elegir uno (`loteId` ausente es
+ * `DATOS_INVALIDOS`); el lote debe ser del producto (aparece en `lotes[]` de la sede que informa M4) y
+ * no estar vencido. Un lote vence DESPUÉS de su fecha: el que vence hoy se puede usar, el que venció
+ * ayer no. Cualquier otra cosa es `LOTE_NO_VALIDO`. Un producto sin manejo de lote no tiene lotes que
+ * elegir: se agrega sin lote (devuelve `null`; la línea y el evento llevan `loteId` y `codigoLote`
+ * nulos) y mandar un `loteId` es `DATOS_INVALIDOS`. Las vacunas siempre exigen lote.
  */
 export function elegirLote(
-  producto: Pick<ProductoDisponible, 'lotes'>,
-  loteId: string,
+  producto: Pick<ProductoDisponible, 'lotes' | 'manejaLote' | 'categoria'>,
+  loteId: string | null,
   hoy: string,
-): LoteDisponible {
+): LoteDisponible | null {
+  if (!producto.manejaLote && !esVacuna(producto)) {
+    if (loteId !== null) {
+      throw new DatosInvalidosError([
+        { campo: 'loteId', problema: 'Este producto no maneja lote: no envíe lote' },
+      ]);
+    }
+    return null;
+  }
+  if (loteId === null) {
+    throw new DatosInvalidosError([
+      { campo: 'loteId', problema: 'Elija el lote: este producto maneja lote' },
+    ]);
+  }
   const lote = producto.lotes.find((l) => l.loteId.toLowerCase() === loteId.toLowerCase());
   if (!lote || lote.fechaVencimiento < hoy) throw new LoteNoValidoError();
   return lote;

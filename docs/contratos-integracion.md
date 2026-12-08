@@ -76,14 +76,16 @@
 | insumos[] | array | Sí | Puede ser vacío |
 | insumos[].lineaId | uuid | Sí | Clave de idempotencia de la línea |
 | insumos[].productoId | uuid | Sí | Producto de M4 |
-| insumos[].loteId | uuid | Sí | Lote de M4 elegido por el veterinario |
-| insumos[].codigoLote | string | Sí |  |
+| insumos[].loteId | uuid \| null | Sí si el producto maneja lote; `null` si no | Lote de M4 elegido por el veterinario. Obligatorio si el producto tiene `manejaLote = true`; `null` si `manejaLote = false` (no hay lotes que elegir) |
+| insumos[].codigoLote | string \| null | Sí si el producto maneja lote; `null` si no | `null` exactamente cuando `loteId` es `null` |
 | insumos[].nombre | string | Sí |  |
-| insumos[].cantidad | decimal | Sí | > 0 |
+| insumos[].cantidad | decimal | Sí | > 0, máx. 2 decimales |
 | insumos[].unidad | string | Sí |  |
 | insumos[].facturable | boolean | Sí | Si es `false`, va incluido en el precio del servicio y M3 lo ignora |
 | insumos[].precioBase | decimal | Sí | Precio unitario de M4 al momento de registrarlo |
 | insumos[].categoriaImpuesto | enum | Sí |  |
+
+> **Decisión de diseño (por confirmar con el equipo)**: para productos con `manejaLote = false`, en `ATENCION_FINALIZADA` `insumos[]` y en `PRODUCTOS_DISPENSADOS` `items[]`, `loteId` y `codigoLote` van en `null`; para productos con `manejaLote = true` son obligatorios. Farmacia descuenta las unidades sin lote de su lote técnico «sin lote» de la sede. `VACUNA_APLICADA` no cambia (las vacunas siempre manejan lote).
 
 #### Ejemplo (sobre completo)
 
@@ -263,7 +265,7 @@
 | items[].itemId | uuid | Sí |  |
 | items[].productoId | uuid | No | Nulo si el medicamento no está en el catálogo de M4 (se compra afuera) |
 | items[].descripcion | string | Sí | Nombre y concentración |
-| items[].cantidad | decimal | Sí | > 0 |
+| items[].cantidad | decimal | Sí | > 0, máx. 2 decimales |
 | items[].unidad | string | Sí |  |
 | items[].indicaciones | string | Sí | Dosis, frecuencia y duración |
 
@@ -531,12 +533,14 @@
 | items[].lineaId | uuid | Sí | Clave de idempotencia de la línea |
 | items[].productoId | uuid | Sí |  |
 | items[].nombre | string | Sí |  |
-| items[].loteId | uuid | Sí |  |
-| items[].codigoLote | string | Sí |  |
-| items[].cantidad | decimal | Sí | > 0 |
+| items[].loteId | uuid \| null | Sí si el producto maneja lote; `null` si no | Obligatorio si el producto tiene `manejaLote = true`; `null` si `manejaLote = false` |
+| items[].codigoLote | string \| null | Sí si el producto maneja lote; `null` si no | `null` exactamente cuando `loteId` es `null` |
+| items[].cantidad | decimal | Sí | > 0, máx. 2 decimales |
 | items[].unidad | string | Sí |  |
 | items[].precioBase | decimal | Sí | Precio unitario de M4 al dispensar |
 | items[].categoriaImpuesto | enum | Sí |  |
+
+> **Decisión de diseño (por confirmar con el equipo)**: para productos con `manejaLote = false`, en `ATENCION_FINALIZADA` `insumos[]` y en `PRODUCTOS_DISPENSADOS` `items[]`, `loteId` y `codigoLote` van en `null`; para productos con `manejaLote = true` son obligatorios. Farmacia descuenta las unidades sin lote de su lote técnico «sin lote» de la sede. `VACUNA_APLICADA` no cambia (las vacunas siempre manejan lote).
 
 #### Ejemplo (sobre completo)
 
@@ -604,7 +608,7 @@
 | items[] | array | Sí | Al menos uno |
 | items[].lineaId | uuid | Sí | Clave de idempotencia de la línea |
 | items[].productoId | uuid | Sí |  |
-| items[].cantidad | decimal | Sí | > 0 |
+| items[].cantidad | decimal | Sí | > 0, máx. 2 decimales |
 | items[].unidad | string | Sí |  |
 
 #### Ejemplo (sobre completo)
@@ -918,7 +922,11 @@
 | items[].precioBase | decimal |
 | items[].categoriaImpuesto | enum |
 | items[].existenciaSede | decimal (puede ser negativa) |
-| items[].lotes[] | {loteId, codigoLote, fechaVencimiento, cantidadDisponible} de la sede en orden FEFO; nunca incluye lotes vencidos; incluye lotes con cantidad 0 o negativa al final, para registrar un hecho físico con advertencia |
+| items[].lotes[] | {loteId, codigoLote, fechaVencimiento, cantidadDisponible} de la sede en orden FEFO, con loteId uuid, codigoLote string, fechaVencimiento fecha `AAAA-MM-DD` (nunca null) y cantidadDisponible decimal; nunca incluye lotes vencidos ni el lote técnico «sin lote»; incluye lotes con cantidad 0 o negativa al final, para registrar un hecho físico con advertencia; vacío si `manejaLote = false` |
+
+La respuesta es `{ items, pagina, tamanoPagina, total }`.
+
+> **Decisión de diseño (por confirmar con el equipo)**: `lotes[]` nunca incluye el lote técnico «sin lote» (`SIN-LOTE`); para un producto con `manejaLote = false` viene vacío, y quien registra el uso de ese producto (M1 al finalizar la atención, M4 al dispensar) envía `loteId` y `codigoLote` en `null` (ver `ATENCION_FINALIZADA` y `PRODUCTOS_DISPENSADOS`). `lotes[].fechaVencimiento` es una fecha `AAAA-MM-DD`, nunca `null`.
 
 **Errores**:
 

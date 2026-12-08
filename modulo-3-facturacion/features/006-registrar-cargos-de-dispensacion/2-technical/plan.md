@@ -198,3 +198,4 @@ test/
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+- Decisión de diseño (por confirmar con el equipo): para la idempotencia del cargo, `origen_id` = `datos.dispensacionId` y `origen_linea` = `datos.items[].lineaId` del aviso `PRODUCTOS_DISPENSADOS`.

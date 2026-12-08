@@ -91,6 +91,8 @@ export class VacunaAplicada {
     contexto: ContextoFinalizacionAtencion,
   ): VacunaAplicada {
     if (linea.dosisCodigo === null) throw new DosisRequeridaError();
+    // Las vacunas siempre llevan lote (M1-010 lo exige al agregarlas); esto es solo defensivo.
+    if (linea.loteId === null || linea.codigoLote === null) throw new LoteNoValidoError();
     return new VacunaAplicada({
       id,
       clinicaId: linea.clinicaId,

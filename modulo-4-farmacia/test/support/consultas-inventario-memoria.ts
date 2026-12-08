@@ -1,4 +1,5 @@
 // Feature M4-004
+// Feature M4-006 (LotesDeSedeMemoria)
 // Dobles en memoria de las consultas de existencias y kardex: leen los almacenes que ya llenan los
 // dobles de M4-002 y M4-003. Reproducen el filtro por clínica y sede, solo productos activos, lotes
 // con saldo distinto de 0 y el orden del kardex del más antiguo al más reciente.
@@ -15,6 +16,8 @@ import type {
   FiltroDeExistencias,
   ProductoConLotes,
 } from '../../src/domain/ports/out/inventario/existencias.repository.port';
+import type { Lote } from '../../src/domain/model/inventario/lote';
+import type { LotesDeSedeRepositoryPort } from '../../src/domain/ports/out/inventario/lotes-de-sede.repository.port';
 import type {
   FiltroDeKardex,
   KardexRepositoryPort,
@@ -114,5 +117,24 @@ export class KardexMemoria implements KardexRepositoryPort {
       coinciden.length,
       paginacion,
     );
+  }
+}
+
+/** M4-006: todos los lotes de la sede (en 0 y vencidos incluidos), solo de esa clínica y sede. */
+export class LotesDeSedeMemoria implements LotesDeSedeRepositoryPort {
+  constructor(private readonly inventario: AlmacenInventario) {}
+
+  async listarDe(
+    clinicaId: string,
+    sedeId: string,
+    productoIds: readonly string[],
+  ): Promise<Map<string, Lote[]>> {
+    const resultado = new Map<string, Lote[]>();
+    for (const l of this.inventario.lotes.values()) {
+      if (l.clinicaId !== clinicaId || l.sedeId !== sedeId || !productoIds.includes(l.productoId))
+        continue;
+      resultado.set(l.productoId, [...(resultado.get(l.productoId) ?? []), l]);
+    }
+    return resultado;
   }
 }

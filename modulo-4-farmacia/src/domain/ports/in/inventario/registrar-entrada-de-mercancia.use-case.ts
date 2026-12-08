@@ -1,12 +1,19 @@
 // Feature M4-003
+// Feature M4-012
 // Puerto de entrada de «Registrar entrada de mercancía». Lo usan el controller de esta feature y,
 // después, la recepción de órdenes de compra (M4-012): por eso `registrar` recibe la sede y no la lee
 // de ninguna petición. Nombres de la vista: los de la pantalla; importes como texto decimal.
 import type { UsuarioAutenticado } from '../../../model/shared/claims-token';
 import type { ComandoDeEntrada } from '../../../model/inventario/entrada-mercancia';
 import type { Pagina } from '../../../model/shared/paginacion';
+import type { ContextoTransaccion } from '../../out/transaccion.port';
 
 export type { ComandoDeEntrada };
+
+export interface ContextoDeRecepcionDeOrden {
+  ordenCompraId: string;
+  tx: ContextoTransaccion;
+}
 
 export interface LoteResultante {
   productoId: string;
@@ -67,6 +74,7 @@ export interface RegistrarEntradaDeMercanciaUseCase {
     actor: UsuarioAutenticado,
     sedeId: string,
     comando: ComandoDeEntrada,
+    recepcionDeOrden?: ContextoDeRecepcionDeOrden,
   ): Promise<EntradaRegistrada>;
 
   listar(

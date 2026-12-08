@@ -70,8 +70,9 @@ export interface LineaDeServicioVista {
 export interface LineaDeInsumoVista {
   lineaId: string;
   productoId: string;
-  loteId: string;
-  codigoLote: string;
+  /** Nulos si el producto no maneja lote. */
+  loteId: string | null;
+  codigoLote: string | null;
   nombre: string;
   categoriaProducto: string;
   unidad: string;

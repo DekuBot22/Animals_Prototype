@@ -118,9 +118,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M4-007-descontar-insumos-aplicados` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T003 Declarar en la topología la cola `farmacia.atencion-finalizada`, `farmacia.atencion-finalizada.retry.30s` y `farmacia.atencion-finalizada.dlq`, enlazada a `pacientes.atencion.finalizada`
+- [ ] T001 Crear la rama `feature/M4-007-descontar-insumos-aplicados` desde `develop` (la ejecuta el usuario)
+- [x] T002 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T003 Declarar en la topología la cola `farmacia.atencion-finalizada`, `farmacia.atencion-finalizada.retry.30s` y `farmacia.atencion-finalizada.dlq`, enlazada a `pacientes.atencion.finalizada` (hecho: la cola consumida está en `colasConsumidas` de `src/infrastructure/config/modulo.config.ts` y la topología común (`topologia.ts`) declara `.retry.30s` y `.dlq`; el consumidor la usa y una e2e comprueba su configuración. Falta: declararla contra un RabbitMQ real; la prueba de topología de la base usa un canal falso)
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -132,11 +132,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `SalidaAtencion` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Reutiliza los errores de dominio `LOTE_NO_VALIDO` (M4-003); no crea errores nuevos
-- [ ] T006 Puerto de entrada `DescontarInsumosAplicadosUseCase` y puertos de salida
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T008 Consumidor `AtencionFinalizadaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería)
+- [x] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `SalidaAtencion` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Reutiliza los errores de dominio `LOTE_NO_VALIDO` (M4-003); no crea errores nuevos
+- [x] T006 Puerto de entrada `DescontarInsumosAplicadosUseCase` y puertos de salida
+- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: `PrismaSalidaAtencionRepository` filtra siempre por `clinicaId`, probado con cliente falso y con la prueba de aislamiento escrita en `test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`. Falta: ejecutar esa prueba contra PostgreSQL real (se omite sin `TEST_DATABASE_URL`))
+- [x] T008 Consumidor `AtencionFinalizadaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -150,18 +150,18 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Prueba «Descuento»: dado el lote L2309A con 10 ampollas, cuando llega una atención con 1 ampolla de ese lote, entonces el lote queda en 9 con una `SALIDA_ATENCION` (`test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Sin existencia»: dado un lote con 0, cuando llega una atención que usó 1, entonces el lote queda en −1 y aparece la alerta `EXISTENCIA_NEGATIVA` (`test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`)
-- [ ] T011 [P] [US1] Prueba «No facturable»: dado gasas que no se cobran aparte, cuando llega el aviso, entonces también se descuentan — técnico: `facturable = false` (`test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Sin insumos»: dada una atención sin insumos, cuando llega el evento, entonces se registra como procesado sin efecto (`test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Lote desconocido»: dado un lote que no es de ese producto o de esa sede, cuando llega el aviso, entonces no se descuenta nada y queda para revisión manual del administrador de clínica — técnico: va a la DLQ como `REVISION_MANUAL` con `LOTE_NO_VALIDO` (`test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`)
-- [ ] T014 [P] [US1] Prueba «Reenvío»: dada la misma atención, cuando llega otra vez, entonces no se descuenta dos veces (`test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`)
-- [ ] T015 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/descontar-insumos-aplicados.service.spec.ts`)
-- [ ] T016 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `ATENCION_FINALIZADA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/atencion-finalizada.consumo.contract-spec.ts`)
+- [ ] T009 [P] [US1] Prueba «Descuento»: dado el lote L2309A con 10 ampollas, cuando llega una atención con 1 ampolla de ese lote, entonces el lote queda en 9 con una `SALIDA_ATENCION` (`test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Descuento» está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
+- [ ] T010 [P] [US1] Prueba «Sin existencia»: dado un lote con 0, cuando llega una atención que usó 1, entonces el lote queda en −1 y aparece la alerta `EXISTENCIA_NEGATIVA` (`test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`). M4-011 verifica el saldo −1 y la alerta con el consumidor real y acceso a datos en memoria. Falta ejecutar la integración con PostgreSQL real (`TEST_DATABASE_URL`). <!-- Feature M4-011 -->
+- [ ] T011 [P] [US1] Prueba «No facturable»: dado gasas que no se cobran aparte, cuando llega el aviso, entonces también se descuentan — técnico: `facturable = false` (`test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «No facturable» está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
+- [ ] T012 [P] [US1] Prueba «Sin insumos»: dada una atención sin insumos, cuando llega el evento, entonces se registra como procesado sin efecto (`test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Sin insumos» está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
+- [ ] T013 [P] [US1] Prueba «Lote desconocido»: dado un lote que no es de ese producto o de esa sede, cuando llega el aviso, entonces no se descuenta nada y queda para revisión manual del administrador de clínica — técnico: va a la DLQ como `REVISION_MANUAL` con `LOTE_NO_VALIDO` (`test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Lote desconocido» (REVISION_MANUAL con el código de error en la DLQ) está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
+- [ ] T014 [P] [US1] Prueba «Reenvío»: dada la misma atención, cuando llega otra vez, entonces no se descuenta dos veces (`test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Reenvío» por evento y por línea está cubierto y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
+- [x] T015 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/descontar-insumos-aplicados.service.spec.ts`)
+- [x] T016 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `ATENCION_FINALIZADA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/atencion-finalizada.consumo.contract-spec.ts`) (el archivo se llama `atencion-finalizada.consumo.spec.ts` porque Jest solo recoge `*.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T017 [US1] Caso de uso `DescontarInsumosAplicadosService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
+- [x] T017 [US1] Caso de uso `DescontarInsumosAplicadosService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -171,8 +171,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T018 Cubrir con prueba y código: El lote lo eligió el veterinario (M1-010); M4 no lo cambia.
-- [ ] T019 Cubrir con prueba y código: Un lote vencido usado igual se descuenta (hecho) y queda en el kardex.
+- [x] T018 Cubrir con prueba y código: El lote lo eligió el veterinario (M1-010); M4 no lo cambia.
+- [x] T019 Cubrir con prueba y código: Un lote vencido usado igual se descuenta (hecho) y queda en el kardex.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -180,10 +180,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T020 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s
-- [ ] T021 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-007-descontar-insumos-aplicados.md` con `docs/test-case-template.md`
-- [ ] T023 Revisar la marca `// Feature M4-007` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [ ] T020 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s (hecho: la e2e mide menos de 5 s con el doble de mensajería en memoria. Falta: medirlo con RabbitMQ y PostgreSQL reales)
+- [x] T021 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-007-descontar-insumos-aplicados.md` con `docs/test-case-template.md`
+- [x] T023 Revisar la marca `// Feature M4-007` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -219,3 +219,21 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+
+### Decisiones de diseño (por confirmar con el equipo)
+
+- **Decisión de diseño (por confirmar con el equipo)**: consumo con inbox (`evento_procesado`) sobre `ConsumidorBase`, cola con `.retry.30s` y `.dlq` como las demás. El efecto corre dentro de la transacción del inbox: si falla, no queda nada del aviso.
+- **Decisión de diseño (por confirmar con el equipo)**: un insumo con `loteId` descuenta de ese lote con `movimientos.mover` (el mismo servicio de M4-003 y M4-005), bloqueando el lote con `bloquearLote` de M4-005 antes de mover.
+- **Decisión de diseño (por confirmar con el equipo)**: un insumo con `loteId` nulo descuenta del lote técnico `SIN-LOTE` del producto en la sede (`CODIGO_LOTE_TECNICO`). Si el producto sí maneja lote y llega nulo (`LOTE_OBLIGATORIO`), el producto no existe (`PRODUCTO_NO_ENCONTRADO`), el lote no existe o es de otro producto o sede (`LOTE_NO_VALIDO`), el aviso no descuenta nada. Un producto sin manejo de lote que aún no tiene lote técnico en la sede no es error: ver la decisión de abajo.
+- **Decisión de diseño (por confirmar con el equipo)**: «revisión manual del administrador de clínica» es el mecanismo de la spec: `evento_procesado` queda en `REVISION_MANUAL` con el `codigoError` y el mensaje va a la DLQ sin reintentos. El procesador de la base lo registra como `RECHAZADO` para los errores de negocio; el consumidor lo reclasifica a `REVISION_MANUAL` solo para esos tres códigos, y así el aviso se puede reprocesar cuando el dato se corrija (un `RECHAZADO` no se reprocesa). No hay pantalla ni tabla nueva (la spec no las pide).
+- **Decisión de diseño (por confirmar con el equipo)**: todo o nada por aviso. La spec dice «no se descuenta nada» ante un lote desconocido: si una línea no se puede resolver, ninguna línea del aviso se descuenta y, al reprocesarlo, la idempotencia por línea evita duplicar lo que ya hubiera salido.
+- **Decisión de diseño (por confirmar con el equipo)**: un lote vencido usado igual se descuenta (el hecho ocurrió); `mover` y `bloquearLote` no revisan vencimiento.
+- **Decisión de diseño (por confirmar con el equipo)**: la existencia negativa se permite (BR-001, FR-002): el movimiento se registra y el lote queda negativo, visible en el kárdex con su saldo. El consumidor deja una advertencia en el registro; la alerta `EXISTENCIA_NEGATIVA` es de M4-011.
+- **Decisión de diseño (por confirmar con el equipo)**: idempotencia por evento (inbox) y por línea (`movimiento_inventario` con `origen_tipo = ATENCION` y `origen_linea_id = lineaId`, respaldada por `uq_movimiento_origen_linea`). La revisión por línea se hace antes y después de tomar el candado del lote, para que dos avisos con la misma línea y distinto `eventoId` que llegan a la vez no descuenten dos veces.
+- **Decisión de diseño (por confirmar con el equipo)**: producto sin manejo de lote cuyo lote técnico `SIN-LOTE` aún no existe en la sede. Los hechos no se rechazan (BR-001): el lote técnico se crea dentro de la misma transacción con la misma regla de M4-003 (`Lote.nuevo` con `CODIGO_LOTE_TECNICO` y sin vencimiento, y `LoteRepositoryPort.asegurar`, que hace `INSERT … ON CONFLICT DO NOTHING` y vuelve a leer) y el descuento lo deja con existencia negativa, visible en el kárdex. Si dos avisos lo crean a la vez, gana uno y el otro lee el ya creado: no falla. Los técnicos faltantes de un aviso se crean en orden de `productoId`.
+- **Decisión de diseño (por confirmar con el equipo)**: orden de candados contra el interbloqueo. `descontar` revisa la idempotencia de cada línea, resuelve todas las líneas pendientes a su `loteId` (incluido el técnico), ordena los ids únicos, toma los candados con `bloquearLote` en ese orden ascendente y solo entonces hace el bucle de `mover`. Después de cada candado se conserva la segunda revisión de idempotencia por línea.
+- **Decisión de diseño (por confirmar con el equipo)**: una misma `lineaId` repetida dentro de `insumos[]` del mismo aviso es `DATOS_INVALIDOS` (campo `insumos[i].lineaId`, sin descontar nada); antes se saltaba en silencio. Se valida en `leerInsumosDeAtencion`.
+- **Decisión de diseño (por confirmar con el equipo)**: un producto archivado se descuenta igual (BR-001: el hecho ya ocurrió); el caso de uso solo exige que el producto exista en la clínica.
+- **Contrato**: `insumos[].cantidad` es «> 0, máx. 2 decimales» en `docs/contratos-integracion.md`; M4 rechaza como `DATOS_INVALIDOS` una cantidad con más decimales (`NUMERIC(12,2)` del movimiento).
+- **Sin migración**: la spec y el plan no crean tablas ni columnas (`lote`, `movimiento_inventario` y `evento_procesado` ya existen).
+- **Sin pantalla**: la spec la declara «sin pantalla».

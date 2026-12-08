@@ -167,13 +167,16 @@ export interface ProductoDeFarmaciaApi {
   presentacion: string;
   categoria: string;
   unidad: string;
+  /** Si es `false`, el producto no tiene lotes que elegir: se agrega sin `loteId`. */
+  manejaLote: boolean;
   existenciaSede: string;
   lotes: LoteDeProductoApi[];
 }
 
 export interface CuerpoDeInsumo {
   productoId: string;
-  loteId: string;
+  /** Obligatorio si el producto maneja lote; se omite si no lo maneja. */
+  loteId?: string;
   cantidad: string;
   dosisCodigo?: string;
   proximaDosisFecha?: string;

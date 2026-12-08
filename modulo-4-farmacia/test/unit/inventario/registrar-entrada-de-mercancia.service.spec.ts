@@ -1,4 +1,5 @@
 // Feature M4-003
+// Feature M4-012
 // Caso de uso «Registrar entrada de mercancía» con el acceso a datos en memoria y reloj fijo.
 import { RegistrarEntradaDeMercanciaService } from '../../../src/application/services/inventario/registrar-entrada-de-mercancia.service';
 import { CantidadInvalidaError } from '../../../src/domain/errors/cantidad-invalida.error';
@@ -91,13 +92,16 @@ function crear(ahora: Date = AHORA) {
   transaccion.registrar(inv);
   let n = 0;
   const ids = { nuevoId: () => `99000000-0000-4000-8000-${String(++n).padStart(12, '0')}` };
+  const lotes = new LotesMemoria(inv);
+  const movimientos = new MovimientosInventarioMemoria(inv);
+  const items = new EntradaItemsMemoria(inv);
   const servicio = new RegistrarEntradaDeMercanciaService(
     new ProveedoresMemoria(proveedores),
     new ProductosMemoria(productos),
-    new LotesMemoria(inv),
-    new MovimientosInventarioMemoria(inv),
+    lotes,
+    movimientos,
     new EntradasMercanciaMemoria(inv),
-    new EntradaItemsMemoria(inv),
+    items,
     ids,
     { ahora: () => ahora },
     transaccion,
@@ -130,10 +134,68 @@ function crear(ahora: Date = AHORA) {
       fechaVencimiento: vence,
       cantidadDisponible: cantidad,
     });
-  return { servicio, proveedores, productos, inv, transaccion, proveedor, sembrarAmx };
+  return {
+    servicio,
+    proveedores,
+    productos,
+    inv,
+    transaccion,
+    proveedor,
+    sembrarAmx,
+    lotes,
+    movimientos,
+    items,
+  };
 }
 
 describe('RegistrarEntradaDeMercanciaService.registrar', () => {
+  it('asegura todos los lotes y luego toma los candados en orden de producto y código de lote', async () => {
+    const { servicio, inv, lotes, movimientos, items } = crear();
+    const asegurar = jest.spyOn(lotes, 'asegurar');
+    const mover = jest.spyOn(movimientos, 'mover');
+    const crearItem = jest.spyOn(items, 'crear');
+
+    const resultado = await servicio.registrar(
+      actor(),
+      SEDE_A,
+      entrada([
+        item({ productoId: VACUNA, codigoLote: 'A-00' }),
+        item({ codigoLote: 'Z-01' }),
+        item({ productoId: AMOXICILINA.toUpperCase(), codigoLote: 'A-01' }),
+      ]),
+    );
+
+    const ordenEsperado = [
+      [AMOXICILINA, 'A-01'],
+      [AMOXICILINA, 'Z-01'],
+      [VACUNA, 'A-00'],
+    ];
+    expect(asegurar.mock.calls.map(([lote]) => [lote.productoId, lote.codigoLote])).toEqual(
+      ordenEsperado,
+    );
+    expect(
+      mover.mock.calls.map(([, , productoId, loteId]) => [
+        productoId,
+        inv.lotes.get(loteId)?.codigoLote,
+      ]),
+    ).toEqual(ordenEsperado);
+    expect(
+      Math.max(...asegurar.mock.invocationCallOrder, ...crearItem.mock.invocationCallOrder),
+    ).toBeLessThan(mover.mock.invocationCallOrder[0]);
+    expect(resultado.lotes.map(({ loteId }) => inv.lotes.get(loteId)?.codigoLote)).toEqual([
+      'A-00',
+      'Z-01',
+      'A-01',
+    ]);
+    expect(
+      inv.items.map(({ orden, loteId }) => [orden, inv.lotes.get(loteId)?.codigoLote]),
+    ).toEqual([
+      [1, 'A-00'],
+      [2, 'Z-01'],
+      [3, 'A-01'],
+    ]);
+  });
+
   it('Entrada: 100 tabletas del lote AMX0925 → el lote queda con 100 y el kardex trae la ENTRADA con su costo', async () => {
     const { servicio, inv } = crear();
     const r = await servicio.registrar(actor(), SEDE_A, entrada());

@@ -1,3 +1,4 @@
+<!-- // Feature M4-012 -->
 # Implementation Plan: Generar orden de compra
 
 **Date**: 2026-11-26  
@@ -309,7 +310,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [ ] T001 Crear la rama `feature/M4-012-generar-orden-de-compra` desde `develop`
 - [ ] T002 Migración Prisma `<fecha>_generar_orden_de_compra` con `orden_compra`, `orden_compra_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/compras.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T003 Registrar en `src/infrastructure/config/compras.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 - [ ] T004 Migración que agrega `entrada_mercancia.orden_compra_id` (nula, FK a `orden_compra`)
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
@@ -322,9 +323,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/compras/`: `OrdenCompra` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `ORDEN_NO_ENCONTRADA` → 404, `ORDEN_NO_EDITABLE` → 409, `ORDEN_SIN_ITEMS` → 400, `PROVEEDOR_SIN_EMAIL` → 409, `PRODUCTO_NO_ESTA_EN_LA_ORDEN` → 409. Reutiliza `PROVEEDOR_NO_ENCONTRADO` (M4-001), `PROVEEDOR_INACTIVO` (M4-003), `PRODUCTO_NO_ENCONTRADO` (M4-002), `LOTE_OBLIGATORIO` (M4-003), `LOTE_VENCIDO` (M4-003), `LOTE_CON_OTRO_VENCIMIENTO` (M4-003), `CANTIDAD_INVALIDA` (M4-003)
-- [ ] T007 Puerto de entrada `GenerarOrdenDeCompraUseCase` y puertos de salida (acceso a datos de `orden_compra`, `orden_compra_item`)
+- [x] T005 [P] Modelo de dominio en `src/domain/model/compras/`: `OrdenCompra` con sus invariantes (sin NestJS ni Prisma)
+- [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `ORDEN_NO_ENCONTRADA` → 404, `ORDEN_NO_EDITABLE` → 409, `ORDEN_SIN_ITEMS` → 400, `PROVEEDOR_SIN_EMAIL` → 409, `PRODUCTO_NO_ESTA_EN_LA_ORDEN` → 409. Reutiliza `PROVEEDOR_NO_ENCONTRADO` (M4-001), `PROVEEDOR_INACTIVO` (M4-003), `PRODUCTO_NO_ENCONTRADO` (M4-002), `LOTE_OBLIGATORIO` (M4-003), `LOTE_VENCIDO` (M4-003), `LOTE_CON_OTRO_VENCIMIENTO` (M4-003), `CANTIDAD_INVALIDA` (M4-003)
+- [x] T007 Puerto de entrada `GenerarOrdenDeCompraUseCase` y puertos de salida (acceso a datos de `orden_compra`, `orden_compra_item`)
 - [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
@@ -339,24 +340,24 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Prueba «Sugerencia»: dados tres productos del proveedor bajo el mínimo, cuando se pide la sugerencia, entonces se propone cada uno con cantidad = 2 × mínimo − existencia (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Enviar»: dada una orden en borrador, cuando se envía, entonces recibe el número OC-000001, queda `ENVIADA` y el proveedor recibe el correo con el detalle y la dirección de entrega (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Sin correo»: dado un proveedor sin correo, cuando se intenta enviar, entonces se rechaza con `PROVEEDOR_SIN_EMAIL` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Editar enviada»: dada una orden `ENVIADA`, cuando se intenta editar, entonces se rechaza con `ORDEN_NO_EDITABLE` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Cancelar»: dada una orden en borrador o enviada, cuando el administrador la cancela con un motivo, entonces queda cancelada y ya no se puede recibir — técnico: estado `CANCELADA`; recibir se rechaza con `ORDEN_NO_EDITABLE` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
-- [ ] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/compras/generar-orden-de-compra.service.spec.ts`)
+- [x] T009 [P] [US1] Prueba «Sugerencia»: dados tres productos del proveedor bajo el mínimo, cuando se pide la sugerencia, entonces se propone cada uno con cantidad = 2 × mínimo − existencia (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Enviar»: dada una orden en borrador, cuando se envía, entonces recibe el número OC-000001, queda `ENVIADA` y el proveedor recibe el correo con el detalle y la dirección de entrega (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Sin correo»: dado un proveedor sin correo, cuando se intenta enviar, entonces se rechaza con `PROVEEDOR_SIN_EMAIL` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Editar enviada»: dada una orden `ENVIADA`, cuando se intenta editar, entonces se rechaza con `ORDEN_NO_EDITABLE` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
+- [x] T013 [P] [US1] Prueba «Cancelar»: dada una orden en borrador o enviada, cuando el administrador la cancela con un motivo, entonces queda cancelada y ya no se puede recibir — técnico: estado `CANCELADA`; recibir se rechaza con `ORDEN_NO_EDITABLE` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
+- [x] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/compras/generar-orden-de-compra.service.spec.ts`)
 - [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/compras/generar-orden-de-compra.repository.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] `GET /api/ordenes-compra/sugerencia` (Productos sugeridos): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `PROVEEDOR_NO_ENCONTRADO`, `SEDE_NO_PERMITIDA`
-- [ ] T017 [US1] `POST /api/ordenes-compra` (Crea una orden en borrador): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `ORDEN_SIN_ITEMS`, `PROVEEDOR_NO_ENCONTRADO`, `PROVEEDOR_INACTIVO`, `PRODUCTO_NO_ENCONTRADO`, `SEDE_NO_PERMITIDA`
-- [ ] T018 [US1] `PUT /api/ordenes-compra/{ordenId}` (Edita el borrador): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ORDEN_NO_ENCONTRADA`, `ORDEN_NO_EDITABLE`, `ORDEN_SIN_ITEMS`, `VERSION_EN_CONFLICTO`
-- [ ] T019 [US1] `POST /api/ordenes-compra/{ordenId}/envio` (Envía la orden al proveedor): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ORDEN_NO_ENCONTRADA`, `ORDEN_NO_EDITABLE`, `PROVEEDOR_SIN_EMAIL`, `VERSION_EN_CONFLICTO`
-- [ ] T020 [US1] `POST /api/ordenes-compra/{ordenId}/cancelacion` (Cancela): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ORDEN_NO_ENCONTRADA`, `ORDEN_NO_EDITABLE`, `VERSION_EN_CONFLICTO`
-- [ ] T021 [US1] `GET /api/ordenes-compra` (Lista órdenes): controller con `@Roles(ADMIN_CLINICA, AUX_FARMACIA)` → caso de uso → acceso a datos
+- [x] T016 [US1] `GET /api/ordenes-compra/sugerencia` (Productos sugeridos): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `PROVEEDOR_NO_ENCONTRADO`, `SEDE_NO_PERMITIDA`
+- [x] T017 [US1] `POST /api/ordenes-compra` (Crea una orden en borrador): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `ORDEN_SIN_ITEMS`, `PROVEEDOR_NO_ENCONTRADO`, `PROVEEDOR_INACTIVO`, `PRODUCTO_NO_ENCONTRADO`, `SEDE_NO_PERMITIDA`
+- [x] T018 [US1] `PUT /api/ordenes-compra/{ordenId}` (Edita el borrador): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ORDEN_NO_ENCONTRADA`, `ORDEN_NO_EDITABLE`, `ORDEN_SIN_ITEMS`, `VERSION_EN_CONFLICTO`
+- [x] T019 [US1] `POST /api/ordenes-compra/{ordenId}/envio` (Envía la orden al proveedor): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ORDEN_NO_ENCONTRADA`, `ORDEN_NO_EDITABLE`, `PROVEEDOR_SIN_EMAIL`, `VERSION_EN_CONFLICTO`
+- [x] T020 [US1] `POST /api/ordenes-compra/{ordenId}/cancelacion` (Cancela): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ORDEN_NO_ENCONTRADA`, `ORDEN_NO_EDITABLE`, `VERSION_EN_CONFLICTO`
+- [x] T021 [US1] `GET /api/ordenes-compra` (Lista órdenes): controller con `@Roles(ADMIN_CLINICA, AUX_FARMACIA)` → caso de uso → acceso a datos
 - [ ] T022 [US1] Puerto `CorreoProveedor` con adaptador SMTP (Mailpit en local) y plantilla en español
-- [ ] T023 [US1] Pantalla «Órdenes de compra» (`/compras/ordenes`) en `frontend/src/pages/compras/GenerarOrdenDeCompraPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T023 [US1] Pantalla «Órdenes de compra» (`/compras/ordenes`) en `frontend/src/pages/compras/GenerarOrdenDeCompraPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -370,14 +371,14 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T024 [P] [US2] Prueba «Recepción parcial»: dada una orden de 100 unidades de un producto y 50 de otro, cuando llegan las 100 del primero y 20 del segundo, entonces se crea la entrada y la orden queda recibida en parte — técnico: estado `RECIBIDA_PARCIAL` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
-- [ ] T025 [P] [US2] Prueba «Completa»: dado lo que faltaba, cuando llega, entonces la orden queda `RECIBIDA` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
-- [ ] T026 [P] [US2] Prueba «Producto ajeno»: dado un producto que no está en la orden, cuando se recibe, entonces se rechaza con `PRODUCTO_NO_ESTA_EN_LA_ORDEN` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
+- [x] T024 [P] [US2] Prueba «Recepción parcial»: dada una orden de 100 unidades de un producto y 50 de otro, cuando llegan las 100 del primero y 20 del segundo, entonces se crea la entrada y la orden queda recibida en parte — técnico: estado `RECIBIDA_PARCIAL` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
+- [x] T025 [P] [US2] Prueba «Completa»: dado lo que faltaba, cuando llega, entonces la orden queda `RECIBIDA` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
+- [x] T026 [P] [US2] Prueba «Producto ajeno»: dado un producto que no está en la orden, cuando se recibe, entonces se rechaza con `PRODUCTO_NO_ESTA_EN_LA_ORDEN` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T027 [US2] `POST /api/ordenes-compra/{ordenId}/recepciones` (Registra lo recibido): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `ORDEN_NO_ENCONTRADA`, `ORDEN_NO_EDITABLE`, `PRODUCTO_NO_ESTA_EN_LA_ORDEN`, `LOTE_OBLIGATORIO`, `LOTE_VENCIDO`, `LOTE_CON_OTRO_VENCIMIENTO`, `CANTIDAD_INVALIDA`
-- [ ] T028 [US2] Recepción: llamar a `RegistrarEntradaDeMercanciaService` de M4-003 con `ordenCompraId` y actualizar `cantidad_recibida` en la misma transacción
+- [x] T027 [US2] `POST /api/ordenes-compra/{ordenId}/recepciones` (Registra lo recibido): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `ORDEN_NO_ENCONTRADA`, `ORDEN_NO_EDITABLE`, `PRODUCTO_NO_ESTA_EN_LA_ORDEN`, `LOTE_OBLIGATORIO`, `LOTE_VENCIDO`, `LOTE_CON_OTRO_VENCIMIENTO`, `CANTIDAD_INVALIDA`
+- [x] T028 [US2] Recepción: llamar a `RegistrarEntradaDeMercanciaService` de M4-003 con `ordenCompraId` y actualizar `cantidad_recibida` en la misma transacción
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -387,10 +388,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T029 Cubrir con prueba y código: La dirección de entrega la precarga la app con la sede de M0 (S-M0-01 desde el frontend) y se guarda en la orden; el backend de M4 no llama a M0.
-- [ ] T030 Cubrir con prueba y código: La sugerencia usa la existencia tal cual está, incluso si es negativa: la fórmula no la corrige.
-- [ ] T031 Cubrir con prueba y código: Recibir más de lo pedido se permite con advertencia.
-- [ ] T032 Cubrir con prueba y código: Una orden cancelada no se reabre.
+- [x] T029 Cubrir con prueba y código: La dirección de entrega la precarga la app con la sede de M0 (S-M0-01 desde el frontend) y se guarda en la orden; el backend de M4 no llama a M0.
+- [x] T030 Cubrir con prueba y código: La sugerencia usa la existencia tal cual está, incluso si es negativa: la fórmula no la corrige.
+- [x] T031 Cubrir con prueba y código: Recibir más de lo pedido se permite con advertencia.
+- [x] T032 Cubrir con prueba y código: Una orden cancelada no se reabre.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -398,11 +399,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T033 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T034 Verificar NFR-001 — El correo al proveedor se envía solo cuando la orden ya quedó guardada; si el envío falla, la orden queda enviada con la opción de reenviar. — *técnico*: el envío ocurre después de confirmar la transacción; la orden queda `ENVIADA`
-- [ ] T035 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T036 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-012-generar-orden-de-compra.md` con `docs/test-case-template.md`
-- [ ] T037 Revisar la marca `// Feature M4-012` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T033 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T034 Verificar NFR-001 — El correo al proveedor se envía solo cuando la orden ya quedó guardada; si el envío falla, la orden queda enviada con la opción de reenviar. — *técnico*: el envío ocurre después de confirmar la transacción; la orden queda `ENVIADA`
+- [x] T035 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T036 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-012-generar-orden-de-compra.md` con `docs/test-case-template.md`
+- [x] T037 Revisar la marca `// Feature M4-012` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -439,3 +440,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+- **Decisión de diseño (por confirmar con el equipo)**. La sugerencia usa el saldo tal cual, incluso negativo, y redondea hacia arriba a dos decimales. Reutiliza la consulta de M4-011 para filtrar por proveedor preferido.
+- **Decisión de diseño (por confirmar con el equipo)**. `POST /api/ordenes-compra/{ordenId}/envio` acepta `reenviar: true` con la versión vigente y devuelve `correoPendiente`. El reenvío conserva número y estado. Se ofrece en `ENVIADA`, `RECIBIDA_PARCIAL` y `RECIBIDA` mientras haya correo pendiente. El intento usa una reserva de 60 segundos para evitar despachos simultáneos. El envío inicial comprueba el correo antes de pedir el consecutivo y confirma la transacción antes de llamar a SMTP.
+- **Decisión de diseño (por confirmar con el equipo)**. La lista incluye el detalle de cada orden y aplica el intervalo de fechas a su creación en la zona de la clínica. El borrador admite hasta 200 ítems y exige uno por producto. La recepción acumula líneas repetidas por producto y devuelve la advertencia identificada con `CANTIDAD_SUPERA_PEDIDO`.
+- **Decisión de diseño (por confirmar con el equipo)**. La cancelación guarda el motivo y se permite solo desde `BORRADOR` o `ENVIADA`. La recepción usa `RECIBIDA_PARCIAL` y permite `AUX_FARMACIA` y `ADMIN_CLINICA`, según el contrato HTTP del plan.
+- **Decisión de diseño (por confirmar con el equipo)**. La recepción registra la mercancía que llegó para una orden `ENVIADA` o `RECIBIDA_PARCIAL` aunque el proveedor se haya desactivado después del envío. El endpoint de entrada directa de M4-003 exige un proveedor activo.
+- **Decisión de diseño (por confirmar con el equipo)**. Se agruparon las dos tablas y la referencia de la entrada en una migración. M0 ya publica la dirección en `GET /api/sedes`; una dirección vacía se puede completar en el borrador.
+- **Verificación pendiente**. T001 queda a cargo de Jorge. T002 y T004 tienen SQL manual y esquema validado, con despliegue pendiente en PostgreSQL. T008 y T015 tienen pruebas escritas que requieren `TEST_DATABASE_URL`. T022 tiene adaptador y configuración de ejemplo, con prueba real en Mailpit pendiente.

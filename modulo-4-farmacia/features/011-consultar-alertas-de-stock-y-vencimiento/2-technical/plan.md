@@ -1,3 +1,4 @@
+<!-- Feature M4-011 -->
 # Implementation Plan: Consultar alertas de stock y vencimiento
 
 **Date**: 2026-11-26  
@@ -172,9 +173,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M4-011-consultar-alertas-de-stock-y-vencimiento` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_consultar_alertas_de_stock_y_vencimiento` con `configuracion_alertas` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M4-011-consultar-alertas-de-stock-y-vencimiento` desde `develop` (gestión de Jorge).
+- [ ] T002 Migración Prisma `<fecha>_consultar_alertas_de_stock_y_vencimiento` con `configuracion_alertas` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). SQL escrito y esquema validado. Falta aplicar la migración en PostgreSQL real.
+- [x] T003 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -186,9 +187,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `Alerta` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 Puerto de entrada `ConsultarAlertasDeStockYVencimientoUseCase` y puertos de salida (acceso a datos de `configuracion_alertas`)
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `Alerta` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 Puerto de entrada `ConsultarAlertasDeStockYVencimientoUseCase` y puertos de salida (acceso a datos de `configuracion_alertas`)
+- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Los dobles verifican los filtros y el aislamiento. Falta ejecutar la integración con `TEST_DATABASE_URL`.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -202,18 +203,18 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Prueba «Bajo mínimo»: dado amoxicilina con mínimo 50 y existencia disponible 30, cuando se consultan las alertas, entonces aparece `STOCK_BAJO` con 30 de 50 (`test/e2e/consultar-alertas-de-stock-y-vencimiento.e2e-spec.ts`)
-- [ ] T008 [P] [US1] Prueba «Negativo»: dado el lote técnico en −2, cuando se consultan, entonces aparece `EXISTENCIA_NEGATIVA` (`test/e2e/consultar-alertas-de-stock-y-vencimiento.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Por vencer»: dado un lote que vence en 40 días y aviso a 60 días, cuando se consultan, entonces aparece `POR_VENCER` con 40 días (`test/e2e/consultar-alertas-de-stock-y-vencimiento.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Vencido»: dado un lote vencido con 5 unidades, cuando se consultan, entonces aparece `VENCIDO` con la acción de dar de baja (`test/e2e/consultar-alertas-de-stock-y-vencimiento.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/consultar-alertas-de-stock-y-vencimiento.service.spec.ts`)
-- [ ] T012 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/inventario/consultar-alertas-de-stock-y-vencimiento.repository.spec.ts`)
+- [x] T007 [P] [US1] Prueba «Bajo mínimo»: dado amoxicilina con mínimo 50 y existencia disponible 30, cuando se consultan las alertas, entonces aparece `STOCK_BAJO` con 30 de 50 (`test/e2e/consultar-alertas-de-stock-y-vencimiento.e2e-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Negativo»: dado el lote técnico en −2, cuando se consultan, entonces aparece `EXISTENCIA_NEGATIVA` (`test/e2e/consultar-alertas-de-stock-y-vencimiento.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Por vencer»: dado un lote que vence en 40 días y aviso a 60 días, cuando se consultan, entonces aparece `POR_VENCER` con 40 días (`test/e2e/consultar-alertas-de-stock-y-vencimiento.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Vencido»: dado un lote vencido con 5 unidades, cuando se consultan, entonces aparece `VENCIDO` con la acción de dar de baja (`test/e2e/consultar-alertas-de-stock-y-vencimiento.e2e-spec.ts`)
+- [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/consultar-alertas-de-stock-y-vencimiento.service.spec.ts`)
+- [ ] T012 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/inventario/consultar-alertas-de-stock-y-vencimiento.repository.spec.ts`). Escrita y omitida sin `TEST_DATABASE_URL`.
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] `GET /api/alertas` (Alertas de la sede): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
-- [ ] T014 [US1] `GET /api/alertas/resumen` (Conteo por tipo): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
-- [ ] T015 [US1] Pantalla «Alertas» (`/inventario/alertas`) en `frontend/src/pages/inventario/ConsultarAlertasDeStockYVencimientoPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T013 [US1] `GET /api/alertas` (Alertas de la sede): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
+- [x] T014 [US1] `GET /api/alertas/resumen` (Conteo por tipo): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
+- [x] T015 [US1] Pantalla «Alertas» (`/inventario/alertas`) en `frontend/src/pages/inventario/ConsultarAlertasDeStockYVencimientoPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -227,12 +228,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T016 [P] [US2] Prueba «Días»: dado aviso a 60 días, cuando se cambia a 90, entonces los lotes que vencen en 61 a 90 días aparecen como `POR_VENCER` (`test/e2e/consultar-alertas-de-stock-y-vencimiento.e2e-spec.ts`)
+- [x] T016 [P] [US2] Prueba «Días»: dado aviso a 60 días, cuando se cambia a 90, entonces los lotes que vencen en 61 a 90 días aparecen como `POR_VENCER` (`test/e2e/consultar-alertas-de-stock-y-vencimiento.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T017 [US2] `GET /admin/configuracion-alertas` (Días de aviso): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T018 [US2] `PUT /admin/configuracion-alertas` (Cambia los días de aviso): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `VERSION_EN_CONFLICTO`
+- [x] T017 [US2] `GET /admin/configuracion-alertas` (Días de aviso): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T018 [US2] `PUT /admin/configuracion-alertas` (Cambia los días de aviso): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `VERSION_EN_CONFLICTO`
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -242,8 +243,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T019 Cubrir con prueba y código: Las alertas no se guardan: desaparecen solas cuando se corrige su causa.
-- [ ] T020 Cubrir con prueba y código: El indicador del menú muestra el total de alertas de la sede.
+- [x] T019 Cubrir con prueba y código: Las alertas no se guardan: desaparecen solas cuando se corrige su causa.
+- [x] T020 Cubrir con prueba y código: El indicador del menú muestra el total de alertas de la sede.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -251,11 +252,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T021 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T022 Verificar NFR-001 — Rendimiento: las alertas se calculan y se muestran de forma ágil aunque el catálogo sea grande. — *técnico*: p95 < 400 ms con 3.000 productos
-- [ ] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T024 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-011-consultar-alertas-de-stock-y-vencimiento.md` con `docs/test-case-template.md`
-- [ ] T025 Revisar la marca `// Feature M4-011` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T021 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [ ] T022 Verificar NFR-001 — Rendimiento: las alertas se calculan y se muestran de forma ágil aunque el catálogo sea grande. — *técnico*: p95 < 400 ms con 3.000 productos. Prueba escrita y pendiente de ejecución con PostgreSQL real.
+- [x] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T024 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-011-consultar-alertas-de-stock-y-vencimiento.md` con `docs/test-case-template.md`
+- [x] T025 Revisar la marca `// Feature M4-011` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -290,3 +291,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+- **Decisión de diseño (por confirmar con el equipo)**. «Por vencer» exige lote no técnico y saldo positivo e incluye el día de hoy y el último día de aviso. Muestra 0 días si vence hoy. «Vencido» exige saldo positivo y fecha anterior a hoy. El dominio usa el mismo criterio que M4-006, M4-009 y M4-010 y la fecha local calculada con el reloj inyectado.
+- **Decisión de diseño (por confirmar con el equipo)**. La existencia negativa abarca todo lote con saldo menor que cero, también `SIN-LOTE`. El stock bajo se limita a productos activos con mínimo positivo y reutiliza el cálculo de existencia disponible compartido por M4-004 y M4-006.
+- **Decisión de diseño (por confirmar con el equipo)**. Los candidatos se filtran en PostgreSQL por clínica y sede, saldo, fecha o mínimo según el caso. La configuración es por clínica, admite de 1 a 365 días y queda a cargo de `ADMIN_CLINICA`. Mientras rigen los 60 días por defecto se muestra versión 0. El primer guardado acepta omitirla o enviar 0.
+- **Decisión de diseño (por confirmar con el equipo)**. Alertas y su indicador se actualizan con `useSedeActiva`. «Dar de baja» abre el formulario existente de ajuste de M4-005 con motivo `VENCIMIENTO`.
+- **Decisión de implementación (por confirmar)**. Para que el orden sea estable, la lista ordena por tipo, fecha, producto y lote. El filtro vacío equivale a omitirlo.
+- SC-001 se comprueba con los consumidores reales de M4-007 y M4-010 y acceso a datos y canal en memoria. Las comprobaciones que dependen de PostgreSQL o RabbitMQ reales siguen pendientes en sus planes.

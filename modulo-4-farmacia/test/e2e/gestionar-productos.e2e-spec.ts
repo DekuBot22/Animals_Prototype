@@ -1,11 +1,12 @@
 // Feature M4-002
+// Feature M4-012
 // Gestionar productos, de punta a punta: la app de M4 con el módulo REAL de catálogo (controller, caso
-// de uso, guards RS256) y el acceso a datos en memoria, con reloj fijo. Cada escenario y caso límite
-// de la spec lleva su nombre. «Se ve en la alerta de stock bajo» y «se ve desde M1 por
-// GET /api/productos» son de M4-011 y M4-006: aquí se prueba la parte propia (el mínimo queda
-// definido y se devuelve en el catálogo).
+// de uso, guards RS256) y el acceso a datos en memoria, con reloj fijo. El escenario de stock bajo
+// también usa los módulos de inventario y alertas. Cada escenario de la spec lleva su nombre.
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { AHORA_FIJO, crearAppCatalogo, type AppCatalogo } from '../support/app-catalogo';
+import { calcularDigitoDeVerificacion } from '../../src/domain/model/catalogo/nit';
+import { AHORA_FIJO, crearAppInventario, type AppInventario } from '../support/app-inventario';
 import { claimsBase, firmarToken, SEDE_1, SEDE_2 } from '../support/tokens';
 
 const ID_INEXISTENTE = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -18,7 +19,7 @@ const MENSAJE_VERSION = 'Otra persona modificó el recurso; recárguelo y vuelva
 const MENSAJE_SEDE = 'No tiene acceso a la sede seleccionada.';
 const MENSAJE_DATOS = 'Uno o más datos no cumplen las reglas; revise los campos marcados.';
 
-let m4: AppCatalogo;
+let m4: AppInventario;
 
 const nuevaClinica = (() => {
   let n = 0;
@@ -113,7 +114,7 @@ async function leer(token: string, id: string): Promise<ProductoApi> {
 }
 
 beforeAll(async () => {
-  m4 = await crearAppCatalogo();
+  m4 = await crearAppInventario();
 });
 
 afterAll(async () => {
@@ -332,7 +333,7 @@ describe('US1 · El administrador crea y edita productos', () => {
 });
 
 describe('US2 · El administrador define el stock mínimo por sede', () => {
-  it('Mínimo: dada amoxicilina en la sede A, al definir mínimo 50 queda definido y el catálogo lo devuelve (la alerta «Stock bajo» es de M4-011)', async () => {
+  it('Mínimo: dada amoxicilina en la sede A, al definir mínimo 50 queda definido y el catálogo lo devuelve', async () => {
     const token = admin(nuevaClinica());
     const p = await crearOk(token);
     const r = await minimo(token, p.productoId, {
@@ -351,6 +352,45 @@ describe('US2 · El administrador define el stock mínimo por sede', () => {
       version: 2,
     }).expect(200);
     expect(otra.body.stockMinimo).toEqual([{ sedeId: SEDE_1, stockMinimo: '60.50' }]);
+  });
+
+  it('Mínimo: al bajar la existencia de amoxicilina de 50 a 30 aparece STOCK_BAJO en la sede A', async () => {
+    const clinicaId = nuevaClinica();
+    const token = admin(clinicaId);
+    const { productoId, version } = await crearOk(token);
+    await minimo(token, productoId, {
+      version,
+      items: [{ sedeId: SEDE_1, stockMinimo: '50' }],
+    }).expect(200);
+    const loteId = randomUUID();
+    m4.inventario.sembrarLote({
+      id: loteId,
+      clinicaId,
+      sedeId: SEDE_1,
+      productoId,
+      codigoLote: 'AMX-001',
+      fechaVencimiento: '2027-06-30',
+      cantidadDisponible: '50.00',
+    });
+    const alertas = () =>
+      como(token, request(m4.url).get('/api/alertas'))
+        .set('X-Sede-Id', SEDE_1)
+        .query({ tipo: 'STOCK_BAJO' })
+        .expect(200);
+
+    expect((await alertas()).body.items).toEqual([]);
+    await como(token, request(m4.url).post('/api/ajustes'))
+      .set('X-Sede-Id', SEDE_1)
+      .send({ productoId, loteId, tipo: 'NEGATIVO', cantidad: '20', motivo: 'DANO' })
+      .expect(201);
+    expect((await alertas()).body.items).toEqual([
+      expect.objectContaining({
+        tipo: 'STOCK_BAJO',
+        producto: expect.objectContaining({ productoId }),
+        cantidad: '30.00',
+        stockMinimo: '50.00',
+      }),
+    ]);
   });
 
   it('Otra sede: una sede que no está entre las sedes del usuario se rechaza con 403 SEDE_NO_PERMITIDA y no guarda nada', async () => {
@@ -452,7 +492,22 @@ describe('Casos límite', () => {
   it('con movimientos no se cambia el manejo de lote ni la unidad: 409 CAMBIO_NO_PERMITIDO; lo demás sí cambia', async () => {
     const token = admin(nuevaClinica());
     const p = await crearOk(token, gasas());
-    m4.productos.conMovimientos.add(p.productoId);
+    const nit = '900123456';
+    const { body: proveedor } = await como(token, request(m4.url).post('/admin/proveedores'))
+      .send({
+        nit,
+        digitoVerificacion: calcularDigitoDeVerificacion(nit),
+        razonSocial: 'Proveedor',
+      })
+      .expect(201);
+    await como(token, request(m4.url).post('/api/entradas'))
+      .set('X-Sede-Id', SEDE_1)
+      .send({
+        proveedorId: proveedor.proveedorId,
+        documentoProveedor: 'FV-001',
+        items: [{ productoId: p.productoId, cantidad: '1', costoUnitario: '800.00' }],
+      })
+      .expect(201);
     const lote = await editar(token, p.productoId, aEdicion(p, { manejaLote: true })).expect(409);
     expect(lote.body).toMatchObject({
       codigoError: 'CAMBIO_NO_PERMITIDO',

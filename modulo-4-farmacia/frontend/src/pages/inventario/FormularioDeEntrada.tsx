@@ -1,11 +1,16 @@
 // Feature M4-003
+// Feature M4-006
 // Formulario en ventana de «Entradas de mercancía»: proveedor activo, documento del proveedor e
 // ítems (producto, lote y vencimiento si el producto maneja lote, cantidad y costo). Cantidades y
 // costos se escriben con punto decimal y se envían como texto. Una entrada no se edita.
 import { FormEvent, useEffect, useState } from 'react';
 import { ErrorApi, mensajeDe } from '../../api/http';
-import { productosParaEntrada, registrarEntrada, type CuerpoDeEntrada } from '../../api/entradas';
-import type { ProductoApi } from '../../api/productos';
+import {
+  productosParaEntrada,
+  registrarEntrada,
+  type CuerpoDeEntrada,
+  type ProductoConExistenciaApi,
+} from '../../api/entradas';
 import { listarProveedores, type ProveedorApi } from '../../api/proveedores';
 import { Button } from '../../components/ui/Button';
 import { Campo } from '../../components/ui/Campo';
@@ -16,6 +21,12 @@ import pantalla from '../../components/ui/Pantalla.module.css';
 import { erroresPorCampo } from '../../lib/errores';
 import { conDosDecimales, esDecimalValido } from '../../lib/importes';
 import styles from './RegistrarEntradaDeMercancia.module.css';
+
+/** Lo que el formulario usa de un producto de `GET /api/productos`. */
+export type ProductoParaEntrada = Pick<
+  ProductoConExistenciaApi,
+  'productoId' | 'codigo' | 'nombre' | 'unidad' | 'manejaLote'
+>;
 
 export interface BorradorDeItem {
   productoId: string;
@@ -46,7 +57,7 @@ const esFecha = (t: string) =>
 /** Reglas del backend, para marcar el campo antes de enviar. Las claves siguen a `detalles[].campo`. */
 export function validarEntradaLocal(
   b: BorradorDeEntrada,
-  productos: ProductoApi[],
+  productos: ProductoParaEntrada[],
 ): Record<string, string> {
   const e: Record<string, string> = {};
   if (!b.proveedorId) e.proveedorId = 'Elija el proveedor.';
@@ -77,7 +88,10 @@ export function validarEntradaLocal(
   return e;
 }
 
-export function cuerpoDeEntrada(b: BorradorDeEntrada, productos: ProductoApi[]): CuerpoDeEntrada {
+export function cuerpoDeEntrada(
+  b: BorradorDeEntrada,
+  productos: ProductoParaEntrada[],
+): CuerpoDeEntrada {
   return {
     proveedorId: b.proveedorId,
     documentoProveedor: b.documentoProveedor.trim(),
@@ -103,7 +117,7 @@ interface Props {
 
 export function FormularioDeEntrada({ onCerrar, onRegistrada }: Props) {
   const [proveedores, setProveedores] = useState<ProveedorApi[] | null>(null);
-  const [productos, setProductos] = useState<ProductoApi[]>([]);
+  const [productos, setProductos] = useState<ProductoParaEntrada[]>([]);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [b, setB] = useState<BorradorDeEntrada>({
     proveedorId: '',
@@ -122,7 +136,7 @@ export function FormularioDeEntrada({ onCerrar, onRegistrada }: Props) {
       .then(([p, prod]) => {
         if (!vigente) return;
         setProveedores(p.items.filter((x) => x.activo));
-        setProductos(prod.filter((x) => x.estado === 'ACTIVO'));
+        setProductos(prod); // `GET /api/productos` solo ofrece productos activos
       })
       .catch((causa) => vigente && setErrorCarga(mensajeDe(causa)));
     return () => {

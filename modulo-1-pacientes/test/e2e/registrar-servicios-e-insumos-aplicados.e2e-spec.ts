@@ -12,6 +12,7 @@
 import request from 'supertest';
 import { RegistroDeExtensionesDeServiciosEInsumos } from '../../src/infrastructure/adapters/out/clinica/registro-de-extensiones-de-servicios-e-insumos';
 import { crearAppClinica, type AppClinica } from '../support/app-clinica';
+import { problemasContraContrato } from '../support/contrato-atencion-finalizada';
 import {
   colgarse,
   PRODUCTO_ANTIBIOTICO_ID,
@@ -472,17 +473,127 @@ describe('Historia 1: el veterinario agrega servicios e insumos', () => {
     }).expect(201);
   });
 
-  it('Un lote de otro producto, que no está en la sede o un producto sin lotes también es LOTE_NO_VALIDO', async () => {
+  it('Un lote de otro producto o que no está en la sede también es LOTE_NO_VALIDO', async () => {
     const { atencionId } = await atencionNueva();
     for (const cuerpo of [
       { productoId: PRODUCTO_MELOXICAM, loteId: LOTE_VACUNA_VIGENTE },
       { productoId: PRODUCTO_MELOXICAM, loteId: ID_INEXISTENTE },
-      { productoId: PRODUCTO_JERINGA_ID, loteId: LOTE_MELOXICAM },
     ]) {
       const res = await agregarInsumo(dra(), atencionId, { ...cuerpo, cantidad: '1' }).expect(409);
       expect(res.body).toMatchObject({ codigoError: 'LOTE_NO_VALIDO', mensaje: MENSAJE_LOTE });
     }
     expect((await ver(dra(), atencionId).expect(200)).body.insumos).toEqual([]);
+  });
+
+  it('Insumo sin manejo de lote (decisión de diseño por confirmar): la jeringa se agrega sin elegir lote, con loteId ausente o null, y la línea queda con lote nulo', async () => {
+    const { atencionId } = await atencionNueva();
+    const sinCampo = await agregarInsumo(dra(), atencionId, {
+      productoId: PRODUCTO_JERINGA_ID,
+      cantidad: '2',
+    }).expect(201);
+    const conNull = await agregarInsumo(dra(), atencionId, {
+      productoId: PRODUCTO_JERINGA_ID,
+      loteId: null,
+      cantidad: '1',
+    }).expect(201);
+    expect(sinCampo.body).toEqual({ lineaId: expect.any(String) });
+    const detalle = (await ver(dra(), atencionId).expect(200)).body;
+    expect(detalle.insumos).toEqual([
+      expect.objectContaining({
+        lineaId: sinCampo.body.lineaId,
+        productoId: PRODUCTO_JERINGA_ID,
+        loteId: null,
+        codigoLote: null,
+        nombre: 'Jeringa 3 ml',
+        cantidad: '2',
+        facturable: false,
+      }),
+      expect.objectContaining({ lineaId: conNull.body.lineaId, loteId: null, codigoLote: null }),
+    ]);
+  });
+
+  it('Producto sin manejo de lote con loteId: DATOS_INVALIDOS en el campo loteId, sin guardar nada', async () => {
+    const { atencionId } = await atencionNueva();
+    const res = await agregarInsumo(dra(), atencionId, {
+      productoId: PRODUCTO_JERINGA_ID,
+      loteId: LOTE_MELOXICAM,
+      cantidad: '1',
+    }).expect(400);
+    expect(res.body).toMatchObject({
+      codigoError: 'DATOS_INVALIDOS',
+      detalles: [expect.objectContaining({ campo: 'loteId' })],
+    });
+    expect((await ver(dra(), atencionId).expect(200)).body.insumos).toEqual([]);
+  });
+
+  it('Producto con manejo de lote sin loteId (ausente o null): DATOS_INVALIDOS en el campo loteId; con un loteId mal escrito, también', async () => {
+    const { atencionId } = await atencionNueva();
+    for (const cuerpo of [
+      { productoId: PRODUCTO_MELOXICAM },
+      { productoId: PRODUCTO_MELOXICAM, loteId: null },
+      { productoId: PRODUCTO_MELOXICAM, loteId: 'no-es-uuid' },
+    ]) {
+      const res = await agregarInsumo(dra(), atencionId, { ...cuerpo, cantidad: '1' }).expect(400);
+      expect(res.body).toMatchObject({
+        codigoError: 'DATOS_INVALIDOS',
+        detalles: [expect.objectContaining({ campo: 'loteId' })],
+      });
+    }
+    expect((await ver(dra(), atencionId).expect(200)).body.insumos).toEqual([]);
+  });
+
+  it('Una vacuna sin loteId también se rechaza (las vacunas siempre llevan lote)', async () => {
+    const { atencionId } = await atencionNueva();
+    const res = await agregarInsumo(dra(), atencionId, {
+      productoId: PRODUCTO_VACUNA_ID,
+      dosisCodigo: 'RABIA',
+      cantidad: '1',
+    }).expect(400);
+    expect(res.body).toMatchObject({ codigoError: 'DATOS_INVALIDOS' });
+  });
+
+  it('Finalizar con un insumo sin lote: ATENCION_FINALIZADA lo lleva con loteId y codigoLote en null, y no crea vacuna aplicada', async () => {
+    const a = await atencionConServicio();
+    const insumo = (
+      await agregarInsumo(dra(), a.atencionId, {
+        productoId: PRODUCTO_JERINGA_ID,
+        cantidad: '3',
+      }).expect(201)
+    ).body;
+    m1.dobles.reloj.avanzarMinutos(45);
+    await finalizar(dra(), a.atencionId, await version(a.atencionId)).expect(200);
+    const [aviso] = avisos('ATENCION_FINALIZADA');
+    expect((aviso.sobre.datos as any).insumos).toEqual([
+      {
+        lineaId: insumo.lineaId,
+        productoId: PRODUCTO_JERINGA_ID,
+        loteId: null,
+        codigoLote: null,
+        nombre: 'Jeringa 3 ml',
+        cantidad: '3',
+        unidad: 'unidad',
+        facturable: false,
+        precioBase: '800.00',
+        categoriaImpuesto: 'EXCLUIDO',
+      },
+    ]);
+    expect(problemasContraContrato(aviso.sobre)).toEqual([]);
+    expect(avisos('VACUNA_APLICADA')).toEqual([]);
+  });
+
+  it('Sin lote la advertencia usa la existencia de la sede del producto y lo ya agregado sin lote', async () => {
+    const { atencionId } = await atencionNueva();
+    m1.farmacia.productos = [productoJeringa({ existenciaSede: '5.00' })];
+    const primera = await agregarInsumo(dra(), atencionId, {
+      productoId: PRODUCTO_JERINGA_ID,
+      cantidad: '4',
+    }).expect(201);
+    expect(primera.body).toEqual({ lineaId: expect.any(String) });
+    const segunda = await agregarInsumo(dra(), atencionId, {
+      productoId: PRODUCTO_JERINGA_ID,
+      cantidad: '2',
+    }).expect(201);
+    expect(segunda.body.advertencias).toEqual(['EXISTENCIA_INSUFICIENTE']);
   });
 
   it('Existencia insuficiente: con existencia 0 del lote se acepta con la advertencia EXISTENCIA_INSUFICIENTE', async () => {

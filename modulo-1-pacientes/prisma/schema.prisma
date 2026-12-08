@@ -358,8 +358,9 @@ model AtencionInsumo {
   clinicaId         String    @map("clinica_id") @db.Uuid
   atencionId        String    @map("atencion_id") @db.Uuid
   productoId        String    @map("producto_id") @db.Uuid
-  loteId            String    @map("lote_id") @db.Uuid
-  codigoLote        String    @map("codigo_lote")
+  // Feature M1-010: nulos si el producto no maneja lote (migración 20261204001600_insumo_sin_lote)
+  loteId            String?   @map("lote_id") @db.Uuid
+  codigoLote        String?   @map("codigo_lote")
   nombre            String
   categoriaProducto String    @map("categoria_producto")
   unidad            String

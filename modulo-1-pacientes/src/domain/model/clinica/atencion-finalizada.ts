@@ -23,8 +23,9 @@ export interface ServicioFinalizadoDatos {
 export interface InsumoFinalizadoDatos {
   lineaId: string;
   productoId: string;
-  loteId: string;
-  codigoLote: string;
+  /** Nulos si el producto no maneja lote (insumos sin lote). */
+  loteId: string | null;
+  codigoLote: string | null;
   nombre: string;
   cantidad: string;
   unidad: string;

@@ -1,4 +1,5 @@
 // Feature M4-003
+// Feature M4-012
 // Caso de uso «Registrar entrada de mercancía» (US1, FR-001 a FR-004). Reutilizable por la recepción
 // de órdenes de compra (M4-012): recibe la sede y el actor, no lee nada de la petición HTTP. La
 // clínica sale siempre del token. Todo ocurre en una transacción: la entrada, sus ítems, el aumento
@@ -36,6 +37,7 @@ import { normalizarPaginacion, type Pagina } from '../../../domain/model/shared/
 import { PATRON_UUID } from '../../../domain/model/shared/sobre-evento';
 import type {
   ComandoDeEntrada,
+  ContextoDeRecepcionDeOrden,
   ConsultaDeEntradas,
   EntradaDetalleVista,
   EntradaRegistrada,
@@ -54,7 +56,10 @@ import type { EntradaItemRepositoryPort } from '../../../domain/ports/out/invent
 import type { LoteRepositoryPort } from '../../../domain/ports/out/inventario/lote.repository.port';
 import type { MovimientoInventarioRepositoryPort } from '../../../domain/ports/out/inventario/movimiento-inventario.repository.port';
 import type { RelojPort } from '../../../domain/ports/out/reloj.port';
-import type { TransaccionPort } from '../../../domain/ports/out/transaccion.port';
+import type {
+  ContextoTransaccion,
+  TransaccionPort,
+} from '../../../domain/ports/out/transaccion.port';
 
 const vacio = (v: unknown) =>
   v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
@@ -82,6 +87,7 @@ export class RegistrarEntradaDeMercanciaService implements RegistrarEntradaDeMer
     actor: UsuarioAutenticado,
     sedeId: string,
     comando: ComandoDeEntrada,
+    recepcionDeOrden?: ContextoDeRecepcionDeOrden,
   ): Promise<EntradaRegistrada> {
     const clinicaId = this.clinicaDe(actor);
     this.sedeDe(actor, sedeId);
@@ -89,9 +95,13 @@ export class RegistrarEntradaDeMercanciaService implements RegistrarEntradaDeMer
     // lote de cada ítem (400, 409) → vencimiento de un lote que ya existe (409, dentro de la transacción).
     const entrada = validarEntrada(comando);
 
-    const proveedor = await this.proveedores.buscar(clinicaId, entrada.proveedorId);
+    const proveedor = await this.proveedores.buscar(
+      clinicaId,
+      entrada.proveedorId,
+      recepcionDeOrden?.tx,
+    );
     if (!proveedor) throw new ProveedorNoEncontradoError();
-    if (!proveedor.activo) throw new ProveedorInactivoError();
+    if (!proveedor.activo && !recepcionDeOrden) throw new ProveedorInactivoError();
 
     const ahora = this.reloj.ahora();
     const hoy = fechaLocal(ahora, actor.zonaHoraria);
@@ -100,7 +110,11 @@ export class RegistrarEntradaDeMercanciaService implements RegistrarEntradaDeMer
     for (const item of entrada.items) {
       let producto = conocidos.get(item.productoId);
       if (!producto) {
-        const buscado = await this.productos.buscar(clinicaId, item.productoId);
+        const buscado = await this.productos.buscar(
+          clinicaId,
+          item.productoId,
+          recepcionDeOrden?.tx,
+        );
         if (!buscado || !buscado.activo) throw new ProductoNoEncontradoError();
         producto = buscado;
         conocidos.set(item.productoId, producto);
@@ -108,7 +122,17 @@ export class RegistrarEntradaDeMercanciaService implements RegistrarEntradaDeMer
       destinos.push(loteDeItem(producto, item, hoy));
     }
 
-    return this.transaccion.ejecutar(async (tx) => {
+    // El UUID ya está normalizado. La comparación de las claves prescinde del idioma del servidor.
+    const clavesDeLote = destinos.map(
+      ({ codigoLote }, i) => `${entrada.items[i].productoId}/${codigoLote}`,
+    );
+    const ordenDeLotes = [...entrada.items.keys()].sort((a, b) => {
+      if (clavesDeLote[a] < clavesDeLote[b]) return -1;
+      if (clavesDeLote[a] > clavesDeLote[b]) return 1;
+      return 0;
+    });
+
+    const guardar = async (tx: ContextoTransaccion) => {
       const entradaId = this.ids.nuevoId();
       await this.entradas.crear(
         new EntradaMercancia({
@@ -120,11 +144,13 @@ export class RegistrarEntradaDeMercanciaService implements RegistrarEntradaDeMer
           observaciones: entrada.observaciones,
           recibidaEn: ahora,
           recibidaPor: actor.usuarioId,
+          ordenCompraId: recepcionDeOrden?.ordenCompraId,
         }),
         tx,
       );
-      const resultantes = new Map<string, LoteResultante>();
-      for (const [i, item] of entrada.items.entries()) {
+      const lotes: Lote[] = [];
+      for (const i of ordenDeLotes) {
+        const item = entrada.items[i];
         const destino = destinos[i];
         const lote = await this.lotes.asegurar(
           Lote.nuevo(
@@ -144,6 +170,11 @@ export class RegistrarEntradaDeMercanciaService implements RegistrarEntradaDeMer
         if (lote.fechaVencimiento !== destino.fechaVencimiento) {
           throw new LoteConOtroVencimientoError();
         }
+        lotes[i] = lote;
+      }
+
+      const itemIds: string[] = [];
+      for (const [i, item] of entrada.items.entries()) {
         const itemId = this.ids.nuevoId();
         await this.items.crear(
           {
@@ -152,12 +183,19 @@ export class RegistrarEntradaDeMercanciaService implements RegistrarEntradaDeMer
             entradaId,
             orden: i + 1,
             productoId: item.productoId,
-            loteId: lote.id,
+            loteId: lotes[i].id,
             cantidad: item.cantidad,
             costoUnitario: item.costoUnitario,
           },
           tx,
         );
+        itemIds.push(itemId);
+      }
+
+      const resultantes = new Map<string, LoteResultante>();
+      for (const i of ordenDeLotes) {
+        const item = entrada.items[i];
+        const lote = lotes[i];
         const { saldoLote } = await this.movimientos.mover(
           clinicaId,
           sedeId,
@@ -168,7 +206,7 @@ export class RegistrarEntradaDeMercanciaService implements RegistrarEntradaDeMer
             tipo: 'ENTRADA',
             origenTipo: 'ENTRADA',
             origenId: entradaId,
-            origenLineaId: itemId,
+            origenLineaId: itemIds[i],
             referencia: `Entrada ${entrada.documentoProveedor}`,
             costoUnitario: item.costoUnitario,
             ocurridoEn: ahora,
@@ -183,8 +221,10 @@ export class RegistrarEntradaDeMercanciaService implements RegistrarEntradaDeMer
           cantidadDisponible: saldoLote,
         });
       }
-      return { entradaId, lotes: [...resultantes.values()] };
-    });
+      const lotesEnOrdenDeEntrada = [...new Set(lotes.map((lote) => lote.id))];
+      return { entradaId, lotes: lotesEnOrdenDeEntrada.map((id) => resultantes.get(id)!) };
+    };
+    return recepcionDeOrden ? guardar(recepcionDeOrden.tx) : this.transaccion.ejecutar(guardar);
   }
 
   async listar(

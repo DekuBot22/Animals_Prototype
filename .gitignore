@@ -11,3 +11,7 @@ dist/
 coverage/
 *.tsbuildinfo
 .env
+
+# Encargos para agentes de código (Codex): solo en el equipo de Jorge
+/AGENTS.md
+_orquestacion/

@@ -52,6 +52,14 @@ Verificar que el veterinario agrega y quita servicios e insumos en su borrador; 
 | 14 | M1-002 T010, T020, T021 (parte de atención) | Precio por tamaño, precio vigente al finalizar, archivado no se ofrece | e2e | Pasa |
 | 15 | Sección en pantalla | Agregar/quitar, vacuna exige dosis, avisos, solo lectura | `ServiciosEInsumosAplicados.test.tsx` | Pasa |
 | 16 | Aislamiento por clínica, índice único, CHECK, bloqueo de fila en PostgreSQL | — | integración | **No ejecutada** (sin PostgreSQL) |
+| 17 | Insumo sin manejo de lote (jeringa) sin `loteId` o con `null` | 201; la línea queda con `loteId` y `codigoLote` nulos | e2e + unitaria `elegirLote` | Pasa |
+| 18 | Producto sin manejo de lote con `loteId` | 400 `DATOS_INVALIDOS`, campo `loteId`; no se guarda | e2e + unitaria | Pasa |
+| 19 | Producto con lote sin `loteId` (ausente, `null` o mal escrito); una vacuna sin `loteId` | 400 `DATOS_INVALIDOS`, campo `loteId` | e2e + unitaria | Pasa |
+| 20 | Lote de otro producto o que no está en la sede | 409 `LOTE_NO_VALIDO` (como antes) | e2e | Pasa |
+| 21 | Finalizar con un insumo sin lote | `ATENCION_FINALIZADA` lleva `loteId` y `codigoLote` en `null`, cumple el contrato y no crea vacuna aplicada | e2e + contrato M1-009 | Pasa |
+| 22 | Existencia insuficiente de un producto sin lote | Advertencia `EXISTENCIA_INSUFICIENTE` con la existencia de la sede y lo ya agregado sin lote | e2e | Pasa |
+| 23 | Pantalla: producto sin manejo de lote | No muestra el campo Lote y envía solo `productoId` y `cantidad` | `ServiciosEInsumosAplicados.test.tsx` | Pasa |
+| 24 | Migración `20261204001600_insumo_sin_lote` y CHECK `atencion_insumo_lote_chk` aplicados en PostgreSQL real | — | `test/integration/clinica/registrar-servicios-e-insumos-aplicados.repository.spec.ts` (describe «CHECK atencion_insumo_lote_chk»; escrita, omitida sin `TEST_DATABASE_URL`, no ejecutada: sin PostgreSQL) | **No verificada** |
 
 #### Pendiente de verificar en un entorno real
 Aplicar la migración, ejecutar la prueba de integración, publicar por RabbitMQ real y probar la sección con el navegador.

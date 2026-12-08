@@ -53,6 +53,7 @@ const producto = (categoria: string) => ({
   presentacion: 'Frasco',
   categoria,
   unidad: 'dosis',
+  manejaLote: true,
   existenciaSede: '24.00',
   lotes: [
     {
@@ -194,6 +195,33 @@ describe('Servicios e insumos aplicados: insumos y vacunas', () => {
       productoId: PRODUCTO,
       loteId: LOTE,
       cantidad: '1.50',
+    });
+  });
+
+  it('un producto sin manejo de lote no pide lote: se agrega con productoId y cantidad, sin loteId', async () => {
+    const jeringa = { ...producto('INSUMO'), nombre: 'Jeringa 3 ml', manejaLote: false, lotes: [] };
+    const llamadas = instalarFetch({
+      ...base,
+      'GET /api/atenciones/a-1': { status: 200, body: atencion({ servicios: [linea] }) },
+      'GET /api/farmacia/productos': { status: 200, body: { items: [jeringa] } },
+      'POST /api/atenciones/a-1/insumos': { status: 201, body: { lineaId: 'l-3' } },
+    });
+    renderizarApp('/atenciones/a-1', vet());
+    const usuario = userEvent.setup();
+    await usuario.click(await screen.findByRole('button', { name: 'Agregar insumo' }));
+    await usuario.type(screen.getByRole('textbox', { name: /Buscar insumo en Farmacia/ }), 'jer');
+    await usuario.click(screen.getByRole('button', { name: 'Buscar' }));
+    await usuario.click(await screen.findByRole('button', { name: /^Elegir/ }));
+    expect(screen.queryByLabelText(/^Lote/)).not.toBeInTheDocument();
+    await usuario.click(
+      within(screen.getByRole('form', { name: 'Agregar insumo' })).getByRole('button', {
+        name: 'Agregar insumo',
+      }),
+    );
+    expect(await screen.findByText('Insumo agregado.')).toBeInTheDocument();
+    expect(llamadas.find((l) => l.method === 'POST')!.body).toEqual({
+      productoId: PRODUCTO,
+      cantidad: '1',
     });
   });
 

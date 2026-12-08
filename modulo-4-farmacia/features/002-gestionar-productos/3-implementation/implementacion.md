@@ -1,3 +1,5 @@
+<!-- // Feature M4-002 -->
+<!-- // Feature M4-012 -->
 # Implementación: Gestionar productos (M4-002)
 
 **Spec**: [gestionar_productos.md](../1-functional/gestionar_productos.md)
@@ -165,7 +167,11 @@ Ninguna (`decimal.js` ya estaba en la base).
 ## 8. Pendiente
 
 - La migración y la prueba de integración no se han ejecutado contra un PostgreSQL real (solo `prisma validate` con motores falsos). Lo que solo se comprueba allí: el índice único real y la carrera, los CHECK y las claves foráneas, la transacción producto + historial, el `NUMERIC(12,2)` y el aislamiento (T002, T007 y T013 siguen `[ ]`).
-- La alerta «Stock bajo» y que el producto se vea desde M1 (`GET /api/productos`) son de M4-011 y M4-006 (T021, T026 siguen `[ ]`).
-- El caso límite 2 con movimientos reales quedó completo en M4-003 (T025 `[x]`: adaptador real, e2e tras una entrada real y prueba de integración que se omite sin PostgreSQL). T026 sigue `[ ]`: el kardex y los lotes se conservan al archivar (comprobado en M4-003), falta que deje de ofrecerse en `GET /api/productos` (M4-006).
+- El caso límite 2 con movimientos reales quedó completo en M4-003 (T025 `[x]`: adaptador real, e2e tras una entrada real y prueba de integración que se omite sin PostgreSQL). T026 `[x]` desde M4-006: el kardex y los lotes se conservan al archivar (M4-003) y el archivado deja de ofrecerse en `GET /api/productos` (e2e de M4-006).
 - La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real.
 - T017 del plan base (enlace a esta feature) no se marca: queda para el cierre por el orquestador.
+
+## 9. Cambios posteriores
+
+- T021 quedó verificada en `test/e2e/gestionar-productos.e2e-spec.ts`. La prueba guarda un mínimo de 50 por la API de catálogo. El módulo de alertas de M4-011 devuelve una lista vacía para `STOCK_BAJO` cuando la existencia es 50. Tras reducirla a 30 mediante la API de ajustes, la alerta identifica el producto y devuelve las cantidades `30.00` y `50.00`. La suite usa el registro de movimientos en memoria de inventario, por lo que la prueba de cambio de lote y unidad registra su movimiento mediante la API de entradas.
+- En el cierre del módulo, Jest aprobó 864 pruebas del backend, omitió 113 de integración y aprobó las 340 e2e. Vitest aprobó las 149 pruebas del frontend con la configuración existente cargada directamente desde Node por un error de permisos del cargador de esbuild.

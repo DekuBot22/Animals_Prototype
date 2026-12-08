@@ -149,8 +149,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M4-006-consultar-productos-y-existencias` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M4-006-consultar-productos-y-existencias` desde `develop` (la rama la crea el usuario)
+- [x] T002 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores (hecho: tokens `LOTES_DE_SEDE_REPOSITORY_PORT` y `CONSULTAR_PRODUCTOS_Y_EXISTENCIAS_USE_CASE`, el controller y el caso de uso en `inventario.module.ts`; el caso de uso se exporta para M4-007 a M4-010; verificado: la app e2e arranca con el módulo real)
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -162,10 +162,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T003 [P] Modelo de dominio en `src/domain/model/inventario/`: `ProductoConExistencia` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T004 [P] Reutiliza los errores de dominio `PRODUCTO_NO_ENCONTRADO` (M4-002); no crea errores nuevos
-- [ ] T005 Puerto de entrada `ConsultarProductosYExistenciasUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T003 [P] Modelo de dominio en `src/domain/model/inventario/`: `ProductoConExistencia` con sus invariantes (sin NestJS ni Prisma) (hecho: `producto-con-existencia.ts` (`consolidarProductoConExistencia`, `tieneExistencia`); reutiliza `consolidarExistencia` de M4-004 para la suma)
+- [x] T004 [P] Reutiliza los errores de dominio `PRODUCTO_NO_ENCONTRADO` (M4-002); no crea errores nuevos (hecho: se reutiliza `ProductoNoEncontradoError` de M4-002; no se crean errores)
+- [x] T005 Puerto de entrada `ConsultarProductosYExistenciasUseCase` y puertos de salida (hecho: puerto de entrada `ConsultarProductosYExistenciasUseCase` y puerto de salida `LotesDeSedeRepositoryPort` (solo `listarDe`); los productos se leen con el `ProductoRepositoryPort` de M4-002)
+- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: `PrismaLotesDeSedeRepository` filtra siempre por `clinicaId` y `sedeId` (probado con cliente falso en `test/unit/inventario/lotes-de-sede-infraestructura.spec.ts`) y los productos salen del acceso a datos de M4-002, que filtra por `clinicaId`; la prueba de integración de aislamiento está escrita en `test/integration/inventario/consultar-productos-y-existencias.repository.spec.ts` pero se omite sin `TEST_DATABASE_URL`: falta ejecutarla contra PostgreSQL real)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -179,17 +179,17 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Prueba «Búsqueda»: dado amoxicilina con dos lotes vigentes y uno vencido, cuando M1 busca «amox», entonces recibe el producto con su existencia disponible y los dos lotes vigentes en orden FEFO; el vencido no aparece — técnico: búsqueda `q=amox` (`test/contract/s-m4-01.contract-spec.ts`)
-- [ ] T008 [P] [US1] Prueba «Lote agotado»: dado un lote vigente con 0, cuando se consulta el producto, entonces el lote aparece al final con cantidad 0 (`test/contract/s-m4-01.contract-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Otra sede»: dada una sede que no está entre las sedes del usuario, cuando se consulta, entonces responde que la sede no está entre las sedes del usuario — técnico: no está en el token; `403 SEDE_NO_PERMITIDA` (`test/contract/s-m4-01.contract-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «No existe»: dado un `productoId` de otra clínica, cuando se consulta, entonces responde que el producto no existe — técnico: `404 PRODUCTO_NO_ENCONTRADO` (`test/contract/s-m4-01.contract-spec.ts`)
-- [ ] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/consultar-productos-y-existencias.service.spec.ts`)
-- [ ] T012 [P] [US1] Prueba de contrato de `S-M4-01`: cada endpoint responde los campos, tipos y errores del contrato (`test/contract/s-m4-01.contract-spec.ts`)
+- [x] T007 [P] [US1] Prueba «Búsqueda»: dado amoxicilina con dos lotes vigentes y uno vencido, cuando M1 busca «amox», entonces recibe el producto con su existencia disponible y los dos lotes vigentes en orden FEFO; el vencido no aparece — técnico: búsqueda `q=amox` (`test/contract/s-m4-01.contract-spec.ts`) (hecho: e2e «Escenario «Búsqueda»…» y unitaria «Búsqueda…», más la de contrato)
+- [x] T008 [P] [US1] Prueba «Lote agotado»: dado un lote vigente con 0, cuando se consulta el producto, entonces el lote aparece al final con cantidad 0 (`test/contract/s-m4-01.contract-spec.ts`) (hecho: e2e «Escenario «Lote agotado»…» y unitaria «Lote agotado…»)
+- [x] T009 [P] [US1] Prueba «Otra sede»: dada una sede que no está entre las sedes del usuario, cuando se consulta, entonces responde que la sede no está entre las sedes del usuario — técnico: no está en el token; `403 SEDE_NO_PERMITIDA` (`test/contract/s-m4-01.contract-spec.ts`) (hecho: e2e «Escenario «Otra sede»…» (lista y detalle), unitaria y contrato `403 SEDE_NO_PERMITIDA`)
+- [x] T010 [P] [US1] Prueba «No existe»: dado un `productoId` de otra clínica, cuando se consulta, entonces responde que el producto no existe — técnico: `404 PRODUCTO_NO_ENCONTRADO` (`test/contract/s-m4-01.contract-spec.ts`) (hecho: e2e «Escenario «No existe»…», unitaria «No existe…» y contrato `404 PRODUCTO_NO_ENCONTRADO`)
+- [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/consultar-productos-y-existencias.service.spec.ts`) (hecho: `test/unit/inventario/consultar-productos-y-existencias.service.spec.ts` (16) y `lotes-de-sede-infraestructura.spec.ts` (3))
+- [x] T012 [P] [US1] Prueba de contrato de `S-M4-01`: cada endpoint responde los campos, tipos y errores del contrato (`test/contract/s-m4-01.contract-spec.ts`) (hecho: `test/contract/s-m4-01.contract.spec.ts` (se llama `.contract.spec.ts` porque Jest solo recoge `*.spec.ts`) (18, incluida la compatibilidad con las reglas con que M1-008 valida la respuesta))
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] `GET /api/productos` (S-M4-01: Consultar productos y existencias): controller con `@Roles(VETERINARIO, CAJERO, AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `NO_AUTENTICADO`, `PROHIBIDO`, `SEDE_NO_PERMITIDA`
-- [ ] T014 [US1] `GET /api/productos/{productoId}` (S-M4-01: Consultar productos y existencias): controller con `@Roles(VETERINARIO, CAJERO, AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `PRODUCTO_NO_ENCONTRADO`, `NO_AUTENTICADO`, `PROHIBIDO`, `SEDE_NO_PERMITIDA`
+- [x] T013 [US1] `GET /api/productos` (S-M4-01: Consultar productos y existencias): controller con `@Roles(VETERINARIO, CAJERO, AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `NO_AUTENTICADO`, `PROHIBIDO`, `SEDE_NO_PERMITIDA` (hecho: `GET /api/productos` en `consultar-productos-y-existencias.controller.ts`)
+- [x] T014 [US1] `GET /api/productos/{productoId}` (S-M4-01: Consultar productos y existencias): controller con `@Roles(VETERINARIO, CAJERO, AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `PRODUCTO_NO_ENCONTRADO`, `NO_AUTENTICADO`, `PROHIBIDO`, `SEDE_NO_PERMITIDA` (hecho: `GET /api/productos/{productoId}` en el mismo controller; un id que no es uuid responde 404 `PRODUCTO_NO_ENCONTRADO`)
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -199,8 +199,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T015 Cubrir con prueba y código: Los productos archivados no aparecen.
-- [ ] T016 Cubrir con prueba y código: Máximo 100 resultados por página.
+- [x] T015 Cubrir con prueba y código: Los productos archivados no aparecen. (hecho: e2e «Caso límite «Los productos archivados no aparecen»…» y unitaria; solo se listan productos ACTIVOS)
+- [x] T016 Cubrir con prueba y código: Máximo 100 resultados por página. (hecho: e2e «Caso límite «Máximo 100 resultados por página»…» y unitaria: 100 válido, 101, 0 o texto es 400 `DATOS_INVALIDOS`)
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -208,12 +208,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T017 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T018 Verificar NFR-001 — Rendimiento: la consulta responde de forma casi inmediata para quien la usa. — *técnico*: p95 < 200 ms
-- [ ] T019 Verificar NFR-002 — Compatibilidad: agregar campos no rompe el contrato.
-- [ ] T020 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-006-consultar-productos-y-existencias.md` con `docs/test-case-template.md`
-- [ ] T022 Revisar la marca `// Feature M4-006` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T017 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores (hecho: e2e «T017: /docs-json documenta las 2 rutas…»)
+- [ ] T018 Verificar NFR-001 — Rendimiento: la consulta responde de forma casi inmediata para quien la usa. — *técnico*: p95 < 200 ms (hecho: la lista usa una consulta de productos y una de lotes por página (sin N+1) y la prueba de integración con 3.000 productos (p95 < 200 ms) está escrita; se omite sin `TEST_DATABASE_URL`: falta medirlo sobre PostgreSQL real)
+- [x] T019 Verificar NFR-002 — Compatibilidad: agregar campos no rompe el contrato. (hecho: las respuestas traen exactamente los campos del contrato (contrato y e2e «NFR-002…»); que agregar campos no rompe al consumidor se comprobó ejecutando el validador real de M1-008 contra respuestas reales de M4 y por la prueba de M1 «un campo de más que M4 agregue se ignora»)
+- [x] T020 Medir los criterios de éxito SC-001 con las pruebas de esta feature (hecho: SC-001 con las 18 pruebas de contrato sobre lista, detalle, lote sin vencimiento, existencia negativa y lote en 0)
+- [x] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-006-consultar-productos-y-existencias.md` con `docs/test-case-template.md` (hecho: `3-implementation/implementacion.md` y `4-testing/TC-006-consultar-productos-y-existencias.md`)
+- [x] T022 Revisar la marca `// Feature M4-006` en todos los archivos y que `npm test` y `npm run lint` pasen (hecho: marca `// Feature M4-006` en todos los archivos nuevos (y en los compartidos que se tocaron); `npm test` y `npm run lint` en verde)
 
 ---
 

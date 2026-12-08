@@ -103,9 +103,9 @@ test/
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M4-010-descontar-productos-vendidos` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T003 Declarar en la topología la cola `farmacia.venta-mostrador-registrada`, `farmacia.venta-mostrador-registrada.retry.30s` y `farmacia.venta-mostrador-registrada.dlq`, enlazada a `facturacion.venta-mostrador.registrada`
+- [ ] T001 Crear la rama `feature/M4-010-descontar-productos-vendidos` desde `develop` (la ejecuta el usuario)
+- [x] T002 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T003 Declarar en la topología la cola `farmacia.venta-mostrador-registrada`, `farmacia.venta-mostrador-registrada.retry.30s` y `farmacia.venta-mostrador-registrada.dlq`, enlazada a `facturacion.venta-mostrador.registrada` (hecho: la cola consumida ya estaba en `colasConsumidas` de `src/infrastructure/config/modulo.config.ts` (feature M4-010, `farmacia.venta-mostrador-registrada`, routing key `facturacion.venta-mostrador.registrada`) y la topología común (`topologia.ts`) declara `.retry.30s` y `.dlq`; el consumidor la usa y una e2e y la prueba de contrato comprueban su configuración. Falta: comprobar con RabbitMQ real que las colas quedan declaradas y enlazadas)
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -117,10 +117,10 @@ test/
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `SalidaVenta` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 Puerto de entrada `DescontarProductosVendidosUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T007 Consumidor `VentaMostradorRegistradaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería)
+- [x] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `SalidaVenta` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 Puerto de entrada `DescontarProductosVendidosUseCase` y puertos de salida
+- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: `PrismaSalidaVentaRepository` filtra siempre por `clinicaId` (probado con cliente falso) y la prueba de aislamiento está escrita en `test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`. Falta: ejecutar esa prueba contra PostgreSQL real (se omite sin `TEST_DATABASE_URL`))
+- [x] T007 Consumidor `VentaMostradorRegistradaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -134,17 +134,17 @@ test/
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Descuento»: dado alimento con un lote de 10, cuando llega una venta de 2, entonces el lote queda en 8 con una `SALIDA_VENTA` (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Varios lotes»: dado lotes de 1 y de 5, cuando llega una venta de 3, entonces salen 1 del primero y 2 del segundo (FEFO) (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`)
-- [ ] T010 [P] [US1] Prueba «No alcanza»: dado un lote con 1, cuando llega una venta de 3, entonces sale 1 del lote y 2 del lote técnico `SIN-LOTE`, que queda en −2 con alerta (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Solo vencidos»: dado un producto con un único lote, vencido, y existencia, cuando llega una venta de 2, entonces no se toca el lote vencido: salen 2 del lote técnico `SIN-LOTE`, que queda en negativo con alerta (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Reenvío»: dada la misma venta, cuando llega otra vez, entonces no se descuenta dos veces (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`)
-- [ ] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/descontar-productos-vendidos.service.spec.ts`)
-- [ ] T014 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `VENTA_MOSTRADOR_REGISTRADA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/venta-mostrador-registrada.consumo.contract-spec.ts`)
+- [ ] T008 [P] [US1] Prueba «Descuento»: dado alimento con un lote de 10, cuando llega una venta de 2, entonces el lote queda en 8 con una `SALIDA_VENTA` (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Descuento» está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
+- [ ] T009 [P] [US1] Prueba «Varios lotes»: dado lotes de 1 y de 5, cuando llega una venta de 3, entonces salen 1 del primero y 2 del segundo (FEFO) (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Varios lotes» está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
+- [ ] T010 [P] [US1] Prueba «No alcanza»: dado un lote con 1, cuando llega una venta de 3, entonces sale 1 del lote y 2 del lote técnico `SIN-LOTE`, que queda en −2 con alerta (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`). M4-011 comprueba ese saldo y la alerta `EXISTENCIA_NEGATIVA` con el consumidor real y acceso a datos en memoria. Falta ejecutar la integración con PostgreSQL real (`TEST_DATABASE_URL`). <!-- Feature M4-011 -->
+- [ ] T011 [P] [US1] Prueba «Solo vencidos»: dado un producto con un único lote vencido y existencia, cuando llega una venta de 2, entonces el lote vencido conserva su saldo y salen 2 del lote técnico `SIN-LOTE`, que queda en negativo con alerta (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`). M4-011 comprueba ambos saldos y la alerta con el consumidor real y acceso a datos en memoria. Falta ejecutar la integración con PostgreSQL real (`TEST_DATABASE_URL`). <!-- Feature M4-011 -->
+- [ ] T012 [P] [US1] Prueba «Reenvío»: dada la misma venta, cuando llega otra vez, entonces no se descuenta dos veces (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Reenvío» está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
+- [x] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/descontar-productos-vendidos.service.spec.ts`)
+- [x] T014 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `VENTA_MOSTRADOR_REGISTRADA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/venta-mostrador-registrada.consumo.contract-spec.ts`) (el archivo se llama `venta-mostrador-registrada.consumo.spec.ts` porque Jest solo recoge `*.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T015 [US1] Caso de uso `DescontarProductosVendidosService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
+- [ ] T015 [US1] Caso de uso `DescontarProductosVendidosService` con la reacción de los requisitos funcionales y su clave natural de idempotencia — lógica y dobles en memoria hechos; concurrencia sobre PostgreSQL pendiente
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -154,8 +154,8 @@ test/
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T016 Cubrir con prueba y código: La venta sale de los lotes no vencidos en orden FEFO; lo que falte (también si solo hay lotes vencidos) sale del lote técnico «sin lote», que puede quedar en negativo con alerta.
-- [ ] T017 Cubrir con prueba y código: Si la línea ya tiene movimientos, no se vuelve a repartir (idempotencia por línea).
+- [x] T016 Cubrir con prueba y código: La venta sale de los lotes no vencidos en orden FEFO. El faltante, incluso si solo hay lotes vencidos, sale del lote técnico «sin lote» y puede dejarlo en negativo con alerta. Las pruebas de M4-010 cubren el reparto FEFO. Las e2e «No alcanza» y «Solo vencidos» de M4-011 verifican `EXISTENCIA_NEGATIVA` en `SIN-LOTE`. <!-- Feature M4-011 -->
+- [ ] T017 Cubrir con prueba y código: Si la línea ya tiene movimientos, no se vuelve a repartir (idempotencia por línea). — lógica y dobles en memoria hechos; concurrencia sobre PostgreSQL pendiente
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -163,10 +163,10 @@ test/
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T018 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s
-- [ ] T019 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T020 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-010-descontar-productos-vendidos.md` con `docs/test-case-template.md`
-- [ ] T021 Revisar la marca `// Feature M4-010` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [ ] T018 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s (hecho: la e2e mide menos de 5 s con el doble de mensajería en memoria. Falta: medirlo con RabbitMQ y PostgreSQL reales)
+- [x] T019 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T020 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-010-descontar-productos-vendidos.md` con `docs/test-case-template.md`
+- [x] T021 Revisar la marca `// Feature M4-010` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -205,3 +205,11 @@ test/
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
 - Decisión de diseño (por confirmar con el equipo): la venta sale de los lotes no vencidos en orden FEFO; lo que falte, incluso si solo hay lotes vencidos, sale del lote técnico «sin lote», que puede quedar en negativo y genera una alerta.
+- Decisión de diseño (por confirmar con el equipo): reparto por línea. Para cada línea, primero se toman los candados de todos los lotes candidatos del producto en la sede (vigentes con existencia y el técnico) y después se calcula el reparto FEFO con las existencias que devuelve el candado, para que dos avisos simultáneos no repartan sobre saldos viejos. Un aviso con varias líneas junta los lotes de todas las líneas y los bloquea una sola vez, en orden ascendente de `loteId`, antes de mover nada; las líneas siguientes reparten sobre el saldo que dejó la anterior. Lo que falte, también si solo hay lotes vencidos, sale del lote técnico `SIN-LOTE`, que puede quedar negativo. Antes de tomar cualquier candado se asegura el lote técnico de TODOS los productos de las líneas pendientes (con y sin manejo de lote), en orden ascendente de `productoId`, con `Lote.nuevo` + `asegurar` como M4-007, y esos ids entran con los demás candidatos al bloqueo en orden ascendente de `loteId`: ningún INSERT ocurre después del primer candado, así dos avisos con productos en orden cruzado no se interbloquean.
+- Decisión de diseño (por confirmar con el equipo): puede quedar un lote técnico en 0 para un producto con manejo de lote que nunca tuvo faltante; M4-006 ya lo excluye de lo que se ofrece.
+- Decisión de diseño (por confirmar con el equipo): producto sin manejo de lote: todo sale del lote técnico `SIN-LOTE` de la sede (se crea si falta), aunque haya otros lotes.
+- Decisión de diseño (por confirmar con el equipo): idempotencia por línea. Una línea puede generar varios movimientos (uno por lote). `uq_movimiento_origen_linea` ya es única sobre `(clinica_id, origen_tipo, origen_linea_id, lote_id)` (M4-003), así que admite varios lotes por la misma línea y no hace falta migración nueva. La revisión «la línea ya tiene movimientos» (`origen_tipo = VENTA_MOSTRADOR`) se hace antes y después de tomar los candados.
+- Decisión de diseño (por confirmar con el equipo): producto desconocido en la clínica: el aviso completo va a revisión manual (`REVISION_MANUAL` con `PRODUCTO_NO_ENCONTRADO`, DLQ sin reintentos) y no se descuenta nada. Producto archivado: se descuenta igual (BR-001). Sede desconocida: M4 no tiene catálogo de sedes ni llama a otros módulos, así que no puede reconocerla; hoy una sede sin lotes se trata como cualquier otra (todo el faltante va al técnico de esa sede). El orquestador decidió aceptar la sede tal como venga: los hechos no se rechazan y M3 valida la sede del cajero; por eso la decisión 4 del encargo sobre sede desconocida no se cumple.
+- Decisión de diseño (por confirmar con el equipo): «vencido» se decide con el día local de la clínica en el momento de la venta (`registradaEn` en la `zonaHoraria` del sobre), no con la hora de procesamiento: el día del vencimiento todavía cuenta.
+- Decisión de diseño (por confirmar con el equipo): «alerta». M4-011 calcula `EXISTENCIA_NEGATIVA` a partir del saldo del lote técnico. El kárdex y la consulta de existencias también muestran el saldo negativo y el consumidor registra una advertencia, como M4-007.
+- Decisión de diseño (por confirmar con el equipo): violaciones permanentes de la base al escribir el movimiento (CHECK, clave foránea, valor fuera de rango) se lanzan como `MOVIMIENTO_NO_REGISTRABLE` (409) para ir a `REVISION_MANUAL` + DLQ en vez de reintentarse cinco veces, con el mismo criterio de M4-008. La traducción vive solo dentro de M4-010 (`PrismaMovimientoVentaRepository`, usado solo por este servicio); el `mover` compartido de M4-003 quedó como estaba y la solución general para todo el módulo queda pendiente. La violación de `uq_movimiento_origen_linea` no cuenta: es una carrera entre avisos de la misma línea y el reintento la resuelve.

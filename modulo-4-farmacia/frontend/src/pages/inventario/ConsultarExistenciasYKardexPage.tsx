@@ -1,10 +1,16 @@
 // Feature M4-004
+// Feature M4-005 (cada lote lleva «Ajustar», que abre «Existencias · Ajustar»)
 // Pantalla «Existencias y kardex» (/inventario): el auxiliar de farmacia (y el administrador) ve cuánto
 // hay de cada producto en la sede activa y en qué lotes, y abre el kardex de un producto. «Existencia
 // disponible» = suma de los lotes no vencidos (con los negativos y «sin lote»); los vencidos se
 // muestran aparte, señalados, y no suman. Se vuelve a cargar sola al cambiar la sede activa.
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { listarExistencias, type ExistenciaApi, type Pagina } from '../../api/existencias';
+import {
+  listarExistencias,
+  type ExistenciaApi,
+  type LoteConsultadoApi,
+  type Pagina,
+} from '../../api/existencias';
 import { mensajeDe } from '../../api/http';
 import { CATEGORIAS, type Categoria } from '../../api/productos';
 import { useSedeActiva } from '../../auth/sedeActiva';
@@ -14,6 +20,7 @@ import { Card } from '../../components/ui/Card';
 import { Cargando, ErrorDeCarga, Vacio } from '../../components/ui/Estados';
 import pantalla from '../../components/ui/Pantalla.module.css';
 import { Paginacion } from '../../components/ui/Paginacion';
+import { Notice } from '../../components/ui/Notice';
 import { Pill } from '../../components/ui/Pill';
 import tabla from '../../components/ui/Tabla.module.css';
 import { formatearFecha } from '../../lib/fechas';
@@ -22,6 +29,7 @@ import { ETIQUETA_CATEGORIA, ETIQUETA_UNIDAD } from '../catalogo/productos-etiqu
 import styles from './ConsultarExistenciasYKardex.module.css';
 import { cantidadConSigno, nombreDeLote } from './existencias-etiquetas';
 import { KardexModal } from './KardexModal';
+import { RegistrarAjusteDeInventario } from './RegistrarAjusteDeInventario';
 
 const TAMANO_PAGINA = 20;
 
@@ -39,6 +47,12 @@ export function ConsultarExistenciasYKardexPage() {
   const [kardex, setKardex] = useState<{ producto: ExistenciaApi; sedeId: string | null } | null>(
     null,
   );
+  const [ajuste, setAjuste] = useState<{
+    producto: ExistenciaApi;
+    lote?: LoteConsultadoApi;
+    sedeId: string | null;
+  } | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   // Una respuesta que llega tarde, de una sede que ya no es la activa, no pisa a la actual.
   const ultima = useRef(0);
 
@@ -47,6 +61,7 @@ export function ConsultarExistenciasYKardexPage() {
     setPagina(1);
     setDatos(null);
     setErrorCarga(null);
+    setAviso(null);
   }, [sedeId]);
 
   const cargar = useCallback(async () => {
@@ -78,6 +93,24 @@ export function ConsultarExistenciasYKardexPage() {
   }
 
   const hayFiltros = filtroTexto !== '' || categoria !== '' || soloBajoMinimo;
+  const ajusteAbierto = ajuste && ajuste.sedeId === sedeId ? ajuste : null;
+  const boton = (p: ExistenciaApi, l: LoteConsultadoApi) => (
+    <Button
+      variant="secondary"
+      aria-label={`Ajustar lote ${nombreDeLote(l.codigoLote)} de ${p.nombre}`}
+      onClick={() => {
+        setAviso(null);
+        setAjuste({ producto: p, lote: l, sedeId });
+      }}
+    >
+      Ajustar
+    </Button>
+  );
+  async function ajustado(mensaje: string) {
+    setAjuste(null);
+    setAviso(mensaje);
+    await cargar();
+  }
   const kardexAbierto = kardex && kardex.sedeId === sedeId ? kardex.producto : null;
 
   return (
@@ -143,6 +176,8 @@ export function ConsultarExistenciasYKardexPage() {
           Buscar
         </Button>
       </form>
+
+      {aviso && <Notice variant="success" title={aviso} />}
 
       {errorCarga ? (
         <ErrorDeCarga mensaje={errorCarga} onReintentar={() => void cargar()} />
@@ -213,6 +248,7 @@ export function ConsultarExistenciasYKardexPage() {
                                   {l.negativo && (
                                     <Pill label="Negativo: ajustar" variant="warning" />
                                   )}
+                                  {boton(p, l)}
                                 </li>
                               ))}
                             </ul>
@@ -235,6 +271,7 @@ export function ConsultarExistenciasYKardexPage() {
                                       </span>
                                       <span>{cantidadConSigno(l.cantidadDisponible)}</span>
                                       <Pill label="Vencido" variant="warning" />
+                                      {boton(p, l)}
                                     </li>
                                   ))}
                                 </ul>
@@ -245,6 +282,16 @@ export function ConsultarExistenciasYKardexPage() {
                       </td>
                       <td>
                         <div className={styles.acciones}>
+                          <Button
+                            variant="secondary"
+                            aria-label={`Ajustar otro lote de ${p.nombre}`}
+                            onClick={() => {
+                              setAviso(null);
+                              setAjuste({ producto: p, sedeId });
+                            }}
+                          >
+                            Otro lote
+                          </Button>
                           <Button
                             variant="secondary"
                             aria-label={`Ver kardex de ${p.nombre}`}
@@ -267,6 +314,15 @@ export function ConsultarExistenciasYKardexPage() {
             onCambiar={setPagina}
           />
         </Card>
+      )}
+
+      {ajusteAbierto && (
+        <RegistrarAjusteDeInventario
+          producto={ajusteAbierto.producto}
+          lote={ajusteAbierto.lote}
+          onCerrar={() => setAjuste(null)}
+          onRegistrado={ajustado}
+        />
       )}
 
       {kardexAbierto && (

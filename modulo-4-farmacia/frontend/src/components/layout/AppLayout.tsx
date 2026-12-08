@@ -1,4 +1,6 @@
 // Feature BASE
+// Feature M4-012
+// Feature M4-011 (el enlace «Alertas» del menú lleva el indicador con el total de alertas de la sede)
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
@@ -16,7 +18,11 @@ import {
 import { formatearHora } from '../../lib/fechas';
 import { etiquetaRol, pantallasDe } from '../../lib/roles';
 import styles from './AppLayout.module.css';
+import { IndicadorDeAlertas } from './IndicadorDeAlertas';
 import { SedeActiva } from './SedeActiva';
+
+// Feature M4-011
+const RUTA_DE_ALERTAS = '/inventario/alertas';
 
 export function AppLayout() {
   const { sesion, cerrarSesion } = useAuth();
@@ -92,9 +98,12 @@ export function AppLayout() {
                 <NavLink
                   key={pantalla.ruta}
                   to={pantalla.ruta}
-                  className={({ isActive }) => `${styles.enlace} ${isActive ? styles.activo : ''}`}
+                  className={({ isActive }) =>
+                    `${styles.enlace} ${isActive ? styles.activo : ''} ${pantalla.ruta === RUTA_DE_ALERTAS ? styles.conIndicador : ''}`
+                  }
                 >
                   {pantalla.titulo}
+                  {pantalla.ruta === RUTA_DE_ALERTAS && <IndicadorDeAlertas />}
                 </NavLink>
               ))
             )}
@@ -115,7 +124,7 @@ export function AppLayout() {
       </aside>
 
       <main className={styles.contenido}>
-        <Outlet />
+        <Outlet context={sedes} />
       </main>
     </div>
   );

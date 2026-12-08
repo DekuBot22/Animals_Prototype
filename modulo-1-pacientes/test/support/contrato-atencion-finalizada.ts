@@ -23,8 +23,12 @@ export const RUTA_COPIA_M1_009 = join(
 export interface CampoContrato {
   /** Ruta tal como está en el contrato: `tipo`, `mascota.nombre`, `servicios[].lineaId`. */
   campo: string;
+  /** Tipo base (`uuid`); la parte «| null» del contrato queda en `admiteNulo`. */
   tipo: string;
+  /** `Sí` o `Sí si ...` (obligatorio, con condición): el campo siempre viaja. */
   obligatorio: boolean;
+  /** El tipo del contrato es «X | null»: nulo es válido solo en la condición de la columna Obligatorio. */
+  admiteNulo: boolean;
   regla: string;
 }
 
@@ -60,15 +64,17 @@ export function leerContrato(texto: string): Contrato {
     .split('\n')
     .filter((l) => l.startsWith('| ') && !l.startsWith('| Campo') && !l.startsWith('|---'))
     .map((l) =>
+      // Las barras dentro de una celda van escapadas (`uuid \| null`): no separan columnas.
       l
-        .split('|')
+        .split(/(?<!\\)\|/)
         .slice(1, -1)
-        .map((c) => c.trim()),
+        .map((c) => c.replace(/\\\|/g, '|').trim()),
     )
     .map(([campo, tipo, obligatorio, regla]) => ({
       campo,
-      tipo,
-      obligatorio: obligatorio === 'Sí',
+      tipo: tipo.replace(/\s*\|\s*null$/, ''),
+      obligatorio: obligatorio.startsWith('Sí'),
+      admiteNulo: /\|\s*null$/.test(tipo),
       regla,
     }));
 
@@ -188,6 +194,9 @@ export function problemasContraContrato(sobre: SobreEvento): string[] {
     }
     for (const v of valores) {
       if (v === null) {
+        // Decisión de diseño (por confirmar): solo `insumos[].loteId` y `codigoLote` admiten nulo,
+        // y van juntos (se comprueba abajo); para cualquier otro campo obligatorio, nulo es error.
+        if (c.admiteNulo) continue;
         if (c.obligatorio) malo(`${c.campo} es obligatorio y viene nulo`);
         continue;
       }
@@ -217,6 +226,11 @@ export function problemasContraContrato(sobre: SobreEvento): string[] {
   for (const i of (datos.insumos ?? []) as Objeto[]) {
     if (!impuestosInsumo.includes(String(i.categoriaImpuesto)))
       malo('categoriaImpuesto insumo fuera del contrato');
+  }
+  // Insumos sin lote (producto con manejaLote = false): loteId y codigoLote nulos, siempre los dos.
+  for (const i of (datos.insumos ?? []) as Objeto[]) {
+    if ((i.loteId === null) !== (i.codigoLote === null))
+      malo('insumos[]: loteId y codigoLote van los dos con valor o los dos nulos');
   }
   const tipo = String(datos.tipo);
   if (datos.hospitalizacionId !== null && tipo !== 'EVOLUCION')

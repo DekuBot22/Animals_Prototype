@@ -1,4 +1,5 @@
 // Feature M4-003
+// Feature M4-012
 // Acceso a datos de las entradas de mercancía. Siempre con `clinicaId`. No hay `update` ni `delete`:
 // una entrada no se edita.
 import { Prisma, type PrismaClient } from '@prisma/client';
@@ -27,6 +28,7 @@ const aEntrada = (f: Prisma.EntradaMercanciaGetPayload<object>) =>
     observaciones: f.observaciones,
     recibidaEn: f.recibidaEn,
     recibidaPor: f.recibidaPor,
+    ordenCompraId: f.ordenCompraId,
   });
 
 export class PrismaEntradaMercanciaRepository implements EntradaMercanciaRepositoryPort {
@@ -48,6 +50,7 @@ export class PrismaEntradaMercanciaRepository implements EntradaMercanciaReposit
           observaciones: entrada.observaciones,
           recibidaEn: entrada.recibidaEn,
           recibidaPor: entrada.recibidaPor,
+          ...(entrada.ordenCompraId ? { ordenCompraId: entrada.ordenCompraId } : {}),
         },
       });
     } catch (error) {

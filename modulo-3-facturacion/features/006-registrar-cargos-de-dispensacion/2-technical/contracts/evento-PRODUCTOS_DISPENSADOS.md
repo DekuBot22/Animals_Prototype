@@ -32,12 +32,14 @@
 | items[].lineaId | uuid | Sí | Clave de idempotencia de la línea |
 | items[].productoId | uuid | Sí |  |
 | items[].nombre | string | Sí |  |
-| items[].loteId | uuid | Sí |  |
-| items[].codigoLote | string | Sí |  |
-| items[].cantidad | decimal | Sí | > 0 |
+| items[].loteId | uuid \| null | Sí si el producto maneja lote; `null` si no | Obligatorio si el producto tiene `manejaLote = true`; `null` si `manejaLote = false` |
+| items[].codigoLote | string \| null | Sí si el producto maneja lote; `null` si no | `null` exactamente cuando `loteId` es `null` |
+| items[].cantidad | decimal | Sí | > 0, máx. 2 decimales |
 | items[].unidad | string | Sí |  |
 | items[].precioBase | decimal | Sí | Precio unitario de M4 al dispensar |
 | items[].categoriaImpuesto | enum | Sí |  |
+
+> **Decisión de diseño (por confirmar con el equipo)**: para productos con `manejaLote = false`, en `ATENCION_FINALIZADA` `insumos[]` y en `PRODUCTOS_DISPENSADOS` `items[]`, `loteId` y `codigoLote` van en `null`; para productos con `manejaLote = true` son obligatorios. Farmacia descuenta las unidades sin lote de su lote técnico «sin lote» de la sede. `VACUNA_APLICADA` no cambia (las vacunas siempre manejan lote).
 
 ### Ejemplo (sobre completo)
 

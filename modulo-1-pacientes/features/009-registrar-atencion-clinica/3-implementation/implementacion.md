@@ -99,3 +99,7 @@ Si cualquier paso falla, la transacción se revierte completa: la atención sigu
 5. La pantalla pide el identificador de la mascota (llega por `?mascotaId=&citaId=&hospitalizacionId=` desde M2) y no trae buscador; «Finalizar» guarda lo escrito y luego finaliza con la versión nueva.
 6. `GET /api/atenciones` exige `estado=BORRADOR` (único filtro de la spec) y devuelve solo los del veterinario del token.
 7. El detalle devuelve las líneas de servicio e insumo; receta, consentimientos y adendas se agregan con M1-011, M1-012 y M1-014.
+
+## 4. Nota 2026-12-04: insumos sin lote
+
+El contrato admite `loteId` y `codigoLote` en `null` en `insumos[]` de `ATENCION_FINALIZADA` cuando el producto no maneja lote (decisión de diseño por confirmar con el equipo; detalle en `010-registrar-servicios-e-insumos-aplicados/3-implementation/implementacion.md`, sección 5). El sobre de M1-009 los publica en `null` para esos insumos. Su prueba de contrato (`test/contract/atencion-finalizada.publicacion.spec.ts`) acepta `null` solo en esos dos campos de los insumos y siempre juntos; en cualquier otro campo obligatorio, `null` sigue siendo error. La copia del contrato de esta feature se actualizó con la raíz.

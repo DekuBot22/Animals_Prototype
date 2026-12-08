@@ -23,7 +23,7 @@
 | items[] | array | Sí | Al menos uno |
 | items[].lineaId | uuid | Sí | Clave de idempotencia de la línea |
 | items[].productoId | uuid | Sí |  |
-| items[].cantidad | decimal | Sí | > 0 |
+| items[].cantidad | decimal | Sí | > 0, máx. 2 decimales |
 | items[].unidad | string | Sí |  |
 
 ### Ejemplo (sobre completo)

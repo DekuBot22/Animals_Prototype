@@ -1,4 +1,5 @@
 // Feature M4-004
+// Feature M4-009 (`fefo` se exporta para que `AsignadorFefo` use el mismo orden)
 // Existencia disponible de un producto en una sede (decisión de diseño por confirmar): es la suma de
 // los lotes NO vencidos, incluidos los negativos y el lote técnico SIN-LOTE. Los lotes vencidos se
 // listan aparte (al final, señalados) y no suman. Vencido = su fecha es anterior a hoy en la zona de
@@ -27,7 +28,7 @@ export interface ExistenciaConsolidada {
 
 const SIN_VENCIMIENTO_AL_FINAL = '9999-99-99';
 
-function fefo(a: Lote, b: Lote): number {
+export function fefo(a: Lote, b: Lote): number {
   const fa = a.fechaVencimiento ?? SIN_VENCIMIENTO_AL_FINAL;
   const fb = b.fechaVencimiento ?? SIN_VENCIMIENTO_AL_FINAL;
   if (fa !== fb) return fa < fb ? -1 : 1;

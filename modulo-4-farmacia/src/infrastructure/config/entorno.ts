@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M4-012
 // Variables de entorno: se validan al arrancar (el servicio no sube con una configuración rota).
 import { MODULO } from './modulo.config';
 import type { ConfiguracionModulo } from './modulo.config.tipos';
@@ -33,6 +34,41 @@ type Variables = Record<string, string | undefined>;
 
 function texto(env: Variables, nombre: string): string {
   return (env[nombre] ?? '').trim();
+}
+
+export interface ConfiguracionSmtp {
+  host: string;
+  puerto: number;
+  remitente: string;
+  seguro: boolean;
+  requiereTls: boolean;
+  credenciales?: { usuario: string; clave: string };
+}
+
+export function configurarSmtpDeCompras(env: Variables = process.env): ConfiguracionSmtp {
+  const problemas: string[] = [];
+  const puerto = Number(texto(env, 'FARMACIA_SMTP_PORT') || '1025');
+  const seguro = texto(env, 'FARMACIA_SMTP_SEGURO') || 'false';
+  const requiereTls = texto(env, 'FARMACIA_SMTP_REQUIERE_TLS') || 'false';
+  if (!Number.isInteger(puerto) || puerto < 1 || puerto > 65535) {
+    problemas.push('FARMACIA_SMTP_PORT debe ser un entero entre 1 y 65535');
+  }
+  if (seguro !== 'true' && seguro !== 'false') {
+    problemas.push('FARMACIA_SMTP_SEGURO debe ser true o false');
+  }
+  if (requiereTls !== 'true' && requiereTls !== 'false') {
+    problemas.push('FARMACIA_SMTP_REQUIERE_TLS debe ser true o false');
+  }
+  if (problemas.length) throw new EntornoInvalidoError(problemas);
+  const usuario = texto(env, 'FARMACIA_SMTP_USUARIO');
+  return {
+    host: texto(env, 'FARMACIA_SMTP_HOST') || '127.0.0.1',
+    puerto,
+    remitente: texto(env, 'FARMACIA_SMTP_REMITENTE') || 'farmacia@example.test',
+    seguro: seguro === 'true',
+    requiereTls: requiereTls === 'true',
+    ...(usuario ? { credenciales: { usuario, clave: env.FARMACIA_SMTP_CLAVE ?? '' } } : {}),
+  };
 }
 
 function esUrlHttp(valor: string): boolean {

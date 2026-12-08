@@ -37,7 +37,7 @@
 | items[].itemId | uuid | Sí |  |
 | items[].productoId | uuid | No | Nulo si el medicamento no está en el catálogo de M4 (se compra afuera) |
 | items[].descripcion | string | Sí | Nombre y concentración |
-| items[].cantidad | decimal | Sí | > 0 |
+| items[].cantidad | decimal | Sí | > 0, máx. 2 decimales |
 | items[].unidad | string | Sí |  |
 | items[].indicaciones | string | Sí | Dosis, frecuencia y duración |
 

@@ -1,8 +1,11 @@
 // Feature M4-003
+// Feature M4-005 (ajustes en memoria)
 // Dobles en memoria de los puertos de inventario: las pruebas unitarias y e2e no usan Prisma.
 // Reproducen lo que hace la base: filtro por clínica, el lote único por (clínica, sede, producto,
 // código), el incremento de la existencia sin leer antes, el kardex que solo recibe inserciones y
 // el movimiento único por (origen, línea, lote).
+import type { AjusteInventario } from '../../src/domain/model/inventario/ajuste-inventario';
+import type { AjusteInventarioRepositoryPort } from '../../src/domain/ports/out/inventario/ajuste-inventario.repository.port';
 import { LoteNoValidoError } from '../../src/domain/errors/lote-no-valido.error';
 import type {
   EntradaItem,
@@ -40,6 +43,9 @@ export class AlmacenInventario {
   movimientos: MovimientoInventario[] = [];
   entradas = new Map<string, EntradaMercancia>();
   items: EntradaItem[] = [];
+  ajustes: AjusteInventario[] = [];
+  /** Cuántos `crear` de ajustes fallan (para probar que la transacción deshace todo). */
+  fallosDeAjustePendientes = 0;
   /** Cuántos `mover` fallan (para probar que la transacción deshace todo). */
   fallosDeMoverPendientes = 0;
   contadorDeIds = 0;
@@ -50,11 +56,13 @@ export class AlmacenInventario {
     const movimientos = [...this.movimientos];
     const entradas = new Map(this.entradas);
     const items = [...this.items];
+    const ajustes = [...this.ajustes];
     return () => {
       this.lotes = lotes;
       this.movimientos = movimientos;
       this.entradas = entradas;
       this.items = items;
+      this.ajustes = ajustes;
     };
   }
 
@@ -230,5 +238,53 @@ export class MovimientosProductoDelKardexMemoria implements MovimientosProductoP
     return this.almacen.movimientos.some(
       (m) => m.clinicaId === clinicaId && m.productoId === productoId,
     );
+  }
+}
+
+/** Ajustes en memoria. `bloquearLote` solo lee: en memoria no hay concurrencia real. */
+export class AjustesInventarioMemoria implements AjusteInventarioRepositoryPort {
+  constructor(private readonly almacen: AlmacenInventario) {}
+
+  async bloquearLote(
+    clinicaId: string,
+    sedeId: string,
+    productoId: string,
+    loteId: string,
+  ): Promise<Lote | null> {
+    const lote = this.almacen.lotes.get(loteId);
+    return lote &&
+      lote.clinicaId === clinicaId &&
+      lote.sedeId === sedeId &&
+      lote.productoId === productoId
+      ? lote
+      : null;
+  }
+
+  async listarLotesDeProducto(
+    clinicaId: string,
+    sedeId: string,
+    productoId: string,
+  ): Promise<Lote[]> {
+    return [...this.almacen.lotes.values()]
+      .filter(
+        (l) => l.clinicaId === clinicaId && l.sedeId === sedeId && l.productoId === productoId,
+      )
+      .sort((a, b) =>
+        a.fechaVencimiento === b.fechaVencimiento
+          ? a.codigoLote.localeCompare(b.codigoLote)
+          : a.fechaVencimiento === null
+            ? 1
+            : b.fechaVencimiento === null
+              ? -1
+              : a.fechaVencimiento.localeCompare(b.fechaVencimiento),
+      );
+  }
+
+  async crear(ajuste: AjusteInventario): Promise<void> {
+    if (this.almacen.fallosDeAjustePendientes > 0) {
+      this.almacen.fallosDeAjustePendientes -= 1;
+      throw new Error('Falló el acceso a datos de ajustes de inventario (simulado)');
+    }
+    this.almacen.ajustes.push(ajuste);
   }
 }

@@ -117,8 +117,11 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 | Columna | Tipo | Regla |
 |---|---|---|
-| id | uuid | PK = `itemId` de M1 |
+| id | uuid | PK propia, generada por M4 (el `itemId` de M1 no es global: puede repetirse entre recetas) |
+| clinica_id | uuid |  |
 | receta_id | uuid | FK |
+| item_id | uuid | `itemId` de M1; `UNIQUE (clinica_id, receta_id, item_id)` |
+| orden | integer | Desde 1; `UNIQUE (clinica_id, receta_id, orden)` |
 | producto_id | uuid | Nulo si se compra afuera |
 | descripcion, unidad, indicaciones | text |  |
 | cantidad_prescrita | numeric(10,2) |  |
@@ -137,7 +140,8 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 | Procesado o ya procesado | `PROCESADO` | ack |
 | Falla transitoria (base de datos, red) | — | a `.retry.30s` hasta 5 veces; luego DLQ |
 | Sobre o datos inválidos | `RECHAZADO` con el motivo | DLQ sin reintentos |
-| Referencia desconocida o estado imposible | `REVISION_MANUAL` con el `codigoError` | DLQ sin reintentos |
+| Referencia desconocida o estado imposible (`RECETA_EN_CONFLICTO`) | `REVISION_MANUAL` con el `codigoError` | DLQ sin reintentos |
+| Violación permanente de la base (`RECETA_NO_GUARDABLE`: única distinta de la idempotencia por `recetaId`, clave foránea, CHECK, valor demasiado largo) | `REVISION_MANUAL` con el `codigoError` | DLQ sin reintentos (nunca a `.retry.30s`) |
 
 ## Reglas de procesamiento
 
@@ -150,10 +154,10 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M4-008-registrar-receta-por-dispensar` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_registrar_receta_por_dispensar` con `receta_por_dispensar`, `receta_item_por_dispensar` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/dispensacion.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Declarar en la topología la cola `farmacia.receta-emitida`, `farmacia.receta-emitida.retry.30s` y `farmacia.receta-emitida.dlq`, enlazada a `pacientes.receta.emitida`
+- [ ] T001 Crear la rama `feature/M4-008-registrar-receta-por-dispensar` desde `develop` (la ejecuta el usuario)
+- [ ] T002 Migración Prisma `<fecha>_registrar_receta_por_dispensar` con `receta_por_dispensar`, `receta_item_por_dispensar` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (hecho: migración `prisma/migrations/20261204000800_registrar_receta_por_dispensar/migration.sql` escrita a mano con índices únicos con `clinica_id` (incluido `UNIQUE (clinica_id, receta_id, item_id)` del ítem, que tiene PK propia), CHECK y claves foráneas, y modelos en `prisma/schema.prisma` (`prisma validate` y `generate` con los motores simulados pasan). Falta: aplicarla en limpio contra PostgreSQL real, que no hay aquí)
+- [x] T003 Registrar en `src/infrastructure/config/dispensacion.module.ts` los tokens de los puertos de esta feature y sus adaptadores (`DispensacionModule` y `DispensacionEventosModule`, importados en `app.module.ts`; el arranque del `AppModule` real en `app-completa.e2e-spec.ts` y la e2e de la feature comprueban el cableado)
+- [ ] T004 Declarar en la topología la cola `farmacia.receta-emitida`, `farmacia.receta-emitida.retry.30s` y `farmacia.receta-emitida.dlq`, enlazada a `pacientes.receta.emitida` (hecho: la cola consumida está en `colasConsumidas` de `src/infrastructure/config/modulo.config.ts` y la topología común (`topologia.ts`) declara `.retry.30s` y `.dlq`; el consumidor la usa y una e2e comprueba su configuración. Falta: declararla contra un RabbitMQ real; la prueba de topología de la base usa un canal falso)
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -165,10 +169,10 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/dispensacion/`: `RecetaDispensar` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 Puerto de entrada `RegistrarRecetaPorDispensarUseCase` y puertos de salida (acceso a datos de `receta_por_dispensar`, `receta_item_por_dispensar`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T008 Consumidor `RecetaEmitidaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería)
+- [x] T005 [P] Modelo de dominio en `src/domain/model/dispensacion/`: `RecetaDispensar` con sus invariantes (sin NestJS ni Prisma)
+- [x] T006 Puerto de entrada `RegistrarRecetaPorDispensarUseCase` y puertos de salida (acceso a datos de `receta_por_dispensar`, `receta_item_por_dispensar`)
+- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: `PrismaRecetaPorDispensarRepository` y `PrismaRecetaItemPorDispensarRepository` filtran siempre por `clinicaId`, probados con cliente falso (también las violaciones permanentes P2002, P2003, P2000, P2004 y CHECK, que salen como `RecetaNoGuardableError`) y con las pruebas de aislamiento y de violaciones escritas en `test/integration/dispensacion/registrar-receta-por-dispensar.consumer.spec.ts`. Falta: ejecutar esa prueba contra PostgreSQL real (se omite sin `TEST_DATABASE_URL`))
+- [x] T008 Consumidor `RecetaEmitidaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería) (`RecetaEmitidaConsumer` reutiliza `ProcesadorConRevisionManual`, que ahora vive en el archivo compartido `src/infrastructure/adapters/in/messaging/procesador-con-revision-manual.ts` (marcado M4-007 y M4-008) y acepta un conjunto de códigos propio; M4-007 lo importa de ahí sin cambio de comportamiento)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -182,15 +186,15 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Prueba «Receta»: dada una receta con amoxicilina del catálogo, cuando llega el evento, entonces queda `PENDIENTE` con su ítem dispensable (`test/integration/dispensacion/registrar-receta-por-dispensar.consumer.spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Medicamento externo»: dado un ítem sin `productoId`, cuando llega el evento, entonces queda marcado "se compra afuera" y no es dispensable (`test/integration/dispensacion/registrar-receta-por-dispensar.consumer.spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Reenvío»: dada la misma `recetaId`, cuando llega otra vez, entonces no se duplica (`test/integration/dispensacion/registrar-receta-por-dispensar.consumer.spec.ts`)
-- [ ] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/dispensacion/registrar-receta-por-dispensar.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `RECETA_EMITIDA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/receta-emitida.consumo.contract-spec.ts`)
+- [ ] T009 [P] [US1] Prueba «Receta»: dada una receta con amoxicilina del catálogo, cuando llega el evento, entonces queda `PENDIENTE` con su ítem dispensable (`test/integration/dispensacion/registrar-receta-por-dispensar.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Receta» está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
+- [ ] T010 [P] [US1] Prueba «Medicamento externo»: dado un ítem sin `productoId`, cuando llega el evento, entonces queda marcado "se compra afuera" y no es dispensable (`test/integration/dispensacion/registrar-receta-por-dispensar.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Medicamento externo» está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
+- [ ] T011 [P] [US1] Prueba «Reenvío»: dada la misma `recetaId`, cuando llega otra vez, entonces no se duplica (`test/integration/dispensacion/registrar-receta-por-dispensar.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Reenvío» está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
+- [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/dispensacion/registrar-receta-por-dispensar.service.spec.ts`)
+- [x] T013 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `RECETA_EMITIDA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/receta-emitida.consumo.contract-spec.ts`) (el archivo se llama `receta-emitida.consumo.spec.ts` porque Jest solo recoge `*.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] Caso de uso `RegistrarRecetaPorDispensarService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
+- [x] T014 [US1] Caso de uso `RegistrarRecetaPorDispensarService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -200,7 +204,7 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T015 Cubrir con prueba y código: La receta se puede dispensar en cualquier sede de la clínica.
+- [x] T015 Cubrir con prueba y código: La receta se puede dispensar en cualquier sede de la clínica.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -208,10 +212,10 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T016 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s
-- [ ] T017 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T018 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-008-registrar-receta-por-dispensar.md` con `docs/test-case-template.md`
-- [ ] T019 Revisar la marca `// Feature M4-008` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [ ] T016 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s (hecho: la e2e mide menos de 5 s con el doble de mensajería en memoria. Falta: medirlo con RabbitMQ y PostgreSQL reales)
+- [x] T017 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T018 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-008-registrar-receta-por-dispensar.md` con `docs/test-case-template.md`
+- [x] T019 Revisar la marca `// Feature M4-008` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -246,3 +250,20 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+
+### Decisiones de diseño (por confirmar con el equipo)
+
+- **Decisión de diseño (por confirmar con el equipo)**: consumo con inbox (`evento_procesado`) sobre `ConsumidorBase`, con la clasificación de M4-007: `DATOS_INVALIDOS` va a `RECHAZADO` y DLQ; un error de negocio reprocesable va a `REVISION_MANUAL` y DLQ (aquí `RECETA_EN_CONFLICTO` y `RECETA_NO_GUARDABLE`); una falla transitoria va a `.retry.30s` hasta 5 veces y luego DLQ. El efecto corre dentro de la transacción del inbox: si falla, no queda nada del aviso.
+- **Decisión de diseño (por confirmar con el equipo)**: idempotencia por `recetaId` además del inbox por `eventoId`. Un reenvío con otro `eventoId` no duplica la receta ni sus ítems. Se respalda con la PK de `receta_por_dispensar` (`id = recetaId`) y la restricción única `uq_receta_por_dispensar_clinica_receta (clinica_id, id)`; el insert es `INSERT … ON CONFLICT DO NOTHING` (`createMany` con `skipDuplicates`), de modo que dos avisos simultáneos no fallan ni duplican. Si el `recetaId` ya existe en otra clínica, el aviso va a `REVISION_MANUAL` con `RECETA_EN_CONFLICTO` y no se guarda nada.
+- **Decisión de diseño (por confirmar con el equipo)**: identidad del ítem. El `itemId` de M1 solo es único dentro de su receta, así que no puede ser la PK global (un `itemId` ya usado en otra receta daba P2002, tratado como falla transitoria y reintentado 5 veces sin resolverse). `receta_item_por_dispensar` tiene PK propia `id` generada por M4 (puerto `GeneradorIdPort`, como el resto de tablas: los ids los genera el dueño del dato) y `UNIQUE (clinica_id, receta_id, item_id)`; el `orden` también es único con `clinica_id`. Dos recetas con el mismo `itemId` se guardan sin chocar.
+- **Decisión de diseño (por confirmar con el equipo)**: violaciones permanentes de la base. El acceso a datos de M4-008 captura P2002 (única que no sea la idempotencia por `recetaId`), P2003 (clave foránea), P2004 y las violaciones de CHECK sin código `P20xx` (SQLSTATE 23514), y P2000 (valor demasiado largo) y las lanza como `RecetaNoGuardableError` (`RECETA_NO_GUARDABLE`, error de negocio sin datos internos en el mensaje); el consumidor lo manda a `REVISION_MANUAL` y DLQ, nunca a reintento. Una violación de la idempotencia por `recetaId` no se considera permanente (con `skipDuplicates` ni se lanza): si llegara, se trata como falla simple y el reintento la encuentra guardada.
+- **Decisión de implementación (por confirmar)**: un `itemId` repetido dentro del mismo aviso se rechaza como `DATOS_INVALIDOS` (no se guarda nada de la receta), en vez de quedarse con uno o fusionarlos; la spec y el contrato no dicen qué hacer en ese caso.
+- **Para M4-009 (cómo enlazar)**: `features/009-dispensar-receta/2-technical/plan.md` dice que `dispensacion_item.item_id` es el «ítem de la receta» y que la API usa `itemId`. La PK de `receta_item_por_dispensar` ya no es el `itemId` de M1: M4-009 debe resolver el ítem del cuerpo de la petición por `(clinica_id, receta_id, item_id)` (si no existe, `ITEM_NO_ENCONTRADO`) y guardar en `dispensacion_item.item_id` la PK `receta_item_por_dispensar.id` (con su clave foránea). Si prefiere guardar el `itemId` de M1, debe acompañarlo de `receta_id` y referenciar el único `(clinica_id, receta_id, item_id)`. Al responder `GET` de la receta, `itemId` es el de M1 (columna `item_id`), no `id`.
+- **Decisión de diseño (por confirmar con el equipo)**: un ítem sin `productoId`, o con un `productoId` que no existe en el catálogo de la clínica, se guarda marcado «se compra afuera» (`se_compra_afuera = true`, `producto_id` nulo) y no es dispensable. La receta nunca se frena por eso (SC-001: el 100% de las recetas aparece en farmacia). Una CHECK de la migración mantiene `se_compra_afuera = (producto_id IS NULL)`. El `productoId` desconocido no se conserva en la fila (M1 es el dueño de la receta).
+- **Decisión de diseño (por confirmar con el equipo)**: un ítem con producto archivado se guarda dispensable; si se puede entregar o no lo decide M4-009.
+- **Decisión de diseño (por confirmar con el equipo)**: la receta no tiene sede de dispensación: se puede dispensar en cualquier sede de la clínica (caso límite de la spec). `sede_emision_id` es solo un dato informativo y ninguna consulta de M4-008 filtra por sede.
+- **Decisión de diseño (por confirmar con el equipo)**: las tablas guardan lo que la dispensación necesita. `receta_por_dispensar.estado` nace `PENDIENTE` (M4-009 lo pasa a `PARCIAL` o `DISPENSADA`) y `receta_item_por_dispensar` agrega `cantidad_pendiente` (= prescrita − dispensada, con una CHECK que lo exige), `se_compra_afuera` y `orden`. Índices para el listado de M4-009: `(clinica_id, estado, vence_en)`, `(clinica_id, codigo)` y `(clinica_id, tutor_numero_documento)`.
+- **Decisión de diseño (por confirmar con el equipo)**: una receta que llega ya vencida también se guarda (SC-001); M4-009 la rechaza al dispensar (`RECETA_VENCIDA`).
+- **Contrato**: `items[].cantidad` es «> 0, máx. 2 decimales» en `docs/contratos-integracion.md`; M4 rechaza como `DATOS_INVALIDOS` una cantidad que no cumpla (también sobre el tope de `NUMERIC(10,2)`), un `itemId` repetido en el aviso, una receta sin ítems y un `codigo` que no sea `RX-` más al menos 6 dígitos.
+- **Migración**: `20261204000800_registrar_receta_por_dispensar`, posterior a la última existente (`20261204000500`); no se editó ninguna migración anterior.
+- **Sin pantalla**: la spec la declara «sin pantalla»; no hay endpoints ni cambios en `frontend/`.

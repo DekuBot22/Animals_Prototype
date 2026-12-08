@@ -1,3 +1,5 @@
+<!-- // Feature M4-002 -->
+<!-- // Feature M4-012 -->
 ### Especificación del caso de prueba: Gestionar productos (M4-002)
 **Creado**: 2026-12-04  **Enlace a spec/plan**: [spec](../1-functional/gestionar_productos.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado; manual contra PostgreSQL y navegador pendiente)
 
@@ -29,7 +31,7 @@ Verificar que el administrador de una clínica crea, edita y archiva productos c
 
 ##### Limitaciones
 * Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL, el índice único, los CHECK, las claves foráneas, el `NUMERIC(12,2)` ni la carrera real entre dos altas. Eso lo cubre la prueba de integración (escrita, sin ejecutar, se omite sin `TEST_DATABASE_URL`).
-* «Se ve la alerta Stock bajo» es de M4-011 y «se ve desde M1 con la consulta de productos» es de M4-006: aquí se prueba la parte propia (el mínimo y el producto quedan guardados y salen en el catálogo).
+* La suite consulta las alertas de M4-011 a través de su API. La consulta de productos desde M1 se cubre en M4-006.
 * El caso límite «con movimientos» se prueba con un doble de movimientos: las tablas de lotes y kardex nacen en M4-003.
 * La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real (SSO, CORS y `GET /api/sedes`).
 
@@ -42,7 +44,7 @@ Verificar que el administrador de una clínica crea, edita y archiva productos c
 
 #### Flujo de ejecución
 
-Pruebas en `test/e2e/gestionar-productos.e2e-spec.ts` (29), `test/unit/catalogo/` (55: 27 de dominio, 17 del caso de uso y 11 de los adaptadores) y `frontend/src/pages/catalogo/GestionarProductosPage.test.tsx` (18) más `frontend/src/lib/importes.test.ts` (4). «Pasa» es el resultado real de Jest/Vitest en la última corrida (ver los totales al final).
+Pruebas en `test/e2e/gestionar-productos.e2e-spec.ts` (30), `test/unit/catalogo/` (54 entre 27 de dominio, 17 del caso de uso y 10 de los adaptadores) y `frontend/src/pages/catalogo/GestionarProductosPage.test.tsx` (18) más `frontend/src/lib/importes.test.ts` (4). Los totales al final corresponden a la última corrida de Jest y Vitest.
 
 | Escenario de la spec | Prueba automática | Resultado |
 |---|---|---|
@@ -50,7 +52,7 @@ Pruebas en `test/e2e/gestionar-productos.e2e-spec.ts` (29), `test/unit/catalogo/
 | US1-2 Insumo incluido: gasas sin cobro aparte | e2e «Insumo incluido: unas gasas estériles…» (`facturableEnAtencion` falso, sin lote ni receta por defecto) | Pasa (el descuento del inventario sin cobro es de M4-007 y M3) |
 | US1-3 Cambio de precio: 1.200 → 1.300 queda en el historial; lo ya dispensado conserva 1.200 | e2e «Cambio de precio…» (dos filas, la anterior intacta); unitaria «Cambio de precio: queda en el historial…»; adaptador «registrar solo crea…» (sin operación de cambio ni borrado); frontend «Historial: muestra cada cambio…» | Pasa (lo dispensado es de M4-009) |
 | US1-4 Código repetido: «Ya existe un producto con ese código» | e2e «Código repetido…» y «el mismo código en otra clínica se permite…»; unitarias «Código repetido…» y «una carrera por el código… se deshace entera»; frontend «código repetido y precio inválido del servidor…»; integración (índice y carrera reales, omitida) | Pasa (índice real pendiente de PostgreSQL) |
-| US2-1 Mínimo: amoxicilina en la sede A, mínimo 50 | e2e «Mínimo: dada amoxicilina en la sede A…»; unitaria «Mínimo: define el mínimo de la sede del usuario…»; frontend «Stock mínimo: ofrece solo las sedes del usuario…» | Pasa (la alerta «Stock bajo» es de M4-011) |
+| US2-1 Mínimo: amoxicilina en la sede A, mínimo 50 | e2e «Mínimo: dada amoxicilina en la sede A…» y «Mínimo: al bajar la existencia de amoxicilina de 50 a 30…» (sin alerta a 50, `STOCK_BAJO` a 30); unitaria «Mínimo: define el mínimo de la sede del usuario…»; frontend «Stock mínimo: ofrece solo las sedes del usuario…» | Pasa con la API de M4-011 |
 | US2-2 Otra sede: una sede fuera de las del usuario se rechaza | e2e «Otra sede: una sede que no está entre las sedes del usuario…» (403 `SEDE_NO_PERMITIDA`, no guarda ninguna); unitaria «Otra sede…»; frontend «Stock mínimo: SEDE_NO_PERMITIDA del servidor se muestra…» | Pasa |
 | Caso límite: medicamento y vacuna siempre manejan lote; el medicamento requiere receta por defecto (editable) | e2e «medicamento y vacuna siempre manejan lote…» y «el medicamento requiere receta por defecto y es editable»; unitarias de dominio (vacuna, insumo, receta editable); frontend «al elegir insumo el lote se puede decidir…» y `cuerpoDe` | Pasa (el CHECK de la base, pendiente de PostgreSQL) |
 | Caso límite: no se cambia el lote ni la unidad con movimientos | e2e «con movimientos no se cambia el manejo de lote ni la unidad…» y «sin movimientos sí se cambian…»; unitarias homónimas; frontend «CAMBIO_NO_PERMITIDO…» | Pasa con doble de movimientos (los reales llegan con M4-003) |
@@ -83,8 +85,9 @@ Pruebas en `test/e2e/gestionar-productos.e2e-spec.ts` (29), `test/unit/catalogo/
 
 #### Resultado de la última corrida automática
 
-* Unitarias de la feature: 55 pasan (`producto-dominio` 27, `gestionar-productos.service` 17, `productos-infraestructura` 11).
-* e2e de la feature: 29 pasan.
+* Pasaron 54 unitarias de la feature (`producto-dominio` 27, `gestionar-productos.service` 17, `productos-infraestructura` 10).
+* Pasaron las 30 e2e de la feature.
 * Integración de la feature: 8 escritas, omitidas sin `TEST_DATABASE_URL`.
 * Frontend: 18 de la pantalla y 4 de importes pasan.
+* En todo el módulo, Jest aprobó 864 pruebas, omitió 113 de integración y aprobó las 340 e2e. Vitest aprobó 149 pruebas con la configuración cargada directamente desde Node.
 * Reglas críticas verificadas rompiéndolas a propósito: historial en el cambio de precio y sedes del usuario (ver implementacion.md, sección 7).

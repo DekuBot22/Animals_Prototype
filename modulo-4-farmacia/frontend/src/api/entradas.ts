@@ -1,9 +1,9 @@
 // Feature M4-003
+// Feature M4-006
 // Cliente de «Entradas de mercancía»: registrar y listar en la sede activa (`X-Sede-Id`) y ver el
 // detalle. Cantidades y costos van y vienen como texto decimal, nunca como número.
 import { leerSedeActiva } from '../auth/sedeActiva';
 import { peticion } from './http';
-import { listarProductos, type ProductoApi } from './productos';
 
 export interface LoteResultanteApi {
   productoId: string;
@@ -98,10 +98,48 @@ export const registrarEntrada = (datos: CuerpoDeEntrada) =>
 export const detalleDeEntrada = (entradaId: string) =>
   peticion<EntradaDetalleApi>(`/api/entradas/${entradaId}`);
 
+/** Un item de `GET /api/productos` (S-M4-01): productos activos con su existencia en la sede. */
+export interface ProductoConExistenciaApi {
+  productoId: string;
+  codigo: string;
+  nombre: string;
+  presentacion: string;
+  categoria: string;
+  unidad: string;
+  requiereReceta: boolean;
+  facturableEnAtencion: boolean;
+  manejaLote: boolean;
+  precioBase: string;
+  categoriaImpuesto: string;
+  existenciaSede: string;
+  lotes: Array<{
+    loteId: string;
+    codigoLote: string;
+    fechaVencimiento: string;
+    cantidadDisponible: string;
+  }>;
+}
+
+interface PaginaDeProductosConExistencia {
+  items: ProductoConExistenciaApi[];
+  pagina: number;
+  tamanoPagina: number;
+  total: number;
+}
+
 /**
- * Productos entre los que elegir al registrar una entrada. Hoy usa el catálogo de M4-002
- * (`GET /admin/productos`, solo administrador); cuando M4-006 ofrezca `GET /api/productos` para el
- * auxiliar de farmacia, solo cambia esta función.
+ * Productos entre los que elegir al registrar una entrada: `GET /api/productos` (S-M4-01, M4-006),
+ * que sí pueden consultar el auxiliar de farmacia y el administrador. Solo trae productos activos,
+ * de la sede activa (`X-Sede-Id`); se piden todas las páginas de 100.
  */
-export const productosParaEntrada = (): Promise<ProductoApi[]> =>
-  listarProductos({ tamanoPagina: 100 }).then((p) => p.items);
+export async function productosParaEntrada(): Promise<ProductoConExistenciaApi[]> {
+  const todos: ProductoConExistenciaApi[] = [];
+  for (let pagina = 1; ; pagina += 1) {
+    const r = await peticion<PaginaDeProductosConExistencia>('/api/productos', {
+      sedeId: sede(),
+      consulta: { tamanoPagina: 100, pagina },
+    });
+    todos.push(...r.items);
+    if (r.items.length === 0 || todos.length >= r.total) return todos;
+  }
+}

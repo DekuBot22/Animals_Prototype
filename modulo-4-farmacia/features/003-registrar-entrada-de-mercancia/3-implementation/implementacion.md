@@ -1,3 +1,5 @@
+<!-- // Feature M4-003 -->
+<!-- // Feature M4-012 -->
 # Implementación: Registrar entrada de mercancía (M4-003)
 
 **Spec**: [registrar_entrada_de_mercancia.md](../1-functional/registrar_entrada_de_mercancia.md)
@@ -142,7 +144,7 @@ cd frontend && npm run build && npm test
 - **Respuesta de `POST`.** Un lote repetido en la misma entrada aparece una vez con su saldo final.
 - **Vista de lista.** Trae el nombre del proveedor, el número de ítems y el valor total (suma de cantidad × costo), calculados al leer.
 - **Interbloqueos.** Los ítems se procesan en el orden recibido; dos entradas simultáneas con los mismos lotes en distinto orden podrían esperarse entre sí en PostgreSQL. No se ordenan los ítems para no cambiar la respuesta.
-- **Productos para el auxiliar de farmacia.** La pantalla necesita una lista de productos activos; hoy solo existe `GET /admin/productos` (solo administrador). Mientras M4-006 no ofrezca `GET /api/productos`, el auxiliar verá el mensaje del servidor al abrir el formulario. Cuando exista, solo cambia `productosParaEntrada` en `src/api/entradas.ts`.
+- **Productos para el auxiliar de farmacia (resuelto en M4-006).** `productosParaEntrada` en `src/api/entradas.ts` ahora usa `GET /api/productos` (S-M4-01), que pueden consultar el auxiliar de farmacia y el administrador; manda `X-Sede-Id`, pide todas las páginas de 100 y ya no filtra por `estado` (el servicio solo ofrece activos). Antes usaba `GET /admin/productos`.
 - **Cambio de sede.** La pantalla lee la sede activa al cargar; al cambiarla en la barra hay que recargar la pantalla (cambiarla en el layout para volver a montar las pantallas rompió pruebas de M4-002 y se descartó).
 
 ## 5. Cambios a archivos compartidos y de la base
@@ -166,5 +168,12 @@ Ninguna (`decimal.js` ya estaba en la base).
 ## 8. Pendiente
 
 - La migración y la prueba de integración no se han ejecutado contra un PostgreSQL real (solo `prisma validate` con motores falsos). Solo allí se comprueba: el incremento atómico con entradas simultáneas, `createMany` con `skipDuplicates`, el `update` con filtros extra en `where`, los CHECK, el disparador del kardex y las claves foráneas (T002, T007, T014, T019 y T025 siguen `[ ]`).
-- La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real; el auxiliar de farmacia no puede elegir productos hasta M4-006 (T020 sigue `[ ]`).
+- La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real. T020 quedó `[x]` en M4-006: el auxiliar de farmacia ya elige productos con `GET /api/productos`.
 - La consulta de existencias y del kardex es de M4-004: aquí las existencias se comprueban leyendo las tablas (o el doble en memoria).
+
+## 9. Cambios posteriores
+
+- En M4-012 se corrigió el orden de acceso a lotes en `registrar-entrada-de-mercancia.service.ts`. El servicio asegura los lotes y guarda los ítems antes del primer candado de stock. Las entradas directas y las recepciones aseguran y actualizan lotes en orden ascendente de `productoId` y `codigoLote`. La validación convierte los UUID de producto a minúsculas y la comparación de claves es independiente de la configuración regional del servidor. Los ítems conservan su posición original y el resultado devuelve el saldo final de cada lote en el orden de la entrada.
+- M4-007, M4-009 y M4-010 también resuelven los lotes antes de tomar candados. Esas features ordenan sus candados por `loteId`. Queda por verificar en PostgreSQL la concurrencia entre esas operaciones y las entradas o recepciones, cuyas claves de ordenación son el producto y el código de lote.
+- La unitaria «asegura todos los lotes y luego toma los candados en orden de producto y código de lote» mezcla mayúsculas y minúsculas en el UUID de un producto. Comprueba el orden de ambas operaciones y verifica que se guardan los ítems antes de mover existencias. Al quitar la ordenación falló por la secuencia de lotes, con la vacuna antes que la amoxicilina. Se restauró el servicio byte por byte y se verificó su SHA-256.
+- En el cierre del módulo, Jest aprobó 864 pruebas del backend, omitió 113 de integración y aprobó las 340 e2e. Vitest aprobó las 149 pruebas del frontend con la configuración existente cargada directamente desde Node por un error de permisos del cargador de esbuild.

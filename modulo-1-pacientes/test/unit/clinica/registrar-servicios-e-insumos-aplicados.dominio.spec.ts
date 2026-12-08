@@ -16,7 +16,7 @@ import {
   validarServicioPedido,
 } from '../../../src/domain/model/clinica/insumo-aplicado';
 import { VacunaAplicada } from '../../../src/domain/model/clinica/vacuna-aplicada';
-import { productoVacuna } from '../../support/farmacia-simulada';
+import { productoJeringa, productoVacuna } from '../../support/farmacia-simulada';
 
 const UUID = 'a1111111-1111-4111-8111-111111111111';
 const HOY = '2026-12-01';
@@ -59,6 +59,13 @@ describe('validarInsumoPedido', () => {
     for (const cantidad of [1, '0', '-1', '1.234', '', 'abc', null])
       expect(() => validarInsumoPedido({ ...base, cantidad })).toThrow(DatosInvalidosError);
   });
+  it('el lote es opcional (ausente o null da null) pero, si viene, debe ser un identificador', () => {
+    const { loteId: _quitado, ...sinLote } = base;
+    expect(validarInsumoPedido(sinLote).loteId).toBeNull();
+    expect(validarInsumoPedido({ ...base, loteId: null }).loteId).toBeNull();
+    expect(validarInsumoPedido(base).loteId).toBe(UUID);
+    expect(() => validarInsumoPedido({ ...base, loteId: 'x' })).toThrow(DatosInvalidosError);
+  });
   it('la dosis y la próxima dosis son opcionales, con formato válido', () => {
     expect(validarInsumoPedido(base)).toMatchObject({ dosisCodigo: null, proximaDosisFecha: null });
     expect(
@@ -71,12 +78,23 @@ describe('validarInsumoPedido', () => {
   });
 });
 
-describe('elegirLote (FR-002)', () => {
-  const producto = productoVacuna();
+describe('elegirLote (FR-002 y decisión de diseño de insumos sin lote)', () => {
+  const vacuna = productoVacuna();
+  const producto = { ...vacuna, categoria: 'MEDICAMENTO' as const };
+  const sinLote = { ...productoJeringa(), categoria: 'INSUMO' as const };
   it('devuelve el lote de la sede aunque sea otro que el primero', () => {
-    expect(elegirLote(producto, 'b2222222-2222-4222-8222-222222222222', HOY).codigoLote).toBe(
+    expect(elegirLote(producto, 'b2222222-2222-4222-8222-222222222222', HOY)?.codigoLote).toBe(
       'L-2027-009',
     );
+  });
+  it('un producto sin manejo de lote se agrega sin lote (null); con un lote es DATOS_INVALIDOS', () => {
+    expect(elegirLote(sinLote, null, HOY)).toBeNull();
+    expect(() => elegirLote(sinLote, UUID, HOY)).toThrow(DatosInvalidosError);
+  });
+  it('un producto con lote sin loteId es DATOS_INVALIDOS (campo loteId), también una vacuna', () => {
+    for (const p of [producto, vacuna, { ...sinLote, categoria: 'VACUNA' as const }]) {
+      expect(() => elegirLote(p as never, null, HOY)).toThrow(DatosInvalidosError);
+    }
   });
   it('un lote que vence hoy se puede usar; el que venció ayer no', () => {
     const lotes = [
@@ -88,8 +106,9 @@ describe('elegirLote (FR-002)', () => {
         cantidadDisponible: '1',
       },
     ];
-    expect(elegirLote({ lotes }, UUID, HOY).codigoLote).toBe('A');
-    expect(() => elegirLote({ lotes }, 'c1111111-1111-4111-8111-111111111111', HOY)).toThrow(
+    const conLotes = { lotes, manejaLote: true, categoria: 'MEDICAMENTO' as const };
+    expect(elegirLote(conLotes, UUID, HOY)?.codigoLote).toBe('A');
+    expect(() => elegirLote(conLotes, 'c1111111-1111-4111-8111-111111111111', HOY)).toThrow(
       LoteNoValidoError,
     );
   });

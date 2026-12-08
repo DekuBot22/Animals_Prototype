@@ -36,7 +36,9 @@ const ejemplo = contrato.ejemplo;
 const d = ejemplo.datos as Record<string, any>;
 
 /** El contexto de finalización con los datos del ejemplo del contrato. */
-function contextoDelEjemplo(cambios: { tipo?: string; hospitalizacionId?: string | null } = {}) {
+function contextoDelEjemplo(
+  cambios: { tipo?: string; hospitalizacionId?: string | null; insumoSinLote?: boolean } = {},
+) {
   const tipo = (cambios.tipo ?? d.tipo) as Atencion['tipo'];
   const atencion = new Atencion({
     id: d.atencionId,
@@ -100,8 +102,8 @@ function contextoDelEjemplo(cambios: { tipo?: string; hospitalizacionId?: string
         clinicaId: ejemplo.clinicaId,
         atencionId: atencion.id,
         productoId: i.productoId,
-        loteId: i.loteId,
-        codigoLote: i.codigoLote,
+        loteId: cambios.insumoSinLote ? null : i.loteId,
+        codigoLote: cambios.insumoSinLote ? null : i.codigoLote,
         nombre: i.nombre,
         unidad: i.unidad,
         cantidad: '1.00',
@@ -202,6 +204,24 @@ describe('contrato ATENCION_FINALIZADA (M1-009): lo que M1-009 publica', () => {
     expect(problemasContraContrato(fila.sobre)).toEqual([]);
   });
 
+  it('insumo de un producto sin manejo de lote: loteId y codigoLote van en null y el sobre cumple el contrato', async () => {
+    const fila = await publicar(contextoDelEjemplo({ insumoSinLote: true }));
+    const insumo = (fila.sobre.datos as Record<string, any>).insumos[0];
+    expect(insumo.loteId).toBeNull();
+    expect(insumo.codigoLote).toBeNull();
+    expect(Object.keys(insumo).sort()).toEqual(Object.keys(d.insumos[0]).sort());
+    expect(problemasContraContrato(fila.sobre)).toEqual([]);
+  });
+
+  it('el contrato declara «uuid | null» y «string | null» solo para loteId y codigoLote de los insumos', () => {
+    const conNulo = contrato.campos.filter((c) => c.admiteNulo).map((c) => c.campo);
+    expect(conNulo).toEqual(['insumos[].loteId', 'insumos[].codigoLote']);
+    expect(contrato.campos.find((c) => c.campo === 'insumos[].loteId')).toMatchObject({
+      tipo: 'uuid',
+      obligatorio: true,
+    });
+  });
+
   it('una evolución lleva la hospitalización y cumple el contrato; sin cita, citaId es nulo', async () => {
     const fila = await publicar(
       contextoDelEjemplo({
@@ -287,6 +307,29 @@ describe('contrato ATENCION_FINALIZADA (M1-009): lo que M1-009 publica', () => {
       problemasContraContrato(con({ hospitalizacionId: 'd4e5f6a7-b8c9-4dae-9f20-3b4c5d6e7f80' })),
     ).not.toEqual([]);
     expect(problemasContraContrato({ ...fila.sobre, tipoEvento: 'OTRO' })).not.toEqual([]);
+  });
+
+  it('null se acepta solo en loteId y codigoLote de un insumo, y siempre los dos juntos', async () => {
+    const fila = await publicar(contextoDelEjemplo());
+    const datos = fila.sobre.datos as Record<string, any>;
+    const insumo = (cambios: Record<string, unknown>): SobreEvento => ({
+      ...fila.sobre,
+      datos: { ...datos, insumos: [{ ...datos.insumos[0], ...cambios }] },
+    });
+    expect(problemasContraContrato(insumo({ loteId: null, codigoLote: null }))).toEqual([]);
+    expect(problemasContraContrato(insumo({ loteId: null }))).not.toEqual([]);
+    expect(problemasContraContrato(insumo({ codigoLote: null }))).not.toEqual([]);
+    expect(problemasContraContrato(insumo({ productoId: null }))).not.toEqual([]);
+    expect(problemasContraContrato(insumo({ nombre: null }))).not.toEqual([]);
+    expect(problemasContraContrato(insumo({ loteId: 'no-uuid' }))).not.toEqual([]);
+    const sinClaves = { ...datos.insumos[0] };
+    delete sinClaves.loteId;
+    expect(
+      problemasContraContrato({
+        ...fila.sobre,
+        datos: { ...datos, insumos: [sinClaves] },
+      }),
+    ).not.toEqual([]);
   });
 });
 

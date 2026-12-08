@@ -113,7 +113,7 @@ export function ServiciosEInsumosAplicados({ atencion, editable, alCambiar }: Pr
         atencion.atencionId,
         {
           productoId: producto.productoId,
-          loteId,
+          ...(pideLote ? { loteId } : {}),
           cantidad: cantidad.trim(),
           ...(dosisCodigo.trim() ? { dosisCodigo: dosisCodigo.trim() } : {}),
           ...(proximaDosis ? { proximaDosisFecha: proximaDosis } : {}),
@@ -143,6 +143,8 @@ export function ServiciosEInsumosAplicados({ atencion, editable, alCambiar }: Pr
 
   const sinLineas = atencion.servicios.length === 0 && atencion.insumos.length === 0;
   const esVacuna = producto?.categoria === 'VACUNA';
+  // Un producto sin manejo de lote no tiene lotes que elegir (las vacunas siempre piden lote).
+  const pideLote = producto !== null && (producto.manejaLote || esVacuna);
 
   return (
     <>
@@ -273,17 +275,19 @@ export function ServiciosEInsumosAplicados({ atencion, editable, alCambiar }: Pr
                 {producto.nombre} · existencia en la sede {producto.existenciaSede}{' '}
                 {producto.unidad}
               </p>
-              <Campo etiqueta="Lote" error={errores.loteId} obligatorio>
-                {(p) => (
-                  <select {...p} value={loteId} onChange={(e) => setLoteId(e.target.value)}>
-                    {producto.lotes.map((l) => (
-                      <option key={l.loteId} value={l.loteId}>
-                        {l.codigoLote} · vence {l.fechaVencimiento} · {l.cantidadDisponible}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Campo>
+              {pideLote && (
+                <Campo etiqueta="Lote" error={errores.loteId} obligatorio>
+                  {(p) => (
+                    <select {...p} value={loteId} onChange={(e) => setLoteId(e.target.value)}>
+                      {producto.lotes.map((l) => (
+                        <option key={l.loteId} value={l.loteId}>
+                          {l.codigoLote} · vence {l.fechaVencimiento} · {l.cantidadDisponible}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Campo>
+              )}
               <Campo etiqueta="Cantidad del insumo" error={errores.cantidad} obligatorio>
                 {(p) => (
                   <input
@@ -328,7 +332,9 @@ export function ServiciosEInsumosAplicados({ atencion, editable, alCambiar }: Pr
               )}
               <Button
                 type="submit"
-                disabled={ocupado || loteId === '' || (esVacuna && dosisCodigo.trim() === '')}
+                disabled={
+                  ocupado || (pideLote && loteId === '') || (esVacuna && dosisCodigo.trim() === '')
+                }
               >
                 Agregar insumo
               </Button>

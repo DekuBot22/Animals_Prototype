@@ -1,3 +1,5 @@
+<!-- // Feature M4-005 -->
+<!-- // Feature M4-012 -->
 # Implementation Plan: Registrar ajuste de inventario
 
 **Date**: 2026-11-26  
@@ -166,9 +168,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M4-005-registrar-ajuste-de-inventario` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_registrar_ajuste_de_inventario` con `ajuste_inventario` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M4-005-registrar-ajuste-de-inventario` desde `develop` (la ejecuta el usuario)
+- [ ] T002 Migración Prisma `<fecha>_registrar_ajuste_de_inventario` con `ajuste_inventario` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (hecho: migración `20261204000500_registrar_ajuste_de_inventario` escrita a mano y esquema validado con `prisma validate` con motores simulados; falta aplicarla en un PostgreSQL real)
+- [x] T003 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -180,10 +182,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `AjusteInventario` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `LOTE_NO_ENCONTRADO` → 404, `AJUSTE_EXCEDE_EXISTENCIA` → 409. Reutiliza `PRODUCTO_NO_ENCONTRADO` (M4-002), `CANTIDAD_INVALIDA` (M4-003)
-- [ ] T006 Puerto de entrada `RegistrarAjusteDeInventarioUseCase` y puertos de salida (acceso a datos de `ajuste_inventario`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `AjusteInventario` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `LOTE_NO_ENCONTRADO` → 404, `AJUSTE_EXCEDE_EXISTENCIA` → 409. Reutiliza `PRODUCTO_NO_ENCONTRADO` (M4-002), `CANTIDAD_INVALIDA` (M4-003)
+- [x] T006 Puerto de entrada `RegistrarAjusteDeInventarioUseCase` y puertos de salida (acceso a datos de `ajuste_inventario`)
+- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: adaptador Prisma siempre con `clinicaId`, probado con cliente falso; falta ejecutar la prueba de integración de aislamiento con PostgreSQL real)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -197,18 +199,18 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Conteo»: dado un lote con 10 en el sistema, cuando se cuenta 8 en el estante, entonces se registra un `AJUSTE_NEGATIVO` de 2 con motivo `CONTEO_FISICO` (`test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Baja por vencimiento»: dado un lote vencido con 5 unidades, cuando se dan de baja, entonces queda en 0 con motivo `VENCIMIENTO` (`test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Corrige negativo»: dado un lote en −3 tras una venta, cuando se ajusta +3 con motivo `CORRECCION`, entonces queda en 0 y la alerta desaparece (`test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Excede»: dado un lote con 2, cuando se intenta un ajuste negativo de 5, entonces se rechaza con `AJUSTE_EXCEDE_EXISTENCIA` (`test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Daño»: dado un lote con 10 unidades de las que 2 se dañaron, cuando se registra un ajuste negativo de 2 con motivo `DANO`, entonces el lote queda en 8 y el kardex muestra el ajuste con el motivo daño (`test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/registrar-ajuste-de-inventario.service.spec.ts`)
-- [ ] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/inventario/registrar-ajuste-de-inventario.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Conteo»: dado un lote con 10 en el sistema, cuando se cuenta 8 en el estante, entonces se registra un `AJUSTE_NEGATIVO` de 2 con motivo `CONTEO_FISICO` (`test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Baja por vencimiento»: dado un lote vencido con 5 unidades, cuando se dan de baja, entonces queda en 0 con motivo `VENCIMIENTO` (`test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Corrige negativo»: dado un lote en −3 tras una venta, cuando se ajusta +3 con motivo `CORRECCION`, entonces queda en 0 y la alerta desaparece (`test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`, con el consumidor de ventas de M4-010 y el módulo de alertas de M4-011)
+- [x] T011 [P] [US1] Prueba «Excede»: dado un lote con 2, cuando se intenta un ajuste negativo de 5, entonces se rechaza con `AJUSTE_EXCEDE_EXISTENCIA` (`test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Daño»: dado un lote con 10 unidades de las que 2 se dañaron, cuando se registra un ajuste negativo de 2 con motivo `DANO`, entonces el lote queda en 8 y el kardex muestra el ajuste con el motivo daño (`test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`)
+- [x] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/registrar-ajuste-de-inventario.service.spec.ts`)
+- [ ] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/inventario/registrar-ajuste-de-inventario.repository.spec.ts`) (hecho: prueba escrita, 8 casos, omitida sin `TEST_DATABASE_URL`; falta ejecutarla con PostgreSQL real: candado de fila con ajustes simultáneos, CHECK, disparador de solo inserción, aislamiento)
 
 ### Implementation for User Story 1
 
-- [ ] T015 [US1] `POST /api/ajustes` (Registra un ajuste o un conteo): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PRODUCTO_NO_ENCONTRADO`, `LOTE_NO_ENCONTRADO`, `CANTIDAD_INVALIDA`, `AJUSTE_EXCEDE_EXISTENCIA`
-- [ ] T016 [US1] Componente `RegistrarAjusteDeInventario` dentro de la pantalla de M4-004 (`/inventario`), visible solo cuando aplica
+- [x] T015 [US1] `POST /api/ajustes` (Registra un ajuste o un conteo): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PRODUCTO_NO_ENCONTRADO`, `LOTE_NO_ENCONTRADO`, `CANTIDAD_INVALIDA`, `AJUSTE_EXCEDE_EXISTENCIA`
+- [x] T016 [US1] Componente `RegistrarAjusteDeInventario` dentro de la pantalla de M4-004 (`/inventario`), visible solo cuando aplica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -218,8 +220,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T017 Cubrir con prueba y código: Un ajuste no se edita ni se borra: se compensa con otro.
-- [ ] T018 Cubrir con prueba y código: El motivo `OTRO` exige observación.
+- [ ] T017 Cubrir con prueba y código: Un ajuste no se edita ni se borra: se compensa con otro. (hecho: sin rutas PUT, PATCH ni DELETE, el puerto solo crea, y el disparador de solo inserción está en la migración; falta: probar el disparador contra PostgreSQL real, la prueba de integración está escrita y omitida)
+- [x] T018 Cubrir con prueba y código: El motivo `OTRO` exige observación.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -227,11 +229,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T019 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T020 Verificar NFR-001 — Auditoría completa.
-- [ ] T021 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-005-registrar-ajuste-de-inventario.md` con `docs/test-case-template.md`
-- [ ] T023 Revisar la marca `// Feature M4-005` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T019 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T020 Verificar NFR-001 — Auditoría completa.
+- [x] T021 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-005-registrar-ajuste-de-inventario.md` con `docs/test-case-template.md`
+- [x] T023 Revisar la marca `// Feature M4-005` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 

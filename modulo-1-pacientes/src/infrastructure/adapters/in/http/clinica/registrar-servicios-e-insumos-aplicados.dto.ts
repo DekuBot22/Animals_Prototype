@@ -21,12 +21,14 @@ export class AgregarInsumoDto {
   @IsDefined()
   productoId!: unknown;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Lote del producto en la sede activa, no vencido (según Farmacia).',
+    nullable: true,
+    description:
+      'Obligatorio si el producto maneja lote: lote del producto en la sede activa, no vencido (según Farmacia). Si el producto no maneja lote, se omite o va null (con un lote es DATOS_INVALIDOS).',
   })
-  @IsDefined()
-  loteId!: unknown;
+  @IsOptional()
+  loteId?: unknown;
 
   @ApiProperty({
     example: '1',

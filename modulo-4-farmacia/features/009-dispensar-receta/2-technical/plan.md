@@ -173,7 +173,7 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 
 **Roles**: `AUX_FARMACIA`, `ADMIN_CLINICA` · requiere `X-Sede-Id` · **Historia**: US1
 
-**Respuesta**: 200 `{ receta, items: [ { itemId, descripcion, pendiente, dispensable, lotesSugeridos: [ { loteId, codigoLote, fechaVencimiento, cantidad } ] } ] }`
+**Respuesta**: 200 `{ receta, items: [ { itemId, descripcion, pendiente, dispensable, lotesSugeridos: [ { loteId, codigoLote, fechaVencimiento, cantidad, existencia } ], lotesSinExistencia: [ { loteId, codigoLote, fechaVencimiento, existencia } ], sinCubrir } ] }`
 
 | HTTP | codigoError | Cuándo |
 |---|---|---|
@@ -225,10 +225,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M4-009-dispensar-receta` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_dispensar_receta` con `dispensacion`, `dispensacion_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/dispensacion.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Registrar `PRODUCTOS_DISPENSADOS` (routing `farmacia.productos.dispensados`) en el catálogo de eventos del relevo del outbox
+- [ ] T001 Crear la rama `feature/M4-009-dispensar-receta` desde `develop` (la ejecuta el usuario)
+- [ ] T002 Migración Prisma `<fecha>_dispensar_receta` con `dispensacion`, `dispensacion_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — escrita (`20261204000900_dispensar_receta`) y validada con `prisma validate`; **no aplicada contra PostgreSQL real** (no hay en este entorno), por eso queda sin marcar
+- [x] T003 Registrar en `src/infrastructure/config/dispensacion.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T004 Registrar `PRODUCTOS_DISPENSADOS` (routing `farmacia.productos.dispensados`) en el catálogo de eventos del relevo del outbox
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -240,11 +240,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/dispensacion/`: `Dispensacion`, `LineaDispensada` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `RECETA_NO_ENCONTRADA` → 404, `RECETA_VENCIDA` → 409, `RECETA_COMPLETA` → 409, `ITEM_NO_ENCONTRADO` → 404, `ITEM_NO_DISPENSABLE` → 409, `CANTIDAD_EXCEDE_PENDIENTE` → 409. Reutiliza `LOTE_NO_VALIDO` (M4-003), `CANTIDAD_INVALIDA` (M4-003)
-- [ ] T007 Puerto de entrada `DispensarRecetaUseCase` y puertos de salida (acceso a datos de `dispensacion`, `dispensacion_item`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T009 Mapeador `SobreEvento<ProductosDispensadosDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
+- [x] T005 [P] Modelo de dominio en `src/domain/model/dispensacion/`: `Dispensacion`, `LineaDispensada` con sus invariantes (sin NestJS ni Prisma)
+- [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `RECETA_NO_ENCONTRADA` → 404, `RECETA_VENCIDA` → 409, `RECETA_COMPLETA` → 409, `ITEM_NO_ENCONTRADO` → 404, `ITEM_NO_DISPENSABLE` → 409, `CANTIDAD_EXCEDE_PENDIENTE` → 409. Reutiliza `LOTE_NO_VALIDO` (M4-003), `CANTIDAD_INVALIDA` (M4-003)
+- [x] T007 Puerto de entrada `DispensarRecetaUseCase` y puertos de salida (acceso a datos de `dispensacion`, `dispensacion_item`)
+- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — adaptadores hechos y probados con cliente falso (filtro `clinicaId`, candado `FOR UPDATE`); la prueba de integración de aislamiento está escrita pero no se ejecutó (sin PostgreSQL), por eso queda sin marcar
+- [x] T009 Mapeador `SobreEvento<ProductosDispensadosDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -258,22 +258,22 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] Prueba «Dispensar»: dada la receta RX-000045 con 14 tabletas, cuando se entregan 14 del lote que vence primero, entonces la receta queda `DISPENSADA`, se descuenta el lote y se publica `PRODUCTOS_DISPENSADOS` con precio 1.200 (`test/e2e/dispensar-receta.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Parcial»: dado 14 tabletas recetadas y 10 en existencia, cuando se entregan 10, entonces la receta queda `PARCIAL` con 4 pendientes (`test/e2e/dispensar-receta.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Dos lotes»: dado un lote con 6 y otro con 20, cuando se entregan 14, entonces se sugieren 6 del primero y 8 del segundo (FEFO) (`test/e2e/dispensar-receta.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Vencida»: dada una receta vencida, cuando se intenta dispensar, entonces se rechaza con `RECETA_VENCIDA` (`test/e2e/dispensar-receta.e2e-spec.ts`)
-- [ ] T014 [P] [US1] Prueba «Excede»: dado 4 pendientes, cuando se intenta entregar 5, entonces se rechaza con `CANTIDAD_EXCEDE_PENDIENTE` (`test/e2e/dispensar-receta.e2e-spec.ts`)
-- [ ] T015 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/dispensacion/dispensar-receta.service.spec.ts`)
-- [ ] T016 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/dispensacion/dispensar-receta.repository.spec.ts`)
-- [ ] T017 [P] [US1] Prueba de contrato: el sobre de `PRODUCTOS_DISPENSADOS` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/productos-dispensados.publicacion.contract-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Dispensar»: dada la receta RX-000045 con 14 tabletas, cuando se entregan 14 del lote que vence primero, entonces la receta queda `DISPENSADA`, se descuenta el lote y se publica `PRODUCTOS_DISPENSADOS` con precio 1.200 (`test/e2e/dispensar-receta.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Parcial»: dado 14 tabletas recetadas y 10 en existencia, cuando se entregan 10, entonces la receta queda `PARCIAL` con 4 pendientes (`test/e2e/dispensar-receta.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Dos lotes»: dado un lote con 6 y otro con 20, cuando se entregan 14, entonces se sugieren 6 del primero y 8 del segundo (FEFO) (`test/e2e/dispensar-receta.e2e-spec.ts`)
+- [x] T013 [P] [US1] Prueba «Vencida»: dada una receta vencida, cuando se intenta dispensar, entonces se rechaza con `RECETA_VENCIDA` (`test/e2e/dispensar-receta.e2e-spec.ts`)
+- [x] T014 [P] [US1] Prueba «Excede»: dado 4 pendientes, cuando se intenta entregar 5, entonces se rechaza con `CANTIDAD_EXCEDE_PENDIENTE` (`test/e2e/dispensar-receta.e2e-spec.ts`)
+- [x] T015 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/dispensacion/dispensar-receta.service.spec.ts`)
+- [ ] T016 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/dispensacion/dispensar-receta.repository.spec.ts`) — escrita (6 casos, se omite sin `TEST_DATABASE_URL`) y compilada; **no ejecutada** (sin PostgreSQL)
+- [x] T017 [P] [US1] Prueba de contrato: el sobre de `PRODUCTOS_DISPENSADOS` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/productos-dispensados.publicacion.spec.ts`; se llama `.spec.ts` porque Jest solo recoge `*.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] `GET /api/recetas-por-dispensar` (Recetas pendientes): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T019 [US1] `GET /api/recetas-por-dispensar/{recetaId}` (Detalle con lotes sugeridos): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `RECETA_NO_ENCONTRADA`
-- [ ] T020 [US1] `POST /api/recetas-por-dispensar/{recetaId}/dispensaciones` (Registra una entrega): controller con `@Roles(AUX_FARMACIA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `RECETA_NO_ENCONTRADA`, `RECETA_VENCIDA`, `RECETA_COMPLETA`, `ITEM_NO_ENCONTRADO`, `ITEM_NO_DISPENSABLE`, `CANTIDAD_EXCEDE_PENDIENTE`, `LOTE_NO_VALIDO`, `CANTIDAD_INVALIDA`
-- [ ] T021 [US1] Servicio de dominio puro `AsignadorFefo` (lotes ordenados por vencimiento, excluye vencidos) reutilizado por M4-010
-- [ ] T022 [US1] Pantalla «Recetas por dispensar» (`/farmacia/recetas`) en `frontend/src/pages/dispensacion/DispensarRecetaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T018 [US1] `GET /api/recetas-por-dispensar` (Recetas pendientes): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T019 [US1] `GET /api/recetas-por-dispensar/{recetaId}` (Detalle con lotes sugeridos): controller con `@Roles(AUX_FARMACIA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `RECETA_NO_ENCONTRADA`
+- [x] T020 [US1] `POST /api/recetas-por-dispensar/{recetaId}/dispensaciones` (Registra una entrega): controller con `@Roles(AUX_FARMACIA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `RECETA_NO_ENCONTRADA`, `RECETA_VENCIDA`, `RECETA_COMPLETA`, `ITEM_NO_ENCONTRADO`, `ITEM_NO_DISPENSABLE`, `CANTIDAD_EXCEDE_PENDIENTE`, `LOTE_NO_VALIDO`, `CANTIDAD_INVALIDA`
+- [x] T021 [US1] Servicio de dominio puro `AsignadorFefo` (lotes ordenados por vencimiento, excluye vencidos) reutilizado por M4-010
+- [x] T022 [US1] Pantalla «Recetas por dispensar» (`/farmacia/recetas`) en `frontend/src/pages/dispensacion/DispensarRecetaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -283,9 +283,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T023 Cubrir con prueba y código: Solo se dispensan ítems con producto del catálogo y del mismo producto recetado.
-- [ ] T024 Cubrir con prueba y código: Si el sistema dice que no hay existencia pero el producto está en la mano, se entrega con advertencia y el lote queda negativo (hecho físico).
-- [ ] T025 Cubrir con prueba y código: Nunca se entrega de un lote vencido.
+- [x] T023 Cubrir con prueba y código: Solo se dispensan ítems con producto del catálogo y del mismo producto recetado.
+- [x] T024 Cubrir con prueba y código: Si el sistema dice que no hay existencia pero el producto está en la mano, se entrega con advertencia y el lote queda negativo (hecho físico).
+- [x] T025 Cubrir con prueba y código: Nunca se entrega de un lote vencido.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -293,11 +293,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T026 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T027 Verificar NFR-001 — Confiabilidad: el evento sale si y solo si la dispensación quedó guardada (outbox).
-- [ ] T028 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T029 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-009-dispensar-receta.md` con `docs/test-case-template.md`
-- [ ] T030 Revisar la marca `// Feature M4-009` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T026 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [ ] T027 Verificar NFR-001 — Confiabilidad: el evento sale si y solo si la dispensación quedó guardada (outbox). — Hecho: verificado con rollback real en memoria (si falla el aviso no queda dispensación, kardex, saldo ni estado). Falta: comprobarlo con el outbox SQL real en PostgreSQL (prueba de integración escrita, omitida sin `TEST_DATABASE_URL`; no se ejecutó)
+- [x] T028 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
+- [x] T029 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-009-dispensar-receta.md` con `docs/test-case-template.md`
+- [x] T030 Revisar la marca `// Feature M4-009` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -335,3 +335,29 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+
+### Decisiones de diseño (por confirmar con el equipo)
+
+Las tomó el orquestador porque la spec no las cubre; se pueden cambiar sin tocar la spec.
+
+1. **Producto sin manejo de lote**: se dispensa sin elegir lote, descuenta del lote técnico `SIN-LOTE` de la sede activa (se crea en la misma transacción si falta) y el aviso lleva `loteId` y `codigoLote` en `null`. Mandar `loteId` para un producto sin lote, o no mandarlo para uno con lote, es `DATOS_INVALIDOS` (campo `items[n].loteId`).
+2. **Ítem «se compra afuera»**: `ITEM_NO_DISPENSABLE` (409) con el mensaje del plan.
+3. **Producto archivado**: se dispensa si hay un lote válido; el precio base y la categoría de impuesto son los vigentes del producto al dispensar.
+4. **Concurrencia**: se bloquea la receta (`SELECT … FOR UPDATE`) antes de validar lo pendiente y después los lotes en orden ascendente de `loteId` (evita bloqueos cruzados). La segunda entrega simultánea espera, ve lo pendiente de la primera y recibe `RECETA_COMPLETA` o `CANTIDAD_EXCEDE_PENDIENTE`.
+5. **Estado**: «Dispensada» cuando todos los ítems dispensables quedan en 0 pendiente (los «se compra afuera» no cuentan); si no, «Parcial».
+6. **Vencida**: `venceEn` anterior al día de hoy en la zona de la clínica (reloj inyectado); el mismo día del vencimiento todavía se dispensa.
+7. **Mensajes de error**: exactamente los de la tabla de esta spec y del contrato.
+8. **Migración nueva** con fecha posterior a la última; no se editó ninguna existente.
+9. **Lo que necesita PostgreSQL o RabbitMQ reales** (migración aplicada, integración, relevo del outbox) queda sin marcar con su nota.
+
+Decisiones propias del constructor, también por confirmar:
+
+- **Identidad del ítem**: la API recibe el `itemId` de M1; se resuelve por `(clinica_id, receta_id, item_id)` y la línea guarda la PK `receta_item_por_dispensar.id` (así lo dejó M4-008).
+- **Lotes en 0 o negativos en el detalle** (FR-005, caso límite 2): después de `lotesSugeridos` (FEFO, solo con existencia), cada ítem con lote trae `lotesSinExistencia`: los lotes vigentes de la sede del mismo producto con existencia 0 o negativa, en FEFO, nunca vencidos ni el técnico. Es la misma regla de S-M4-01 de M4-006 (`lotesSinExistencia` en `producto-con-existencia.ts`, que M4-006 también usa). La sugerencia automática de cantidades sigue usando solo los lotes con existencia; la pantalla permite poner cantidad en los otros con una advertencia visible que no bloquea.
+- **Una línea por ítem y lote**; el tope de pendiente se revisa sobre la suma de las líneas del mismo ítem. Máximo 200 líneas por entrega.
+- **Orden de los errores**: forma (400) → cantidades (400) → receta (404; completa 409; vencida 409) → ítems (404, 409, 400) → pendiente (409) → lotes (409).
+- **Sin tope de existencia** (FR-005): si el lote no alcanza se entrega y queda negativo, con la advertencia `EXISTENCIA_INSUFICIENTE` en la respuesta.
+- **Lotes que no se pueden elegir**: de otro producto, de otra sede o clínica, vencidos y el técnico para un producto con lote (`LOTE_NO_VALIDO`). El día del vencimiento del lote todavía se entrega.
+- **Roles**: listar y ver el detalle, `AUX_FARMACIA` y `ADMIN_CLINICA`; entregar, solo `AUX_FARMACIA`. La pantalla es solo de `AUX_FARMACIA` (el administrador consulta por la API).
+- **El listado** solo trae «Pendiente» y «Parcial» no vencidas, las que vencen antes primero; `?estado=DISPENSADA` es `DATOS_INVALIDOS`.
+- **El ejemplo del contrato** muestra `"cantidad": "14"` y M4 emite `"14.00"` (dos decimales, como el resto de M4); ambos cumplen «decimal como texto, máx. 2 decimales».

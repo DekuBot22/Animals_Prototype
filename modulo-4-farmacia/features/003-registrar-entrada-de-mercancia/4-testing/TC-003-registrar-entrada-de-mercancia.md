@@ -1,3 +1,5 @@
+<!-- // Feature M4-003 -->
+<!-- // Feature M4-012 -->
 ### Especificación del caso de prueba: Registrar entrada de mercancía (M4-003)
 **Creado**: 2026-12-04  **Enlace a spec/plan**: [spec](../1-functional/registrar_entrada_de_mercancia.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado; manual contra PostgreSQL y navegador pendiente)
 
@@ -29,7 +31,7 @@ Verificar que el auxiliar de farmacia registra la mercancía que llega de un pro
 
 ##### Limitaciones
 * Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL, el incremento atómico real con entradas simultáneas, los CHECK, el disparador del kardex ni el aislamiento con la base. Eso lo cubre la prueba de integración (escrita, 11 casos, sin ejecutar, se omite sin `TEST_DATABASE_URL`).
-* La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real. El auxiliar de farmacia no puede elegir productos en el formulario hasta que M4-006 ofrezca `GET /api/productos` (hoy se usa `GET /admin/productos`, solo administrador).
+* La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real. Desde M4-006 el formulario ofrece los productos con `GET /api/productos` (el auxiliar de farmacia sí puede).
 * «Ver los lotes en las existencias» es de M4-004: aquí se comprueban las existencias leyendo el almacén en memoria.
 
 ##### Precondiciones
@@ -41,7 +43,7 @@ Verificar que el auxiliar de farmacia registra la mercancía que llega de un pro
 
 #### Flujo de ejecución
 
-Pruebas en `test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts` (25), `test/unit/inventario/` (65: 28 de dominio, 26 del caso de uso y 11 de adaptadores) y `frontend/src/pages/inventario/RegistrarEntradaDeMercanciaPage.test.tsx` (10). «Pasa» es el resultado real de Jest/Vitest en la última corrida: backend 423 pasan y 46 omitidas (integración); e2e 136 de 136 (25 son de esta feature); frontend (Vitest) 76 de 76 (10 son de esta feature).
+Pasaron las 25 e2e de `test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts`, 66 unitarias (28 de dominio, 27 del caso de uso y 11 de adaptadores) y 13 pruebas de `frontend/src/pages/inventario/RegistrarEntradaDeMercanciaPage.test.tsx`. En todo el módulo, Jest aprobó 864 pruebas, omitió 113 de integración y aprobó las 340 e2e. Vitest aprobó 149 pruebas con la configuración cargada directamente desde Node.
 
 | Escenario de la spec | Prueba automática | Resultado |
 |---|---|---|
@@ -57,11 +59,12 @@ Pruebas en `test/e2e/registrar-entrada-de-mercancia.e2e-spec.ts` (25), `test/uni
 | FR-002 / BR-002 lote y movimiento por ítem con el saldo | e2e «SC-001…»; unitarias «dos ítems del mismo lote…», «SC-001…»; adaptadores «suma con increment…» | Pasa |
 | FR-004 listar y mostrar | e2e «FR-004: lista las entradas de la sede…»; unitarias de lista y detalle; frontend «carga, muestra la tabla…», «el detalle muestra ítems…», «filtra por fechas…» | Pasa |
 | NFR-001 consistencia: cantidad y movimiento juntos, sin perder cantidades | e2e «NFR-001: todo o nada…» y «entradas simultáneas…»; unitarias «NFR-001…» (3); adaptadores (incremento sin leer antes); integración con PostgreSQL (omitida) | Pasa con el doble en memoria; concurrencia real pendiente de PostgreSQL |
+| Orden de candados de lotes | Unitaria «asegura todos los lotes y luego toma los candados en orden de producto y código de lote». Dos ítems del mismo producto usan el UUID con distinta combinación de mayúsculas y minúsculas. Todas las llamadas a asegurar lotes y guardar ítems anteceden a la primera actualización de existencia. | Pasa. Al quitar la ordenación, falla por la secuencia de lotes. |
 | SC-001 el 100% de las entradas deja un movimiento por ítem | e2e «SC-001…»; unitaria «SC-001…» | Pasa |
 | Importes exactos (decimal.js) | dominio «importes con decimal.js»; e2e «importes con decimal.js…» (0,10 × 3 = 0,30; 2,50 × 0,15 = 0,38) | Pasa |
 | Aislamiento entre clínicas y sedes | e2e «aislamiento…», «la existencia es de la sede…»; unitarias «la existencia de una clínica no se mezcla…», «mover rechaza un lote…»; adaptadores (`where` con `clinicaId`); arquitectura; integración (omitida) | Pasa (con la base real, pendiente) |
 | T025 de M4-002: con movimientos no se cambia lote ni unidad | e2e «T025 de M4-002…» (tras una entrada real); adaptador «PrismaMovimientosProductoAdapter…»; integración (omitida) | Pasa |
-| T026 de M4-002: archivar no borra el kardex | e2e «T026 de M4-002…»; integración (omitida) | Pasa (parte de M4-006 y M4-004 pendiente) |
+| T026 de M4-002: archivar no borra el kardex | e2e «T026 de M4-002…»; integración (omitida) | Pasa (la parte de `GET /api/productos` se comprueba en M4-006) |
 | OpenAPI | e2e «/docs-json documenta las 3 rutas…» | Pasa |
 
 ##### Reglas críticas comprobadas rompiéndolas

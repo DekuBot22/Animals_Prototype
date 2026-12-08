@@ -125,7 +125,7 @@ export class RegistrarServiciosEInsumosAplicadosService
     // 2. M4 es la dueña del producto, sus lotes y su precio: `PRODUCTO_NO_ENCONTRADO` o el 424.
     const producto = await this.farmacia.obtenerProducto(pedido.productoId);
     const hoy = fechaLocal(this.reloj.ahora(), actor.zonaHoraria);
-    const lote = elegirLote(producto, pedido.loteId, hoy);
+    const lote = elegirLote(producto, pedido.loteId, hoy); // nulo si el producto no maneja lote
 
     // 3. Una vacuna exige la dosis del esquema de la especie de la mascota y propone la próxima.
     let dosis: DosisAplicada | null = null;
@@ -146,17 +146,27 @@ export class RegistrarServiciosEInsumosAplicadosService
       await this.exigirBorradorPropio(clinicaId, atencionId, actor, tx);
       await this.exigirQueSigaEnBorrador(clinicaId, atencionId, tx);
       const yaAgregadas = await this.lineasDeInsumo.listarPorAtencion(clinicaId, atencionId, tx);
+      // Con lote: lo disponible del lote. Sin lote: la existencia de la sede del producto y lo ya
+      // agregado de ese producto sin lote (Farmacia lo descuenta de su lote técnico «sin lote»).
       const delMismoLote = yaAgregadas
-        .filter((l) => l.loteId.toLowerCase() === lote.loteId.toLowerCase())
+        .filter((l) =>
+          lote
+            ? l.loteId !== null && l.loteId.toLowerCase() === lote.loteId.toLowerCase()
+            : l.loteId === null && l.productoId === producto.productoId,
+        )
         .reduce((suma, l) => suma.plus(aDecimal(l.cantidad)), aDecimal('0'));
-      const advertencias = advertenciasDeExistencia(lote, pedido.cantidad, delMismoLote.toFixed());
+      const advertencias = advertenciasDeExistencia(
+        lote ?? { cantidadDisponible: producto.existenciaSede },
+        pedido.cantidad,
+        delMismoLote.toFixed(),
+      );
       const linea = new LineaInsumo({
         id: this.generadorId.nuevoId(),
         clinicaId,
         atencionId,
         productoId: producto.productoId,
-        loteId: lote.loteId,
-        codigoLote: lote.codigoLote,
+        loteId: lote?.loteId ?? null,
+        codigoLote: lote?.codigoLote ?? null,
         // FR-003: se copia lo que M4 informó (nombre, unidad, categoría, facturable, precio, impuesto).
         nombre: producto.nombre,
         categoriaProducto: producto.categoria,

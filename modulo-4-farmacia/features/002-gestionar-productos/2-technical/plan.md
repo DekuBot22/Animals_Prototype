@@ -1,3 +1,5 @@
+<!-- // Feature M4-002 -->
+<!-- // Feature M4-012 -->
 # Implementation Plan: Gestionar productos
 
 **Date**: 2026-11-26  
@@ -345,7 +347,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T021 [P] [US2] Prueba «Mínimo»: dado amoxicilina en la sede A, cuando se define mínimo 50, entonces si la existencia baja de 50 aparece `STOCK_BAJO` (`test/e2e/gestionar-productos.e2e-spec.ts`) (hecho: definir el mínimo, devolverlo en el catálogo y subir la versión del producto; falta: la alerta «Stock bajo» cuando la existencia baja del mínimo, que es de M4-011)
+- [x] T021 [P] [US2] Prueba «Mínimo»: dado amoxicilina en la sede A, cuando se define mínimo 50, entonces si la existencia baja de 50 aparece `STOCK_BAJO` (`test/e2e/gestionar-productos.e2e-spec.ts`, con el módulo de alertas de M4-011)
 - [x] T022 [P] [US2] Prueba «Otra sede»: dada una sede que no está entre las sedes del usuario, cuando se define su mínimo, entonces se rechaza porque la sede no está entre las sedes del usuario — técnico: no está en el token; `SEDE_NO_PERMITIDA` (`test/e2e/gestionar-productos.e2e-spec.ts`)
 
 ### Implementation for User Story 2
@@ -362,7 +364,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T024 Cubrir con prueba y código: `MEDICAMENTO` y `VACUNA` siempre manejan lote; `MEDICAMENTO` requiere receta por defecto (editable).
 - [x] T025 Cubrir con prueba y código: No se cambia el manejo de lote ni la unidad de un producto con movimientos (`CAMBIO_NO_PERMITIDO`). (completada en M4-003: el adaptador provisional se reemplazó por `PrismaMovimientosProductoAdapter`, que consulta `movimiento_inventario` con `clinicaId`; probado con cliente falso, con e2e de punta a punta tras registrar una entrada real y con la prueba de integración de M4-003, que se omite sin PostgreSQL)
-- [ ] T026 Cubrir con prueba y código: Archivar no borra: el producto deja de ofrecerse y su kardex se conserva. (hecho: archivar no borra nada, el producto sale del catálogo activo y el código sigue ocupado; con las tablas de M4-003 el kardex y los lotes se conservan al archivar (e2e y claves foráneas sin cascada) y las entradas siguen consultables; falta: comprobar que se deja de ofrecer en `GET /api/productos` (M4-006) y la consulta del kardex (M4-004))
+- [x] T026 Cubrir con prueba y código: Archivar no borra: el producto deja de ofrecerse y su kardex se conserva. (hecho: archivar no borra nada, el producto sale del catálogo activo y el código sigue ocupado; con las tablas de M4-003 el kardex y los lotes se conservan al archivar (e2e y claves foráneas sin cascada) y las entradas siguen consultables; M4-004 ya consulta el kardex y ahora M4-006 comprueba que un archivado deja de ofrecerse en `GET /api/productos` (lista, con o sin `q`, categoría o «solo con existencia») y que su detalle es 404 `PRODUCTO_NO_ENCONTRADO`: e2e «Caso límite «Los productos archivados no aparecen» (y M4-002 T026)…» en `test/e2e/consultar-productos-y-existencias.e2e-spec.ts`, que además comprueba que el lote y el kardex siguen en el almacén)
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 

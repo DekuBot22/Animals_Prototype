@@ -1,8 +1,11 @@
 // Feature BASE
+// Feature M4-012
 // Feature M4-001
 // Feature M4-002
 // Feature M4-003
 // Feature M4-004
+// Feature M4-009
+// Feature M4-011
 // Roles de la plataforma (plan de plataforma) y las pantallas de M4 que ve cada uno. Cada feature
 // con pantalla agrega la suya a `PANTALLAS`.
 
@@ -54,6 +57,19 @@ export const PANTALLAS: PantallaM4[] = [
     ruta: '/inventario',
     titulo: 'Existencias y kardex',
     roles: ['AUX_FARMACIA', 'ADMIN_CLINICA'],
+  },
+  // Feature M4-009: solo el auxiliar de farmacia dispensa (el administrador consulta por la API).
+  { ruta: '/farmacia/recetas', titulo: 'Recetas por dispensar', roles: ['AUX_FARMACIA'] },
+  // Feature M4-011: el auxiliar de farmacia (y el administrador) atienden las alertas de la sede.
+  {
+    ruta: '/inventario/alertas',
+    titulo: 'Alertas',
+    roles: ['AUX_FARMACIA', 'ADMIN_CLINICA'],
+  },
+  {
+    ruta: '/compras/ordenes',
+    titulo: 'Órdenes de compra',
+    roles: ['ADMIN_CLINICA', 'AUX_FARMACIA'],
   },
 ];
 

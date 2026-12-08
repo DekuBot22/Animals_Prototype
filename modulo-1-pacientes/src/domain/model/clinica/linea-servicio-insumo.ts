@@ -62,8 +62,9 @@ export interface DatosLineaInsumo {
   clinicaId: string;
   atencionId: string;
   productoId: string;
-  loteId: string;
-  codigoLote: string;
+  /** Nulos si el producto no maneja lote (decisión de diseño por confirmar, ver contratos). */
+  loteId: string | null;
+  codigoLote: string | null;
   nombre: string;
   categoriaProducto: string;
   unidad: string;
@@ -84,8 +85,8 @@ export class LineaInsumo {
   readonly clinicaId: string;
   readonly atencionId: string;
   readonly productoId: string;
-  readonly loteId: string;
-  readonly codigoLote: string;
+  readonly loteId: string | null;
+  readonly codigoLote: string | null;
   readonly nombre: string;
   readonly categoriaProducto: string;
   readonly unidad: string;

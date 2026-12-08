@@ -48,11 +48,11 @@ Se prueban con los cinco servicios levantados al final de la fase indicada (plan
 1. `M2-005` Agendar cita — La recepcionista agenda la cita (consulta a M1 la mascota y la duración del servicio).
 2. `M2-008` Registrar llegada del paciente — El tutor llega: la cita pasa a la sala de espera.
 3. `M2-009` Consultar sala de espera — El veterinario la toma y la app abre la atención en M1 con `mascotaId` y `citaId`.
-4. `M1-010` Registrar servicios e insumos aplicados — Durante la atención, el veterinario registra los servicios e insumos aplicados (con lote de M4), cada línea con su precio congelado.
+4. `M1-010` Registrar servicios e insumos aplicados — Durante la atención, el veterinario registra los servicios e insumos aplicados (con lote de M4 si el producto lo maneja), cada línea con su precio congelado.
 5. `M1-009` Registrar atención clínica — El veterinario finaliza la atención; se publica `ATENCION_FINALIZADA` con esas líneas.
 6. `M2-010` Marcar cita como atendida — M2 marca la cita `ATENDIDA`.
 7. `M3-004` Registrar cargos de la atención — M3 crea los cargos con el recargo que corresponda.
-8. `M4-007` Descontar insumos aplicados — M4 descuenta los insumos del lote elegido.
+8. `M4-007` Descontar insumos aplicados — M4 descuenta los insumos del lote elegido, o de su lote técnico «sin lote» si el producto no maneja lote.
 9. `M3-011` Abrir y cerrar caja — El cajero tiene su caja abierta.
 10. `M3-010` Facturar cuenta — El cajero factura la cuenta del tutor (datos vigentes de M1).
 11. `M3-012` Registrar pago — El cajero registra el pago.
