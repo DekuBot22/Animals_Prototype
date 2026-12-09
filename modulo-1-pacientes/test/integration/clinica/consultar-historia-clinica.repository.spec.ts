@@ -34,8 +34,12 @@ describeConBaseDeDatos('PostgreSQL: historia clínica (M1-013)', () => {
     expect(por['idx_atencion_historia']).toMatch(
       /clinica_id, mascota_id, finalizada_en DESC, id DESC/,
     );
-    expect(por['idx_atencion_historia']).toMatch(/estado\)?::text = 'FINALIZADA'/);
-    expect(por['idx_receta_historia']).toMatch(/estado\)?::text = 'EMITIDA'/);
+    expect(por['idx_atencion_historia']).toMatch(
+      /(?:estado\)?::text = 'FINALIZADA'|estado = 'FINALIZADA'::text)/,
+    );
+    expect(por['idx_receta_historia']).toMatch(
+      /(?:estado\)?::text = 'EMITIDA'|estado = 'EMITIDA'::text)/,
+    );
   });
 
   it('el acceso a datos no devuelve registros de una clínica o mascota sin datos, y la curva sale vacía', async () => {

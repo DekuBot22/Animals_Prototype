@@ -137,7 +137,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T003 [P] Modelo de dominio en `src/domain/model/clinica/`: `Carnet` con sus invariantes (sin NestJS ni Prisma)
 - [x] T004 [P] Reutiliza los errores de dominio `MASCOTA_NO_ENCONTRADA` (M1-004); no crea errores nuevos
 - [x] T005 Puerto de entrada `ConsultarCarnetDeVacunacionUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: `listarPorMascota` en `PrismaVacunaAplicadaRepository` filtra por `clinica_id` y `mascota_id`, y la prueba de integración está escrita; falta ejecutarla contra PostgreSQL, que no existe en esta sesión)
+- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. `test/integration/clinica/consultar-carnet-de-vacunacion.repository.spec.ts` verificó la respuesta vacía para una clínica o mascota sin datos con PostgreSQL 16 real el 8-dic-2026. Falta sembrar vacunas de dos clínicas y comprobar el aislamiento.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -182,7 +182,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 - [x] T018 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T019 Verificar NFR-001 — Rendimiento: el carnet se abre de forma inmediata para la recepción. — *técnico*: p95 < 300 ms (hecho: p95 < 300 ms con el acceso a datos en memoria en e2e; falta medirlo sobre PostgreSQL real)
+- [ ] T019 Verificar NFR-001 — Rendimiento: el carnet se abre de forma inmediata para la recepción. — *técnico*: p95 < 300 ms. `test/integration/clinica/consultar-carnet-de-vacunacion.repository.spec.ts` verificó la existencia del índice con PostgreSQL 16 real el 8-dic-2026. La e2e cumple el límite con datos en memoria. Falta medir el p95 del carnet sobre PostgreSQL real.
 - [x] T020 Medir los criterios de éxito SC-001 con las pruebas de esta feature
 - [x] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-015-consultar-carnet-de-vacunacion.md` con `docs/test-case-template.md`
 - [x] T022 Revisar la marca `// Feature M1-015` en todos los archivos y que `npm test` y `npm run lint` pasen

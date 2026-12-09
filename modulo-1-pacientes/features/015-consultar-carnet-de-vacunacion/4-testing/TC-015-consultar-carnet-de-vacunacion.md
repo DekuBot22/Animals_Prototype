@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Consultar carnet de vacunación (M1-015)
-**Creado**: 2026-12-03  **Enlace a spec/plan**: [spec](../1-functional/consultar_carnet_de_vacunacion.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado con dobles en memoria; falta PostgreSQL real)
+**Creado**: 2026-12-03  **Enlace a spec/plan**: [spec](../1-functional/consultar_carnet_de_vacunacion.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Aislamiento entre clínicas, medición de rendimiento y revisión de impresión pendientes.
 
 #### Resumen de la prueba
 
@@ -53,11 +53,11 @@ Verificar que recepción, veterinario y administrador abren el carnet de una mas
 | 16 | OpenAPI (T018) | `/docs-json` documenta el endpoint con roles y errores 403 y 404 | e2e «T018…» | Pasa |
 | 17 | Arquitectura | Marca, solo `GET`, roles, dominio sin NestJS ni Prisma, sin `new Date()`, `where` con `clinicaId` | `marca-y-aislamiento.spec.ts` (bloque M1-015) | Pasa |
 | 18 | Pantalla | Fecha en la zona de la clínica, estados con su etiqueta, carnet al día, sin fecha, estados vacío, de carga y de error con «Reintentar», ruta protegida, solo lectura | `ConsultarCarnetDeVacunacionPage.test.tsx` | Pasa |
-| 19 | Índice y aislamiento en PostgreSQL | `idx_vacuna_aplicada_historia` existe; `listarPorMascota` no devuelve datos de otra clínica | `test/integration/clinica/consultar-carnet-de-vacunacion.repository.spec.ts` | **No ejecutada** (sin PostgreSQL) |
+| 19 | Índice y aislamiento en PostgreSQL | `idx_vacuna_aplicada_historia` existe; `listarPorMascota` no devuelve datos de otra clínica | `test/integration/clinica/consultar-carnet-de-vacunacion.repository.spec.ts` | Pasan la comprobación de existencia del índice y la consulta sin datos con PostgreSQL 16 real el 8-dic-2026. Falta una prueba del aislamiento con vacunas de dos clínicas. |
 
 #### Resultados de la última corrida (salida de Jest y Vitest)
-- Unitarias de la feature: 23 pasan. e2e de la feature: 14 pasan. Arquitectura, bloque M1-015: 5 pasan. Integración: 2 omitidas. Frontend del carnet: 10 pasan.
+- Unitarias de la feature: 23 pasan. e2e de la feature: 14 pasan. Arquitectura, bloque M1-015: 5 pasan. Integración: 2 pasan con PostgreSQL 16 real el 8-dic-2026. Frontend del carnet: 10 pasan.
 - Suite completa: `npm test` 1093 pasan, 108 omitidas (integración); `npm run test:e2e` 513 pasan; frontend 222 pasan; `typecheck`, `lint`, `build` y `prettier --check` limpios.
 
 #### Pendiente de verificar en un entorno real
-Aplicar las migraciones de M1 y ejecutar la prueba de integración, medir el p95 sobre una mascota con muchas vacunas, y revisar en un navegador la hoja impresa (membrete, tablas y que el menú lateral no salga).
+Probar el aislamiento con vacunas de dos clínicas, medir el p95 sobre una mascota con muchas vacunas y revisar en un navegador la hoja impresa (membrete, tablas y que el menú lateral no salga).

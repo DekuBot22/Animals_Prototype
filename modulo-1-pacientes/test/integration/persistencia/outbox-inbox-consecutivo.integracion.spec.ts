@@ -1,49 +1,33 @@
 // Feature BASE
+// Feature M1-009
 // Integración con PostgreSQL REAL (TEST_DATABASE_URL, con `prisma migrate deploy` ya aplicado):
-// outbox transaccional, relevo con SKIP LOCKED, inbox idempotente y consecutivos sin huecos.
+// outbox transaccional, relevo con SKIP LOCKED y consecutivos sin huecos.
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { ProcesarEventoService } from '../../../src/application/services/procesar-evento.service';
 import { RelevoOutboxService } from '../../../src/application/services/relevo-outbox.service';
-import { construirSobre } from '../../../src/domain/model/shared/sobre-evento';
 import { OutboxRepository } from '../../../src/infrastructure/adapters/out/messaging/outbox.repository';
 import { ConsecutivoService } from '../../../src/infrastructure/adapters/out/persistence/consecutivo.service';
 import { EventoProcesadoRepository } from '../../../src/infrastructure/adapters/out/persistence/evento-procesado.repository';
 import { TransaccionPrisma } from '../../../src/infrastructure/adapters/out/persistence/transaccion-prisma.adapter';
-import { MODULO_PRUEBA as MODULO } from '../../support/modulo-prueba';
+import { MODULO } from '../../../src/infrastructure/config/modulo.config';
 import { PublicadorFalso } from '../../support/dobles';
 import { describeConBaseDeDatos, TEST_DATABASE_URL } from '../../support/integracion';
+import { sobreAtencionFinalizada } from '../../support/sobres';
 import { CLINICA_A } from '../../support/tokens';
 
-const CORRELACION = '99999999-9999-4999-8999-999999999999';
-const sobreAlta = () =>
-  construirSobre({
-    tipoEvento: 'ALTA_REGISTRADA',
-    moduloOrigen: MODULO.codigoOrigen,
-    clinicaId: CLINICA_A,
-    correlacionId: CORRELACION,
-    datos: { total: '120000.00' },
-  });
-
-describeConBaseDeDatos('PostgreSQL: outbox, inbox y consecutivos', () => {
+describeConBaseDeDatos('PostgreSQL: outbox y consecutivos', () => {
   let prisma: PrismaClient;
   let transaccion: TransaccionPrisma;
   const outbox = new OutboxRepository(MODULO);
-  const eventos = (): EventoProcesadoRepository => new EventoProcesadoRepository(prisma);
 
-  beforeAll(async () => {
+  beforeAll(() => {
     prisma = new PrismaClient({ datasources: { db: { url: TEST_DATABASE_URL } } });
     transaccion = new TransaccionPrisma(prisma);
-    // contador_consecutivo no está en todas las instancias: la prueba la crea si falta.
-    await prisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS contador_consecutivo (
-      clinica_id UUID NOT NULL, tipo TEXT NOT NULL, ultimo_valor INTEGER NOT NULL DEFAULT 0,
-      actualizado_en TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (clinica_id, tipo))`);
   });
 
   beforeEach(async () => {
-    await prisma.$executeRawUnsafe(
-      'TRUNCATE outbox_evento, evento_procesado, contador_consecutivo',
-    );
+    await prisma.$executeRaw`TRUNCATE outbox_evento, contador_consecutivo`;
   });
 
   afterAll(async () => {
@@ -54,7 +38,7 @@ describeConBaseDeDatos('PostgreSQL: outbox, inbox y consecutivos', () => {
     it('el evento se guarda en la misma transacción que el cambio: si la transacción falla, no queda', async () => {
       await expect(
         transaccion.ejecutar(async (tx) => {
-          await outbox.agregar(sobreAlta(), tx);
+          await outbox.agregar(sobreAtencionFinalizada(), tx);
           throw new Error('falló el cambio de negocio');
         }),
       ).rejects.toThrow('falló el cambio de negocio');
@@ -62,7 +46,7 @@ describeConBaseDeDatos('PostgreSQL: outbox, inbox y consecutivos', () => {
     });
 
     it('agregar + relevo: publica una vez, marca publicado_en e intentos', async () => {
-      const sobre = sobreAlta();
+      const sobre = sobreAtencionFinalizada();
       await transaccion.ejecutar((tx) => outbox.agregar(sobre, tx));
       const publicador = new PublicadorFalso();
       const relevo = new RelevoOutboxService(transaccion, outbox, publicador);
@@ -70,7 +54,9 @@ describeConBaseDeDatos('PostgreSQL: outbox, inbox y consecutivos', () => {
       expect(await relevo.ejecutarCiclo()).toEqual({ publicados: 1, fallidos: 0 });
       expect(await relevo.ejecutarCiclo()).toEqual({ publicados: 0, fallidos: 0 });
 
-      expect(publicador.publicados[0]).toMatchObject({ routingKey: 'agenda.alta.registrada' });
+      expect(publicador.publicados[0]).toMatchObject({
+        routingKey: 'pacientes.atencion.finalizada',
+      });
       const [fila] = await prisma.$queryRaw<
         Array<{
           publicado_en: Date | null;
@@ -86,7 +72,7 @@ describeConBaseDeDatos('PostgreSQL: outbox, inbox y consecutivos', () => {
     });
 
     it('si el broker falla, deja intentos y ultimo_error y el siguiente ciclo lo publica', async () => {
-      await transaccion.ejecutar((tx) => outbox.agregar(sobreAlta(), tx));
+      await transaccion.ejecutar((tx) => outbox.agregar(sobreAtencionFinalizada(), tx));
       const publicador = new PublicadorFalso();
       publicador.fallosPendientes = 1;
       const relevo = new RelevoOutboxService(transaccion, outbox, publicador);
@@ -101,7 +87,7 @@ describeConBaseDeDatos('PostgreSQL: outbox, inbox y consecutivos', () => {
 
     it('dos relevos en paralelo no publican el mismo evento dos veces (FOR UPDATE SKIP LOCKED)', async () => {
       for (let i = 0; i < 20; i += 1)
-        await transaccion.ejecutar((tx) => outbox.agregar(sobreAlta(), tx));
+        await transaccion.ejecutar((tx) => outbox.agregar(sobreAtencionFinalizada(), tx));
       const publicadorLento = (): PublicadorFalso => {
         const p = new PublicadorFalso();
         const original = p.publicar.bind(p);
@@ -128,23 +114,20 @@ describeConBaseDeDatos('PostgreSQL: outbox, inbox y consecutivos', () => {
     });
 
     it('evento_id es único: el mismo sobre no entra dos veces', async () => {
-      const sobre = sobreAlta();
+      const sobre = sobreAtencionFinalizada();
       await transaccion.ejecutar((tx) => outbox.agregar(sobre, tx));
       await expect(transaccion.ejecutar((tx) => outbox.agregar(sobre, tx))).rejects.toThrow();
     });
   });
 
-  describe('inbox (evento_procesado)', () => {
-    const sobreRecibido = () => ({
-      ...sobreAlta(),
-      tipoEvento: 'ATENCION_FINALIZADA',
-      moduloOrigen: 'PACIENTES',
-    });
+  // M1 tiene colasConsumidas vacía y su migración base solo crea el outbox y los consecutivos.
+  describe.skip('inbox (omitido porque M1 no consume eventos)', () => {
+    const eventos = (): EventoProcesadoRepository => new EventoProcesadoRepository(prisma);
     const cola = 'agenda.atencion-finalizada';
 
     it('efecto y evento_procesado en la misma transacción: si el efecto falla, no queda el registro', async () => {
       const procesador = new ProcesarEventoService(transaccion, eventos());
-      const sobre = sobreRecibido();
+      const sobre = sobreAtencionFinalizada();
       const r = await procesador.procesar(
         JSON.stringify(sobre),
         { cola, reintentos: 0 },
@@ -158,7 +141,7 @@ describeConBaseDeDatos('PostgreSQL: outbox, inbox y consecutivos', () => {
 
     it('el mismo evento entregado varias veces EN PARALELO aplica el efecto una sola vez', async () => {
       const procesador = new ProcesarEventoService(transaccion, eventos());
-      const sobre = sobreRecibido();
+      const sobre = sobreAtencionFinalizada();
       let efectos = 0;
       const entregas = await Promise.all(
         Array.from({ length: 6 }, () =>
@@ -179,7 +162,7 @@ describeConBaseDeDatos('PostgreSQL: outbox, inbox y consecutivos', () => {
     it('RECHAZADO y REVISION_MANUAL se registran con código y motivo, y un REVISION_MANUAL se reprocesa', async () => {
       const repo = eventos();
       const procesador = new ProcesarEventoService(transaccion, repo);
-      const sobre = sobreRecibido();
+      const sobre = sobreAtencionFinalizada();
       await procesador.procesar(JSON.stringify(sobre), { cola, reintentos: 5 }, async () => {
         throw new Error('base caída');
       });

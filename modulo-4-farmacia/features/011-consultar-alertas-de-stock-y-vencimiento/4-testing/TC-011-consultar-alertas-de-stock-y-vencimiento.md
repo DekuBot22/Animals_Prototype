@@ -1,7 +1,7 @@
 <!-- Feature M4-011 -->
 ### Especificación del caso de prueba · Consultar alertas de stock y vencimiento
 
-**Creado** 2026-12-08 · **Estado** En proceso, integración PostgreSQL pendiente
+**Creado** 2026-12-08 · **Estado** Integración aprobada con PostgreSQL 16 real el 8-dic-2026
 
 #### Resumen de la prueba
 
@@ -38,11 +38,11 @@ Los nombres de Jest se refieren a `test/e2e/consultar-alertas-de-stock-y-vencimi
 | Requisito | Evidencia | Resultado |
 | --- | --- | --- |
 | BR-001, vigencia en el día de vencimiento | Unitarias del servicio con el mismo instante en Bogotá y Tokio. «exactamente en 60 días» verifica hoy, 60, 61 y ayer. Vitest «Vence hoy» verifica la fecha civil. | Pasa |
-| FR-001, filtro, aislamiento y archivados | Jest «filtro por tipo», «aislamiento por sede», «aislamiento por clínica» y «un producto archivado no genera «Stock bajo»». Vitest comprueba respuestas tardías y que el ajuste sigue cerrado al regresar a la sede original. | Pasa en memoria y en interfaz. PostgreSQL pendiente. |
-| FR-003, permisos, rango y concurrencia | Jest «roles: solo ADMIN_CLINICA», «validación: 1 y 365 se aceptan» y «versión: sin la versión leída». Vitest «VERSION_EN_CONFLICTO». | Pasa en memoria y en interfaz. Actualización simultánea y restricciones en PostgreSQL pendientes. |
+| FR-001, filtro, aislamiento y archivados | Jest «filtro por tipo», «aislamiento por sede», «aislamiento por clínica» y «un producto archivado no genera «Stock bajo»». Vitest comprueba respuestas tardías y que el ajuste sigue cerrado al regresar a la sede original; integración «T006 aislamiento: lotes, mínimos y productos de otra clínica o de otra sede no generan alertas» | Pasa con PostgreSQL 16 real el 8-dic-2026. La integración verificó aislamiento y archivados. Vitest verificó las respuestas tardías. |
+| FR-003, permisos, rango y concurrencia | Jest «roles: solo ADMIN_CLINICA», «validación: 1 y 365 se aceptan» y «versión: sin la versión leída». Vitest «VERSION_EN_CONFLICTO»; integración «configuración: crea con versión 1, rechaza la creación repetida (carrera), actualiza solo con la versión actual y respeta el CHECK de 1 a 365» | Pasa con PostgreSQL 16 real el 8-dic-2026. La integración verificó las restricciones, los conflictos al crear y el control de versión. Los permisos se verificaron con dobles. |
 | SC-001, lotes en negativo | Jest «todo insumo aplicado que deja un lote negativo» (M4-007), «toda venta que deja un lote negativo», «No alcanza» y «Solo vencidos» (M4-010). Verifican las alertas devueltas para el lote ordinario o técnico con su saldo. | Pasa con consumidores reales y canal simulado. |
-| NFR-001, selección de stock bajo | Unitaria «stock bajo: una consulta agregada por clínica y sede devuelve solo candidatos y sus lotes» e integración «stock bajo: los candidatos SQL coinciden con el dominio para ayer, hoy, negativos, archivado, mínimo cero e igualdad». | Unitaria aprobada. Integración omitida sin `TEST_DATABASE_URL`. |
-| NFR-001, p95 inferior a 400 ms con 3.000 productos | Integración `test/integration/inventario/consultar-alertas-de-stock-y-vencimiento.repository.spec.ts`. | Omitida sin `TEST_DATABASE_URL`. |
+| NFR-001, selección de stock bajo | Unitaria «stock bajo: una consulta agregada por clínica y sede devuelve solo candidatos y sus lotes» e integración «stock bajo: los candidatos SQL coinciden con el dominio para ayer, hoy, negativos, archivado, mínimo cero e igualdad». | Pasa con PostgreSQL 16 real el 8-dic-2026. |
+| NFR-001, p95 inferior a 400 ms con 3.000 productos | integración «NFR-001: con 3.000 productos (la mitad con mínimo) y 6.000 lotes, las alertas y el resumen responden con p95 < 400 ms» | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 
 Las rupturas del límite de 60 días, el filtro de vencidos y el cambio de 60 a 90 provocaron un fallo cada una. Las pruebas pasaron con el código restaurado. [Detalle de las rupturas](../3-implementation/implementacion.md#pruebas-y-rupturas-verificadas)
 

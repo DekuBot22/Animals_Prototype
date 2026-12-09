@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M4-007
 // Integración con RabbitMQ REAL (TEST_RABBITMQ_URL): topología declarada desde modulo.config.ts,
 // publicación con confirmación, consumo con ack manual, reintento a .retry.30s y DLQ.
 import { connect, type ChannelModel, type ConfirmChannel } from 'amqplib';
@@ -51,6 +52,9 @@ describeConRabbit('RabbitMQ: topología, publicación y consumo', () => {
   let conexion: ConexionRabbit;
   let admin: ChannelModel;
   let canalAdmin: ConfirmChannel;
+  let cancelarConsumo: (() => Promise<unknown>) | undefined;
+  const entregas: Promise<void>[] = [];
+  const erroresDeConsumo: unknown[] = [];
   // Un solo consumidor para toda la suite: varios sobre la misma cola se repartirían los mensajes.
   let consumidor: ConsumidorReal;
   const eventos = new EventosProcesadosMemoria();
@@ -74,7 +78,19 @@ describeConRabbit('RabbitMQ: topología, publicación y consumo', () => {
       new ContextoPeticionService(),
       MODULO,
     );
-    await consumidor.onModuleInit();
+    const canalConsumo = await conexion.crearCanal();
+    await canalConsumo.prefetch(10);
+    const { consumerTag } = await canalConsumo.consume(
+      consumidor.configuracionCola.cola,
+      (mensaje) => {
+        entregas.push(
+          consumidor.manejarMensaje(canalConsumo, mensaje).catch((error: unknown) => {
+            erroresDeConsumo.push(error);
+          }),
+        );
+      },
+    );
+    cancelarConsumo = () => canalConsumo.cancel(consumerTag);
   });
 
   beforeEach(async () => {
@@ -85,9 +101,15 @@ describeConRabbit('RabbitMQ: topología, publicación y consumo', () => {
   });
 
   afterAll(async () => {
-    await conexion.onModuleDestroy();
-    await canalAdmin?.close();
-    await admin?.close();
+    try {
+      await cancelarConsumo?.();
+      await Promise.all(entregas);
+      expect(erroresDeConsumo).toEqual([]);
+    } finally {
+      await conexion.onModuleDestroy();
+      await canalAdmin?.close();
+      await admin?.close();
+    }
   });
 
   it('declara el exchange común, el directo y las tres colas de cada evento consumido', async () => {

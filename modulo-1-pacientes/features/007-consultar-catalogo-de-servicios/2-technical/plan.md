@@ -156,7 +156,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T003 [P] Modelo de dominio en `src/domain/model/catalogos/`: `ServicioVistaConsulta` con sus invariantes (sin NestJS ni Prisma)
 - [x] T004 [P] Reutiliza los errores de dominio `SERVICIO_NO_ENCONTRADO` (M1-002); no crea errores nuevos
 - [x] T005 Puerto de entrada `ConsultarCatalogoDeServiciosUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (código hecho: `PrismaServicioRepository.listarActivos` filtra siempre por `clinicaId` y la prueba `test/integration/catalogos/consultar-catalogo-de-servicios.repository.spec.ts` está escrita; falta ejecutarla contra PostgreSQL real, se omite sin `TEST_DATABASE_URL`)
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/catalogos/consultar-catalogo-de-servicios.repository.spec.ts` («T006 · aislamiento: cada clínica ve solo su catálogo y un servicio ajeno es SERVICIO_NO_ENCONTRADO»).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -197,7 +197,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 - [x] T014 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T015 Verificar NFR-001 — Rendimiento: la consulta del catálogo se siente inmediata para la agenda y las pantallas de atención. — *técnico*: p95 < 150 ms (código hecho: consulta sin paginar, ordenada por nombre y con `clinica_id` al frente del índice existente; la prueba de p95 con 500 servicios está escrita en el archivo de integración pero no se midió: necesita PostgreSQL real)
+- [x] T015 Verificar NFR-001 — Rendimiento: la consulta del catálogo se siente inmediata para la agenda y las pantallas de atención. — *técnico*: p95 < 150 ms. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/catalogos/consultar-catalogo-de-servicios.repository.spec.ts` («NFR-001/T015: p95 < 150 ms con 500 servicios en la clínica y 5.000 en otras»).
 - [x] T016 Medir los criterios de éxito SC-001 con las pruebas de esta feature
 - [x] T017 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-007-consultar-catalogo-de-servicios.md` con `docs/test-case-template.md`
 - [x] T018 Revisar la marca `// Feature M1-007` en todos los archivos y que `npm test` y `npm run lint` pasen

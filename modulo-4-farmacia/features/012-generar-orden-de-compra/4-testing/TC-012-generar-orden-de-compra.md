@@ -8,7 +8,7 @@
 | Autor | Codex |
 | Responsable | Orquestación de M4 |
 | Prioridad | P1 |
-| Estado | Pruebas automatizadas ejecutadas. Integración externa pendiente. |
+| Estado | Pruebas automatizadas ejecutadas. Integración PostgreSQL aprobada el 8-dic-2026. SMTP en Mailpit pendiente |
 
 ## Objetivo y referencias
 
@@ -51,12 +51,12 @@ Cada nombre identifica una prueba de `test/e2e/generar-orden-de-compra.e2e-spec.
 | Falla el cierre del intento de correo | Dos unitarias en `generar-orden-de-compra.service.spec.ts` comprueban la respuesta exitosa y la advertencia después de SMTP, un solo despacho inicial, el rechazo del reenvío durante la reserva y su aceptación a los 61 segundos. | Aprobado. Ambas fallan al quitar el manejo del error. |
 | Plantilla SMTP y configuración local | `test/unit/compras/smtp-correo-proveedor.spec.ts` comprueba número, destinatario, dirección, cantidades, costo y parámetros locales. | Aprobado con transporte simulado |
 | Aislamiento y atomicidad | «Roles y aislamiento» y «Recepción: hereda los errores», e2e. | Aprobado en memoria |
-| PostgreSQL y Mailpit | Integración en `test/integration/compras/generar-orden-de-compra.repository.spec.ts` y envío manual de la implementación. | PostgreSQL omitido sin `TEST_DATABASE_URL`. Mailpit pendiente. |
+| PostgreSQL y Mailpit | Integración en `test/integration/compras/generar-orden-de-compra.repository.spec.ts` y envío manual de la implementación. | Pasa con PostgreSQL 16 real el 8-dic-2026. Mailpit sigue pendiente. |
 
 ## Resultado de la última corrida automática
 
 - Aprobaron las 9 unitarias de órdenes de compra, las 2 de SMTP, las 16 e2e de la feature y las 6 de su pantalla. Se omitieron los 3 casos de integración de compras.
-- En todo el módulo, Jest aprobó 864 pruebas, omitió 113 de integración y aprobó las 340 e2e. Vitest aprobó 149 pruebas con la configuración cargada directamente desde Node.
+- En la revalidación de auditoría, Jest aprobó 864 pruebas en 61 suites, omitió 113 de integración en 14 suites y aprobó las 340 e2e en 15 suites. Vitest aprobó 149 pruebas en 17 archivos con la configuración de Vite cargada desde Node.
 
 ## Severidad
 

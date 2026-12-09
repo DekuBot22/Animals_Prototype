@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Registrar fallecimiento (M1-005)
-**Creado**: 2026-11-30  **Enlace a spec/plan**: [spec](../1-functional/registrar_fallecimiento.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado; manual contra PostgreSQL, RabbitMQ, M2 y navegador pendiente)
+**Creado**: 2026-11-30  **Enlace a spec/plan**: [spec](../1-functional/registrar_fallecimiento.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Publicación del aviso con RabbitMQ, M2 y navegador pendientes.
 
 #### Resumen de la prueba
 
@@ -29,7 +29,7 @@ Verificar que recepción y veterinaria registran el fallecimiento de una mascota
 #### Prerrequisitos y entorno
 
 ##### Limitaciones
-* Las pruebas automáticas usan acceso a datos y outbox en memoria: no ejercitan PostgreSQL (la columna y los CHECK de la migración `20261201000500`, el rollback real ni la carrera real entre dos peticiones). Eso lo cubre la prueba de integración (escrita, sin ejecutar; se omite sin `TEST_DATABASE_URL`).
+* Las pruebas automáticas usan acceso a datos y outbox en memoria: no ejercitan PostgreSQL (la columna y los CHECK de la migración `20261201000500`, el rollback real ni la carrera real entre dos peticiones). La integración en `test/integration/registro/registrar-fallecimiento.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (5 pruebas).
 * No se probó RabbitMQ: se prueba que el evento queda en `outbox_evento` (en memoria) con la routing key y el sobre del contrato.
 * El efecto en M2-011 (cancelar las citas futuras y los recordatorios) y el de la hospitalización («requiere alta») no se pueden probar sin M2.
 * El bloqueo de iniciar atenciones nuevas y la finalización de una atención en borrador son de M1-009.
@@ -44,7 +44,7 @@ Verificar que recepción y veterinaria registran el fallecimiento de una mascota
 
 #### Flujo de ejecución
 
-Pruebas en `test/e2e/registrar-fallecimiento.e2e-spec.ts` (19), `test/unit/registro/registrar-fallecimiento.service.spec.ts` (18: 7 de `Fallecimiento`, 2 de `Mascota` y 9 del caso de uso), `test/contract/mascota-inactivada.publicacion.spec.ts` (10), `test/architecture/marca-y-aislamiento.spec.ts` (9 de M1-005) y `frontend/src/pages/registro/RegistrarFallecimiento.test.tsx` (12); todas pasan. «Pasa» es el resultado real de Jest/Vitest en la última corrida. La de integración (4) se omite sin `TEST_DATABASE_URL`.
+Pruebas en `test/e2e/registrar-fallecimiento.e2e-spec.ts` (19), `test/unit/registro/registrar-fallecimiento.service.spec.ts` (18: 7 de `Fallecimiento`, 2 de `Mascota` y 9 del caso de uso), `test/contract/mascota-inactivada.publicacion.spec.ts` (10), `test/architecture/marca-y-aislamiento.spec.ts` (9 de M1-005) y `frontend/src/pages/registro/RegistrarFallecimiento.test.tsx` (12); todas pasan. «Pasa» es el resultado real de Jest/Vitest en la última corrida. La integración pasó con PostgreSQL 16 real el 8-dic-2026 (5 pruebas).
 
 | Escenario de la spec | Prueba automática | Resultado |
 |---|---|---|
@@ -60,16 +60,16 @@ Pruebas en `test/e2e/registrar-fallecimiento.e2e-spec.ts` (19), `test/unit/regis
 | FR-003 rechazar un segundo registro | Ver «Doble registro» | Pasa |
 | FR-004 quién y cuándo | e2e (la ficha trae `fallecimiento.registradoPor` y `registradaEn`; la auditoría guarda al usuario del token); unitaria «FR-004: el responsable es el usuario del token y el instante del registro es el del aviso»; frontend «una mascota fallecida no ofrece ninguna acción y muestra cuándo, de qué y quién lo registró» | Pasa |
 | BR-002 la fallecida conserva su historia | e2e «BR-002: la fallecida conserva su ficha, su número de historia y sigue en la lista de su tutor; ya no cuenta como activa» (también `mascotasActivas` de M1-003) | Pasa |
-| NFR-001 el aviso sale si y solo si el cambio se guardó | e2e «NFR-001 atomicidad: si el aviso no se puede escribir en el outbox, la mascota sigue «Activa»»; unitaria «NFR-001 atomicidad…»; arquitectura «NFR-001: el aviso se escribe dentro de la transacción…»; integración «NFR-001 atomicidad…» (omitida); regla crítica verificada rompiéndola | Pasa con dobles; rollback real pendiente de PostgreSQL |
-| SC-001 exactamente un aviso por fallecimiento | e2e «SC-001: cada fallecimiento registrado envía exactamente un aviso, también con dos envíos a la vez»; integración «Doble registro y SC-001…» (omitida) | Pasa con dobles; carrera real pendiente de PostgreSQL |
+| NFR-001 el aviso sale si y solo si el cambio se guardó | e2e «NFR-001 atomicidad: si el aviso no se puede escribir en el outbox, la mascota sigue «Activa»»; unitaria «NFR-001 atomicidad…»; arquitectura «NFR-001: el aviso se escribe dentro de la transacción…»; integración «NFR-001 atomicidad…»; regla crítica verificada rompiéndola | Pasa con PostgreSQL 16 real el 8-dic-2026. |
+| SC-001 exactamente un aviso por fallecimiento | e2e «SC-001: cada fallecimiento registrado envía exactamente un aviso, también con dos envíos a la vez»; integración «Doble registro y SC-001…» | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | SC-002 ninguna fallecida recibe citas nuevas | Solo la mitad de M1: e2e «SC-002: una fallecida ya no admite cambios de ficha…». La cancelación y el bloqueo de citas son de M2-011 y de las atenciones (M1-009) | Parcial (T021 `[ ]`) |
-| Aislamiento entre clínicas | e2e «una mascota inexistente, de otra clínica o con un id mal formado es MASCOTA_NO_ENCONTRADA (404)»; integración (omitida) | Pasa con dobles |
+| Aislamiento entre clínicas | e2e «una mascota inexistente, de otra clínica o con un id mal formado es MASCOTA_NO_ENCONTRADA (404)»; integración | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | Versión | e2e «una versión vieja es VERSION_EN_CONFLICTO (409) y no se publica nada»; unitaria; frontend «ante un conflicto de versión avisa, cierra y recarga» | Pasa |
 | Zona horaria | e2e «el aviso lleva el offset de la clínica del token, no el de la máquina»; contrato «las fechas llevan el offset…» | Pasa |
 | OpenAPI (T019) y evento declarado (T003) | e2e «T019: /docs-json documenta el endpoint con sus roles, errores y el evento»; contrato «usa la routing key del contrato, la declarada en la configuración del módulo…»; arquitectura «T003…» | Pasa |
 | **Contrato del evento** | `test/contract/mascota-inactivada.publicacion.spec.ts`: lectura del documento de la raíz (routing key, consumidor M2-011, cola, campos), copia de la feature igual a la raíz, igualdad con el ejemplo, tabla de campos y el evento que sale del `POST` | Pasa (10 de 10) |
 | Privacidad | arquitectura «nada de la feature escribe en logs ni en consola»; e2e (el error del outbox no se devuelve al cliente) | Pasa |
-| Migración | arquitectura «la migración no crea tablas…»; `prisma validate` con motores simulados | Pasa; no aplicada en PostgreSQL real |
+| Migración | arquitectura «la migración no crea tablas…»; `prisma validate` con motores simulados; integración «los CHECK de la migración: datos de fallecimiento solo si falleció, fecha no anterior al nacimiento, causa de hasta 500» | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 
 #### Pruebas manuales pendientes (con PostgreSQL, RabbitMQ, M2 y navegador)
 1. Con una cita futura de la mascota, registrar el fallecimiento con fecha de ayer: la mascota queda «Fallecida», hay una fila `MASCOTA_INACTIVADA` en `outbox_evento`, el mensaje llega a `veterinaria.events` con `pacientes.mascota.inactivada` y M2 cancela la cita y los recordatorios (M2-011).

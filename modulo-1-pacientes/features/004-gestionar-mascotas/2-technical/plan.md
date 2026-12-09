@@ -270,7 +270,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M1-004-gestionar-mascotas` desde `develop` (la crea el usuario: no se usa git en esta entrega)
-- [ ] T002 Migración Prisma `<fecha>_gestionar_mascotas` con `mascota`, `mascota_tutor_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (hecha: `prisma/migrations/20261201000400_gestionar_mascotas/migration.sql`, validada con `prisma validate`/`format`; falta ejecutarla en un PostgreSQL real)
+- [x] T002 Migración Prisma `<fecha>_gestionar_mascotas` con `mascota`, `mascota_tutor_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/registro/gestionar-mascotas.repository.spec.ts` («los CHECK de la migración rechazan lo que el dominio ya rechaza (la base es la última defensa)», «el número de historia y el microchip son únicos por clínica en la base (índices únicos con clinica_id)», «Transferencia: cambia el tutor, guarda el historial y escribe TUTOR_ACTUALIZADO (CAMBIO_DE_TUTOR) en la misma transacción», «el historial de tutor no admite un cambio de un tutor a sí mismo (CHECK) ni filas de una mascota inexistente (FK)»).
 - [x] T003 Registrar en `src/infrastructure/config/registro.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 - [x] T004 Registrar `TUTOR_ACTUALIZADO` (routing `pacientes.tutor.actualizado`) en el catálogo de eventos del relevo del outbox (`TUTOR_ACTUALIZADO` ya estaba declarado en `modulo.config.ts`; ahora se publica también con motivo `CAMBIO_DE_TUTOR`, verificado por la prueba de contrato)
 
@@ -287,7 +287,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T005 [P] Modelo de dominio en `src/domain/model/registro/`: `Mascota`, `HistorialTutor` con sus invariantes (sin NestJS ni Prisma)
 - [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `MASCOTA_NO_ENCONTRADA` → 404, `MICROCHIP_DUPLICADO` → 409, `MASCOTA_FALLECIDA` → 409, `RAZA_NO_CORRESPONDE` → 400. Reutiliza `TUTOR_NO_ENCONTRADO` (M1-003), `ESPECIE_NO_ENCONTRADA` (M1-001)
 - [x] T007 Puerto de entrada `GestionarMascotasUseCase` y puertos de salida (acceso a datos de `mascota`, `mascota_tutor_historial`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: adaptadores Prisma con `clinicaId` en cada consulta, probado con dobles; la prueba de integración de aislamiento queda por correr con PostgreSQL real, T014)
+- [x] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/registro/gestionar-mascotas.repository.spec.ts` («Aislamiento: buscar, listar y contar solo ven las mascotas de la propia clínica»).
 - [x] T009 Mapeador `SobreEvento<TutorActualizadoDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
@@ -306,7 +306,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T011 [P] [US1] Prueba «Raza de otra especie»: dada la raza Persa (Felino), cuando se registra un Canino con esa raza, entonces se rechaza con `RAZA_NO_CORRESPONDE` (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
 - [x] T012 [P] [US1] Prueba «Microchip repetido»: dada una mascota con microchip 985112003456789, cuando se registra otra con el mismo, entonces se rechaza con `MICROCHIP_DUPLICADO` (`test/e2e/gestionar-mascotas.e2e-spec.ts`)
 - [x] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/registro/gestionar-mascotas.service.spec.ts`)
-- [ ] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/registro/gestionar-mascotas.repository.spec.ts`) (escrita en `test/integration/registro/gestionar-mascotas.repository.spec.ts`; se omite sin `TEST_DATABASE_URL`, no se ejecutó aquí)
+- [x] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/registro/gestionar-mascotas.repository.spec.ts`). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («NFR-001 / SC-001: 20 registros simultáneos reciben 20 números distintos y seguidos (FOR UPDATE real)», «Aislamiento: buscar, listar y contar solo ven las mascotas de la propia clínica», «Atomicidad: si el outbox falla al escribir el aviso, el rollback real deja la mascota con su tutor y sin historial»).
 - [x] T015 [P] [US1] Prueba de contrato: el sobre de `TUTOR_ACTUALIZADO` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/tutor-actualizado.publicacion.contract-spec.ts`)
 
 ### Implementation for User Story 1

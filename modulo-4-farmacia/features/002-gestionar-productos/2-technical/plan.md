@@ -288,7 +288,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M4-002-gestionar-productos` desde `develop` (la ejecuta el usuario)
-- [ ] T002 Migración Prisma `<fecha>_gestionar_productos` con `producto`, `producto_sede`, `producto_precio_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (hecho: migración `20261204000200_gestionar_productos` escrita a mano y `prisma validate` con motores simulados; falta: aplicarla a un PostgreSQL real y comprobar índices, CHECK y claves foráneas)
+- [x] T002 Migración Prisma `<fecha>_gestionar_productos` con `producto`, `producto_sede`, `producto_precio_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/catalogo/gestionar-productos.repository.spec.ts` («crea con auditoría, precio exacto y el alta como primera fila del historial, en una transacción», «el índice único (clínica, código) rechaza el repetido, también en una carrera; otra clínica puede repetirlo», «stock mínimo: define, actualiza sin duplicar la fila y sube la versión del producto», «los CHECK y las claves foráneas de la migración son la última defensa»).
 - [x] T003 Registrar en `src/infrastructure/config/catalogo.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
@@ -304,7 +304,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T004 [P] Modelo de dominio en `src/domain/model/catalogo/`: `Producto`, `StockMinimo` con sus invariantes (sin NestJS ni Prisma)
 - [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `PRODUCTO_NO_ENCONTRADO` → 404, `CODIGO_PRODUCTO_DUPLICADO` → 409, `PRECIO_INVALIDO` → 400, `CAMBIO_NO_PERMITIDO` → 409. Reutiliza `PROVEEDOR_NO_ENCONTRADO` (M4-001)
 - [x] T006 Puerto de entrada `GestionarProductosUseCase` y puertos de salida (acceso a datos de `producto`, `producto_sede`, `producto_precio_historial`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: tres adaptadores Prisma con `clinicaId` en cada consulta y pruebas unitarias con cliente falso; falta: la prueba de aislamiento entre clínicas contra PostgreSQL real, escrita y omitida sin `TEST_DATABASE_URL`)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/catalogo/gestionar-productos.repository.spec.ts` («aislamiento entre clínicas: lista, búsqueda, historial y edición no cruzan; el verificador no salta»).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -323,7 +323,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T010 [P] [US1] Prueba «Cambio de precio»: dado un producto a 1.200, cuando se cambia a 1.300, entonces queda en el historial; lo ya dispensado conserva 1.200 (`test/e2e/gestionar-productos.e2e-spec.ts`)
 - [x] T011 [P] [US1] Prueba «Código repetido»: dado un producto `AMX-250`, cuando se crea otro igual, entonces se rechaza con `CODIGO_PRODUCTO_DUPLICADO` (`test/e2e/gestionar-productos.e2e-spec.ts`)
 - [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/catalogo/gestionar-productos.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogo/gestionar-productos.repository.spec.ts`) (hecho: prueba escrita en `test/integration/catalogo/gestionar-productos.repository.spec.ts`; falta: ejecutarla contra PostgreSQL real, hoy se omite sin `TEST_DATABASE_URL`)
+- [x] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogo/gestionar-productos.repository.spec.ts`). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («aislamiento entre clínicas: lista, búsqueda, historial y edición no cruzan; el verificador no salta»).
 
 ### Implementation for User Story 1
 

@@ -11,7 +11,7 @@
 | Aplicación | `src/application/services/compras/generar-orden-de-compra.service.ts` | FR-001 a FR-005. Usa catálogo, reloj, consecutivo, stock bajo, entradas de mercancía y correo. |
 | Inventario reutilizado | `src/domain/ports/out/inventario/alertas.repository.port.ts`, `prisma-alertas.repository.ts`, y el modelo, puerto, servicio y adaptador de M4-003 | La consulta agregada incluye el proveedor preferido. La recepción usa el contexto transaccional y la referencia a la orden al guardar la entrada. |
 | Persistencia | `prisma/schema.prisma`, `prisma/migrations/20261204001200_generar_orden_de_compra/migration.sql` y `src/infrastructure/adapters/out/persistence/compras/` | Dos tablas, restricciones, índices por clínica, vínculo de la entrada y bloqueo de la orden antes de escribir. |
-| HTTP y correo | `src/infrastructure/adapters/in/http/compras/`, `src/infrastructure/adapters/out/correo/smtp-correo-proveedor.ts`, `src/infrastructure/config/{compras.module,entorno}.ts` | Siete operaciones, roles, validación de sede y OpenAPI en `/docs`. Envío en español por SMTP después de la confirmación de la orden. |
+| HTTP y correo | `src/infrastructure/adapters/in/http/compras/`, `src/infrastructure/adapters/out/correo/smtp-correo-proveedor.ts`, `src/infrastructure/config/{compras.module,entorno}.ts` | Siete operaciones, roles, validación de sede y OpenAPI en `/docs`. La recepción documenta que se admite un proveedor desactivado después del envío. Envío en español por SMTP después de la confirmación de la orden. |
 | Pantalla | `frontend/src/pages/compras/`, `frontend/src/api/ordenes-compra.ts`, `frontend/src/App.tsx`, `frontend/src/lib/roles.ts`, `frontend/src/components/layout/AppLayout.tsx` | Ruta `/compras/ordenes`, filtros, edición, envío, reenvío, cancelación y recepción. Usa las sedes de M0 que ya carga la barra lateral. |
 
 ## Recorrido y reglas
@@ -39,7 +39,7 @@
 - La e2e de redondeo carga el mínimo `10.251` directamente en el adaptador de datos en memoria. El alta de mínimos admite dos decimales. La sugerencia por HTTP calcula `20.502` antes de redondear y devuelve `20.51`.
 - En `frontend/`, `npm test` verifica la pantalla con sesión y rutas reales, simulando las respuestas HTTP. El caso de la dirección usa el cliente real de M0 y comprueba la ruta y el origen de la petición.
 - Para comprobar SMTP local, iniciar Mailpit y configurar las variables `FARMACIA_SMTP_*` documentadas en `.env.example`. Crear un borrador para un proveedor con correo, enviarlo desde la pantalla y abrir el mensaje en Mailpit. Confirmar número y dirección. Con SMTP detenido, enviar otra orden, comprobar «Correo pendiente», restablecer SMTP y reenviar comprobando el mismo consecutivo.
-- En el cierre del módulo, Jest aprobó 864 pruebas del backend, omitió 113 de integración y aprobó las 340 e2e. Vitest aprobó las 149 pruebas del frontend con la configuración existente cargada directamente desde Node por un error de permisos del cargador de esbuild.
+- En la revalidación de auditoría, Jest aprobó 864 pruebas en 61 suites, omitió 113 de integración en 14 suites y aprobó las 340 e2e en 15 suites. Vitest aprobó 149 pruebas en 17 archivos con la configuración de Vite cargada desde Node. El cargador de configuración de esbuild falló por permisos en los comandos npm del frontend.
 
 ## Rupturas deliberadas
 

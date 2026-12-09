@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Dispensar receta (M4-009)
-**Creado**: 2026-12-04  **Enlace a spec/plan**: [spec](../1-functional/dispensar_receta.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado; integración con PostgreSQL, migración aplicada, outbox SQL real de NFR-001 y RabbitMQ real pendientes)
+**Creado**: 2026-12-04  **Enlace a spec/plan**: [spec](../1-functional/dispensar_receta.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Entrega del aviso con RabbitMQ y M3 pendiente.
 
 #### Resumen de la prueba
 
@@ -29,8 +29,8 @@ Verificar que el auxiliar de farmacia ve las recetas «Pendiente» y «Parcial»
 #### Prerrequisitos y entorno
 
 ##### Limitaciones
-* Las pruebas automáticas usan acceso a datos en memoria con rollback real: no ejercitan PostgreSQL (el `FOR UPDATE` real, los disparadores y CHECK de la migración, el outbox SQL) ni RabbitMQ (relevo del outbox y entrega a `M3-006`). La prueba de integración está escrita (6 casos) y se omite sin `TEST_DATABASE_URL`; **no se ejecutó**. La migración `20261204000900_dispensar_receta` se validó con `prisma validate` (motores simulados) pero no se aplicó.
-* La doble entrega a la vez se prueba con candados en memoria que reproducen la espera de `FOR UPDATE`; el comportamiento con PostgreSQL real queda a la integración.
+* Las pruebas automáticas usan acceso a datos en memoria con rollback real: no ejercitan PostgreSQL (el `FOR UPDATE` real, los disparadores y CHECK de la migración, el outbox SQL) ni RabbitMQ (relevo del outbox y entrega a `M3-006`). La integración en `test/integration/dispensacion/dispensar-receta.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (6 pruebas). También se aplicó la migración `20261204000900_dispensar_receta`.
+* La prueba de integración verificó la doble entrega simultánea con el candado `FOR UPDATE` de PostgreSQL 16 real el 8-dic-2026.
 * La pantalla se probó con Vitest y Testing Library sobre un `fetch` simulado, no en un navegador.
 
 ##### Dependencias
@@ -45,13 +45,13 @@ Verificar que el auxiliar de farmacia ve las recetas «Pendiente» y «Parcial»
 
 #### Flujo de ejecución
 
-Pruebas en `test/e2e/dispensar-receta.e2e-spec.ts` (43), `test/unit/dispensacion/dispensar-receta.service.spec.ts` (18), `test/unit/dispensacion/dispensar-receta-infraestructura.spec.ts` (9), `test/unit/inventario/asignador-fefo.spec.ts` (3), `test/unit/inventario/lotes-sin-existencia.spec.ts` (2), `test/contract/productos-dispensados.publicacion.spec.ts` (6), `test/integration/dispensacion/dispensar-receta.repository.spec.ts` (6, omitida) y `frontend/src/pages/dispensacion/DispensarRecetaPage.test.tsx` (15). Conteos tomados del resumen de Jest y de Vitest de cada archivo.
+Pruebas en `test/e2e/dispensar-receta.e2e-spec.ts` (43), `test/unit/dispensacion/dispensar-receta.service.spec.ts` (18), `test/unit/dispensacion/dispensar-receta-infraestructura.spec.ts` (9), `test/unit/inventario/asignador-fefo.spec.ts` (3), `test/unit/inventario/lotes-sin-existencia.spec.ts` (2), `test/contract/productos-dispensados.publicacion.spec.ts` (6), `test/integration/dispensacion/dispensar-receta.repository.spec.ts` (6 pasan con PostgreSQL 16 real el 8-dic-2026) y `frontend/src/pages/dispensacion/DispensarRecetaPage.test.tsx` (15). Conteos tomados del resumen de Jest y de Vitest de cada archivo.
 
 ##### Escenarios de la spec
 
 | Escenario de la spec | Prueba automática | Resultado |
 |---|---|---|
-| US1-1 Dispensar: RX-000045 con 14 tabletas, se entregan 14 del lote que vence primero: «Dispensada», lote descontado, aviso con precio 1.200 | e2e «Escenario «Dispensar»…» (estado, saldo 20 a 6, kardex `SALIDA_DISPENSACION`, sobre del outbox); unitaria «entrega completa…»; contrato (sobre real); integración «Escenario «Dispensar»» (omitida) | Pasa (integración pendiente) |
+| US1-1 Dispensar: RX-000045 con 14 tabletas, se entregan 14 del lote que vence primero: «Dispensada», lote descontado, aviso con precio 1.200 | e2e «Escenario «Dispensar»…» (estado, saldo 20 a 6, kardex `SALIDA_DISPENSACION`, sobre del outbox); unitaria «entrega completa…»; contrato (sobre real); integración «Escenario «Dispensar»» | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | US1-2 Parcial: 14 recetadas y 10 en existencia, se entregan 10: «Parcial» con 4 pendientes | e2e «Escenario «Parcial»…»; unitaria «entrega parcial…»; pantalla «permite entregar menos…» | Pasa |
 | US1-3 Dos lotes: lote con 6 y otro con 20, se entregan 14: se sugieren 6 y 8 (FEFO) | e2e «Escenario «Dos lotes»…» (sugerencia y entrega); unitarias de `AsignadorFefo` y del detalle; pantalla «Escenario «Dos lotes»…» | Pasa |
 | US1-4 Vencida: receta vencida rechazada con «La receta venció; el veterinario debe emitir una nueva.» | e2e «Escenario «Vencida»…» (sin cambios); unitaria «receta vencida y receta completa…»; pantalla «una receta vencida no se puede entregar…» | Pasa |
@@ -71,12 +71,12 @@ Pruebas en `test/e2e/dispensar-receta.e2e-spec.ts` (43), `test/unit/dispensacion
 | FR-005 advertir sin bloquear si el lote no alcanza (también de un lote en 0, que la pantalla ofrece) | e2e «Caso límite 2…» y «Caso límite 2 / FR-005…»; unitarias; pantalla | Pasa |
 | BR-001 FEFO | `AsignadorFefo` (3) y e2e «Dos lotes» | Pasa |
 | BR-002 M4 no factura: avisa | Contrato (el sobre del outbox) y e2e del aviso | Pasa |
-| NFR-001 el aviso sale si y solo si la dispensación quedó guardada | e2e «NFR-001…» (si falla el outbox o el descuento a mitad, no queda nada y el reintento funciona); unitaria «atomicidad…» (aviso, líneas, descuento); mutación (c); integración con el outbox real (omitida) | Pasa (integración pendiente) |
+| NFR-001 el aviso sale si y solo si la dispensación quedó guardada | e2e «NFR-001…» (si falla el outbox o el descuento a mitad, no queda nada y el reintento funciona); unitaria «atomicidad…» (aviso, líneas, descuento); mutación (c); integración con el outbox real | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | SC-001 el 100% de las dispensaciones envía un aviso | e2e «SC-001…» (tres entregas, tres avisos con su `dispensacionId`) | Pasa |
 | SC-002 el 0% de las entregas sale de un lote vencido | e2e «SC-002…» y «Caso límite 3 / SC-002…» (el kardex no tiene salidas del lote vencido); mutación (b) | Pasa |
 | Contrato `PRODUCTOS_DISPENSADOS` | Contrato (6): copia igual a la raíz, campos exactos del sobre real, formatos, `loteId` y `codigoLote` en `null` para el producto sin lote | Pasa |
-| Decisión 1: producto sin lote, del lote técnico, `loteId` nulo; `loteId` de más o de menos es `DATOS_INVALIDOS` | e2e (tres pruebas) y unitaria; contrato; integración (omitida) | Pasa (integración pendiente) |
-| Decisión 4: concurrencia (receta bloqueada primero, lotes en orden ascendente) | Unitarias «los candados…», «doble entrega a la vez…» y «doble entrega parcial…»; adaptador («FOR UPDATE» antes de leer); integración con `FOR UPDATE` real (omitida) | Pasa (integración pendiente) |
+| Decisión 1: producto sin lote, del lote técnico, `loteId` nulo; `loteId` de más o de menos es `DATOS_INVALIDOS` | e2e (tres pruebas) y unitaria; contrato; integración | Pasa con PostgreSQL 16 real el 8-dic-2026. |
+| Decisión 4: concurrencia (receta bloqueada primero, lotes en orden ascendente) | Unitarias «los candados…», «doble entrega a la vez…» y «doble entrega parcial…»; adaptador («FOR UPDATE» antes de leer); integración con `FOR UPDATE` real | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | Decisión 5: «Dispensada» cuando los dispensables quedan en 0; «se compra afuera» no cuenta | e2e «decisión 5…»; unitaria de dominio `estadoTrasEntrega` | Pasa |
 | Decisión 6: el día del vencimiento todavía se dispensa | e2e «decisión 6…»; unitaria `recetaVencida` | Pasa |
 | Identidad del ítem (M4-008): mismo `itemId` en dos recetas; la línea guarda la PK | e2e «M4-008: el mismo itemId…» | Pasa |
@@ -84,13 +84,13 @@ Pruebas en `test/e2e/dispensar-receta.e2e-spec.ts` (43), `test/unit/dispensacion
 | Validaciones: `DATOS_INVALIDOS` con todas las faltas, `CANTIDAD_INVALIDA`, receta inexistente, de otra clínica o id que no es uuid | e2e «RECETA_NO_ENCONTRADA…», «DATOS_INVALIDOS…», «CANTIDAD_INVALIDA…»; unitarias | Pasa |
 | Ningún endpoint responde 5xx | e2e «ninguna falla responde 5xx…» (422, sin efectos) | Pasa |
 | OpenAPI (`/docs-json`) | e2e «T026 OpenAPI…» (roles, `X-Sede-Id`, errores) | Pasa |
-| Aislamiento entre clínicas | e2e (receta, lote y listado de otra clínica); adaptadores con cliente falso; integración (omitida) | Pasa (integración pendiente) |
+| Aislamiento entre clínicas | e2e (receta, lote y listado de otra clínica); adaptadores con cliente falso; integración | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | Pantalla «Recetas por dispensar» | 14 pruebas: listado, estados, búsqueda, entrega con lotes sugeridos, parcial, sin lote, «se compra afuera», advertencias, validación, errores y recarga ante conflicto, rol y cambio de sede | Pasa |
 
 ##### Reglas críticas comprobadas rompiéndolas
 Ver la sección 7 de `implementacion.md`: el tope de pendiente (3 unitarias y 3 e2e fallan), el rechazo del lote vencido (1 unitaria y 2 e2e) el aviso en la misma transacción (1 unitaria y 1 e2e), la regla de los lotes en 0 o negativos (3 unitarias y 1 e2e) y su pantalla (1 prueba) hacen fallar sus pruebas cuando se rompen; todo se restauró con diff limpio.
 
 #### Pruebas manuales pendientes
-1. Con PostgreSQL: aplicar las migraciones y correr `test/integration/dispensacion/dispensar-receta.repository.spec.ts` (entrega completa, doble entrega con `FOR UPDATE`, producto sin lote, atomicidad con el outbox, aislamiento, disparadores y CHECK).
+1. **Verificado**. Migraciones aplicadas con `prisma migrate deploy`. La integración en `test/integration/dispensacion/dispensar-receta.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (6 pruebas).
 2. Con RabbitMQ y M4 vivos: entregar la receta RX-000045 desde la pantalla y comprobar que llega `PRODUCTOS_DISPENSADOS` a `veterinaria.events` con la routing key `farmacia.productos.dispensados` y que `M3-006` lo consume.
 3. En el navegador: abrir `/farmacia/recetas` como auxiliar, entregar 10 de 14 («Parcial»), entregar el resto («Dispensada»), cambiar de sede y ver que la lista se recarga; intentar entregar desde un lote vencido o una cantidad mayor a la pendiente y ver el mensaje del servidor.

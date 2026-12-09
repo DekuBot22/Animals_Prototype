@@ -151,7 +151,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T003 [P] Modelo de dominio en `src/domain/model/inventario/`: `ExistenciaDisponible`, `Kardex` con sus invariantes (sin NestJS ni Prisma)
 - [x] T004 [P] Reutiliza los errores de dominio `PRODUCTO_NO_ENCONTRADO` (M4-002); no crea errores nuevos
 - [x] T005 Puerto de entrada `ConsultarExistenciasYKardexUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — Hecho: adaptadores Prisma `prisma-existencias.repository.ts` y `prisma-kardex.repository.ts` con `clinicaId` siempre (prueba unitaria con cliente falso). Falta: ejecutar la prueba de integración de aislamiento (`test/integration/inventario/consultar-existencias-y-kardex.repository.spec.ts`, escrita, se omite sin `TEST_DATABASE_URL`).
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/inventario/consultar-existencias-y-kardex.repository.spec.ts` («aislamiento: otra clínica no ve productos ni movimientos, y otra sede no ve los lotes»).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -211,8 +211,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 - [x] T017 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T018 Verificar NFR-001 — Rendimiento: la consulta de existencias responde de forma ágil aunque el catálogo sea grande. — *técnico*: existencias p95 < 300 ms con 3.000 productos — Hecho: prueba de rendimiento con 3.000 productos escrita en la prueba de integración. Falta: medirla sobre PostgreSQL real (se omite sin `TEST_DATABASE_URL`).
-- [ ] T019 Medir los criterios de éxito SC-001 con las pruebas de esta feature — Hecho: prueba e2e «SC-001» (saldo del lote = suma de sus movimientos) y la de integración escrita. Falta: correr la de integración sobre PostgreSQL real.
+- [x] T018 Verificar NFR-001 — Rendimiento: la consulta de existencias responde de forma ágil aunque el catálogo sea grande. — *técnico*: existencias p95 < 300 ms con 3.000 productos. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/inventario/consultar-existencias-y-kardex.repository.spec.ts` («NFR-001: existencias con 3.000 productos responde con p95 < 300 ms»).
+- [x] T019 Medir los criterios de éxito SC-001 con las pruebas de esta feature. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/inventario/consultar-existencias-y-kardex.repository.spec.ts` («SC-001 y existencias: el saldo de cada lote es la suma de sus movimientos; el vencido no suma; el negativo resta»).
 - [x] T020 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-004-consultar-existencias-y-kardex.md` con `docs/test-case-template.md`
 - [x] T021 Revisar la marca `// Feature M4-004` en todos los archivos y que `npm test` y `npm run lint` pasen
 

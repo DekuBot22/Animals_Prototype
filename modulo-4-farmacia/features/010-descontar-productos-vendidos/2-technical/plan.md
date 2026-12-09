@@ -105,7 +105,7 @@ test/
 
 - [ ] T001 Crear la rama `feature/M4-010-descontar-productos-vendidos` desde `develop` (la ejecuta el usuario)
 - [x] T002 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T003 Declarar en la topología la cola `farmacia.venta-mostrador-registrada`, `farmacia.venta-mostrador-registrada.retry.30s` y `farmacia.venta-mostrador-registrada.dlq`, enlazada a `facturacion.venta-mostrador.registrada` (hecho: la cola consumida ya estaba en `colasConsumidas` de `src/infrastructure/config/modulo.config.ts` (feature M4-010, `farmacia.venta-mostrador-registrada`, routing key `facturacion.venta-mostrador.registrada`) y la topología común (`topologia.ts`) declara `.retry.30s` y `.dlq`; el consumidor la usa y una e2e y la prueba de contrato comprueban su configuración. Falta: comprobar con RabbitMQ real que las colas quedan declaradas y enlazadas)
+- [ ] T003 Declarar en la topología la cola `farmacia.venta-mostrador-registrada`, `farmacia.venta-mostrador-registrada.retry.30s` y `farmacia.venta-mostrador-registrada.dlq`, enlazada a `facturacion.venta-mostrador.registrada`. `test/integration/mensajeria/rabbit.integracion.spec.ts` verificó la topología de prueba de Agenda con RabbitMQ 3.13 real el 8-dic-2026. La configuración de esta cola ya está cubierta en e2e y contrato. Falta verificar en el broker real la declaración y el enlace de las tres colas de Farmacia para este evento.
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -119,7 +119,7 @@ test/
 
 - [x] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `SalidaVenta` con sus invariantes (sin NestJS ni Prisma)
 - [x] T005 Puerto de entrada `DescontarProductosVendidosUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: `PrismaSalidaVentaRepository` filtra siempre por `clinicaId` (probado con cliente falso) y la prueba de aislamiento está escrita en `test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`. Falta: ejecutar esa prueba contra PostgreSQL real (se omite sin `TEST_DATABASE_URL`))
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts` («un producto de otra clínica es desconocido: no se toca nada y no queda nada del aviso (todo o nada)», «un lote de otra sede de la misma clínica no se toca»).
 - [x] T007 Consumidor `VentaMostradorRegistradaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
@@ -134,17 +134,17 @@ test/
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Descuento»: dado alimento con un lote de 10, cuando llega una venta de 2, entonces el lote queda en 8 con una `SALIDA_VENTA` (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Descuento» está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
-- [ ] T009 [P] [US1] Prueba «Varios lotes»: dado lotes de 1 y de 5, cuando llega una venta de 3, entonces salen 1 del primero y 2 del segundo (FEFO) (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Varios lotes» está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
-- [ ] T010 [P] [US1] Prueba «No alcanza»: dado un lote con 1, cuando llega una venta de 3, entonces sale 1 del lote y 2 del lote técnico `SIN-LOTE`, que queda en −2 con alerta (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`). M4-011 comprueba ese saldo y la alerta `EXISTENCIA_NEGATIVA` con el consumidor real y acceso a datos en memoria. Falta ejecutar la integración con PostgreSQL real (`TEST_DATABASE_URL`). <!-- Feature M4-011 -->
-- [ ] T011 [P] [US1] Prueba «Solo vencidos»: dado un producto con un único lote vencido y existencia, cuando llega una venta de 2, entonces el lote vencido conserva su saldo y salen 2 del lote técnico `SIN-LOTE`, que queda en negativo con alerta (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`). M4-011 comprueba ambos saldos y la alerta con el consumidor real y acceso a datos en memoria. Falta ejecutar la integración con PostgreSQL real (`TEST_DATABASE_URL`). <!-- Feature M4-011 -->
-- [ ] T012 [P] [US1] Prueba «Reenvío»: dada la misma venta, cuando llega otra vez, entonces no se descuenta dos veces (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`) (hecho: escrita en el archivo de integración y, además, «Reenvío» está cubierta y pasa en unitaria y e2e. Falta: ejecutar la de integración contra PostgreSQL real, que se omite sin `TEST_DATABASE_URL`)
+- [x] T008 [P] [US1] Prueba «Descuento»: dado alimento con un lote de 10, cuando llega una venta de 2, entonces el lote queda en 8 con una `SALIDA_VENTA` (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («Escenario «Descuento»: el lote de 10 queda en 8 y el kardex guarda la SALIDA_VENTA con el saldo»).
+- [x] T009 [P] [US1] Prueba «Varios lotes»: dado lotes de 1 y de 5, cuando llega una venta de 3, entonces salen 1 del primero y 2 del segundo (FEFO) (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («Escenario «Varios lotes»: una línea sale de dos lotes (FEFO) y la clave única admite dos movimientos con la misma línea»).
+- [x] T010 [P] [US1] Prueba «No alcanza»: dado un lote con 1, cuando llega una venta de 3, entonces sale 1 del lote y 2 del lote técnico `SIN-LOTE`, que queda en −2 con alerta (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`). M4-011 comprueba ese saldo y la alerta `EXISTENCIA_NEGATIVA` con el consumidor real y acceso a datos en memoria. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («Escenario «No alcanza»: sale 1 del lote y 2 del técnico, que se crea y queda en -2»). <!-- Feature M4-011 -->
+- [x] T011 [P] [US1] Prueba «Solo vencidos»: dado un producto con un único lote vencido y existencia, cuando llega una venta de 2, entonces el lote vencido conserva su saldo y salen 2 del lote técnico `SIN-LOTE`, que queda en negativo con alerta (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`). M4-011 comprueba ambos saldos y la alerta con el consumidor real y acceso a datos en memoria. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («Escenario «Solo vencidos»: el lote vencido no se toca y todo sale del técnico»). <!-- Feature M4-011 -->
+- [x] T012 [P] [US1] Prueba «Reenvío»: dada la misma venta, cuando llega otra vez, entonces no se descuenta dos veces (`test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts`). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («Escenario «Reenvío»: la misma venta dos veces, también simultánea, descuenta una sola vez»).
 - [x] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/descontar-productos-vendidos.service.spec.ts`)
 - [x] T014 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `VENTA_MOSTRADOR_REGISTRADA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/venta-mostrador-registrada.consumo.contract-spec.ts`) (el archivo se llama `venta-mostrador-registrada.consumo.spec.ts` porque Jest solo recoge `*.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T015 [US1] Caso de uso `DescontarProductosVendidosService` con la reacción de los requisitos funcionales y su clave natural de idempotencia — lógica y dobles en memoria hechos; concurrencia sobre PostgreSQL pendiente
+- [x] T015 [US1] Caso de uso `DescontarProductosVendidosService` con la reacción de los requisitos funcionales y su clave natural de idempotencia. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts` («dos ventas simultáneas del mismo lote reparten sobre el saldo bloqueado: lote 5, ventas de 3 y 3 → el lote queda en 0 y el técnico en -1», «avisos simultáneos con los mismos lotes en distinto orden de líneas no se interbloquean», «Escenario «Reenvío»: la misma venta dos veces, también simultánea, descuenta una sola vez»).
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -155,7 +155,7 @@ test/
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
 - [x] T016 Cubrir con prueba y código: La venta sale de los lotes no vencidos en orden FEFO. El faltante, incluso si solo hay lotes vencidos, sale del lote técnico «sin lote» y puede dejarlo en negativo con alerta. Las pruebas de M4-010 cubren el reparto FEFO. Las e2e «No alcanza» y «Solo vencidos» de M4-011 verifican `EXISTENCIA_NEGATIVA` en `SIN-LOTE`. <!-- Feature M4-011 -->
-- [ ] T017 Cubrir con prueba y código: Si la línea ya tiene movimientos, no se vuelve a repartir (idempotencia por línea). — lógica y dobles en memoria hechos; concurrencia sobre PostgreSQL pendiente
+- [x] T017 Cubrir con prueba y código: Si la línea ya tiene movimientos, no se vuelve a repartir (idempotencia por línea). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts` («Escenario «Reenvío»: la misma venta dos veces, también simultánea, descuenta una sola vez»).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -163,7 +163,7 @@ test/
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T018 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s (hecho: la e2e mide menos de 5 s con el doble de mensajería en memoria. Falta: medirlo con RabbitMQ y PostgreSQL reales)
+- [ ] T018 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s. El e2e cumple el límite con mensajería en memoria. `test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts` verificó el efecto con PostgreSQL 16 real el 8-dic-2026. Falta medir la latencia de punta a punta con RabbitMQ y PostgreSQL reales.
 - [x] T019 Medir los criterios de éxito SC-001 con las pruebas de esta feature
 - [x] T020 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-010-descontar-productos-vendidos.md` con `docs/test-case-template.md`
 - [x] T021 Revisar la marca `// Feature M4-010` en todos los archivos y que `npm test` y `npm run lint` pasen

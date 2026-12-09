@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Consultar existencias y kardex (M4-004)
-**Creado**: 2026-12-04  **Enlace a spec/plan**: [spec](../1-functional/consultar_existencias_y_kardex.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado; manual contra PostgreSQL y navegador pendiente)
+**Creado**: 2026-12-04  **Enlace a spec/plan**: [spec](../1-functional/consultar_existencias_y_kardex.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Navegador pendiente.
 
 #### Resumen de la prueba
 
@@ -28,7 +28,7 @@ Verificar que el auxiliar de farmacia ve las existencias de su sede por producto
 #### Prerrequisitos y entorno
 
 ##### Limitaciones
-* Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL (índices, rendimiento, aislamiento con la base). Eso lo cubre la prueba de integración (escrita, 4 casos, sin ejecutar, se omite sin `TEST_DATABASE_URL`).
+* Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL (índices, rendimiento, aislamiento con la base). La integración en `test/integration/inventario/consultar-existencias-y-kardex.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (4 pruebas).
 * Las salidas por atención, dispensación y venta (M4-007 a M4-010) y los ajustes (M4-005) aún no existen: las pruebas siembran esos movimientos y los lotes vencidos o negativos en el almacén en memoria.
 * La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real.
 
@@ -56,9 +56,9 @@ Pruebas en `test/e2e/consultar-existencias-y-kardex.e2e-spec.ts` (13), `test/uni
 | FR-003 señalar negativos y vencidos | e2e (campos `negativo` y `vencido`); frontend | Pasa |
 | Producto inexistente, de otra clínica o archivado en el kardex → 404; datos inválidos → 400 | e2e «Kardex de un producto inexistente…»; «Un año…»; unitaria «rango de más de un año…» | Pasa |
 | Roles y sede (`AUX_FARMACIA`, `ADMIN_CLINICA`; sin sede o sede ajena → 403; sin token → 401) | e2e «roles y sede…»; unitaria «sede ajena…»; frontend «un veterinario no ve la pantalla» | Pasa |
-| Aislamiento entre clínicas y sedes | e2e «solo se ven los lotes de la sede activa…»; unitaria «solo lotes de la sede activa…»; adaptadores (`where` con `clinicaId` y `sedeId`); arquitectura; integración (omitida) | Pasa (con la base real, pendiente) |
-| SC-001 el saldo de cada lote es la suma de sus movimientos | e2e «SC-001…»; integración «SC-001 y existencias…» (omitida) | Pasa con el doble en memoria; base real pendiente |
-| NFR-001 rendimiento: p95 < 300 ms con 3.000 productos | integración «NFR-001…» (omitida) | Pendiente (necesita PostgreSQL) |
+| Aislamiento entre clínicas y sedes | e2e «solo se ven los lotes de la sede activa…»; unitaria «solo lotes de la sede activa…»; adaptadores (`where` con `clinicaId` y `sedeId`); arquitectura; integración | Pasa con PostgreSQL 16 real el 8-dic-2026. |
+| SC-001 el saldo de cada lote es la suma de sus movimientos | e2e «SC-001…»; integración «SC-001 y existencias…» | Pasa con PostgreSQL 16 real el 8-dic-2026. |
+| NFR-001 rendimiento: p95 < 300 ms con 3.000 productos | integración «NFR-001: existencias con 3.000 productos responde con p95 < 300 ms» | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | OpenAPI | e2e «/docs-json documenta las 2 rutas…» | Pasa |
 | Cambio de sede sin recargar (corrección del orquestador) | frontend `CambioDeSede.test.tsx`: existencias pide con la sede nueva; el layout no se remonta (mismo nodo, una sola consulta de clínica y sedes); el kardex abierto se cierra; entradas pide con la sede nueva, vuelve a la primera página y cierra el detalle; la respuesta tardía no pisa; suscripción | Pasa |
 
@@ -66,6 +66,6 @@ Pruebas en `test/e2e/consultar-existencias-y-kardex.e2e-spec.ts` (13), `test/uni
 Ver la sección 8 de `implementacion.md`: «los vencidos no suman», «un año como máximo», «el día del vencimiento todavía sirve», «la pantalla reacciona al cambio de sede» y «la respuesta tardía no pisa a la nueva» hacen fallar sus pruebas cuando se rompen.
 
 #### Pruebas manuales pendientes
-1. Con PostgreSQL: aplicar las migraciones, correr `test/integration/inventario/consultar` (SC-001, aislamiento, rango por día local y rendimiento con 3.000 productos).
+1. **Verificado**. Migraciones aplicadas con `prisma migrate deploy`. La integración en `test/integration/inventario/consultar-existencias-y-kardex.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (4 pruebas).
 2. Con M0 y M4 vivos: registrar una entrada, abrir «Existencias y kardex», ver el lote y su vencimiento; abrir el kardex y ver la entrada con su saldo.
 3. Con un usuario de dos sedes: cambiar la sede en la barra lateral estando en «Existencias y kardex» y en «Entradas de mercancía» y comprobar que la lista cambia sin recargar la página.

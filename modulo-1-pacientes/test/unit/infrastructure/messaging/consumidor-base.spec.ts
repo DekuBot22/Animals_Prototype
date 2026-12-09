@@ -1,4 +1,5 @@
 // Feature BASE
+import { Logger } from '@nestjs/common';
 import { ErrorDominio } from '../../../../src/domain/errors/error-dominio';
 import type { SobreEvento } from '../../../../src/domain/model/shared/sobre-evento';
 import { ProcesarEventoService } from '../../../../src/application/services/procesar-evento.service';
@@ -177,4 +178,37 @@ describe('ConsumidorBase', () => {
     await consumidor.manejarMensaje(canal as never, null);
     expect(canal.acks).toHaveLength(0);
   });
+
+  it.each(['ack', 'publish'] as const)(
+    'avisa y continúa cuando %s y nack fallan por un canal cerrado',
+    async (operacion) => {
+      const { IllegalOperationError } = jest.requireActual<{
+        IllegalOperationError: new (mensaje: string) => Error;
+      }>('amqplib');
+      const { consumidor, canal } = montar();
+      const mensaje = mensajeFalso(sobreAtencionFinalizada());
+      if (operacion === 'publish') {
+        consumidor.comportamiento = async () => {
+          throw new Error('timeout de base de datos');
+        };
+      }
+      const advertir = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const canalCerrado = () => {
+        throw new IllegalOperationError('Channel closed');
+      };
+      canal[operacion].mockImplementation(canalCerrado);
+      canal.nack.mockImplementation(canalCerrado);
+
+      try {
+        await expect(
+          consumidor.manejarMensaje(canal as never, mensaje as never),
+        ).resolves.toBeUndefined();
+        expect(canal[operacion]).toHaveBeenCalledTimes(1);
+        expect(canal.nack).toHaveBeenCalledWith(mensaje, false, true);
+        expect(advertir).toHaveBeenCalledWith(expect.stringContaining('Channel closed'));
+      } finally {
+        advertir.mockRestore();
+      }
+    },
+  );
 });

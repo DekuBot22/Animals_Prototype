@@ -12,11 +12,13 @@ import { DatosInvalidosError } from '../../../src/domain/errors/error-dominio';
 import { RecetaEnConflictoError } from '../../../src/domain/errors/receta-en-conflicto.error';
 import { RecetaNoGuardableError } from '../../../src/domain/errors/receta-no-guardable.error';
 import { ItemPorDispensar } from '../../../src/domain/model/dispensacion/receta-dispensar';
+import type { RecetaItemPorDispensarRepositoryPort } from '../../../src/domain/ports/out/dispensacion/receta-item-por-dispensar.repository.port';
 import { PrismaProductoRepository } from '../../../src/infrastructure/adapters/out/persistence/catalogo/prisma-producto.repository';
 import { PrismaRecetaItemPorDispensarRepository } from '../../../src/infrastructure/adapters/out/persistence/dispensacion/prisma-receta-item-por-dispensar.repository';
 import { PrismaRecetaPorDispensarRepository } from '../../../src/infrastructure/adapters/out/persistence/dispensacion/prisma-receta-por-dispensar.repository';
 import { TransaccionPrisma } from '../../../src/infrastructure/adapters/out/persistence/transaccion-prisma.adapter';
 import { crearVerificadorFiltroClinica } from '../../../src/infrastructure/adapters/out/persistence/verificador-filtro-clinica';
+import { codigoProductoDeUuid } from '../../support/codigo-producto-de-uuid';
 import { datosDeReceta, itemDeReceta } from '../../support/receta-emitida';
 import { describeConBaseDeDatos, TEST_DATABASE_URL } from '../../support/integracion';
 
@@ -34,7 +36,7 @@ describeConBaseDeDatos('PostgreSQL: registrar receta por dispensar (M4-008)', ()
       data: {
         id,
         clinicaId,
-        codigo: `P-${id.slice(0, 8)}`,
+        codigo: codigoProductoDeUuid('P', id),
         nombre: 'Amoxicilina 250 mg',
         presentacion: 'Caja',
         categoria: 'MEDICAMENTO',
@@ -58,6 +60,18 @@ describeConBaseDeDatos('PostgreSQL: registrar receta por dispensar (M4-008)', ()
     transaccion.ejecutar((tx) => servicio.registrar(clinicaId, datos, tx));
   const items = (recetaId: string) =>
     admin.recetaItemPorDispensar.findMany({ where: { recetaId }, orderBy: { orden: 'asc' } });
+  const crearServicio = (
+    repoItems: RecetaItemPorDispensarRepositoryPort = new PrismaRecetaItemPorDispensarRepository(
+      app,
+    ),
+  ) =>
+    new RegistrarRecetaPorDispensarService(
+      new PrismaProductoRepository(app),
+      new PrismaRecetaPorDispensarRepository(app),
+      repoItems,
+      { ahora: () => new Date() },
+      { nuevoId: () => randomUUID() },
+    );
 
   beforeAll(() => {
     admin = new PrismaClient({ datasources: { db: { url: TEST_DATABASE_URL } } });
@@ -67,13 +81,7 @@ describeConBaseDeDatos('PostgreSQL: registrar receta por dispensar (M4-008)', ()
       .map((m) => m.name);
     app.$use(crearVerificadorFiltroClinica(modelosConClinica) as unknown as Prisma.Middleware);
     transaccion = new TransaccionPrisma(app as never);
-    servicio = new RegistrarRecetaPorDispensarService(
-      new PrismaProductoRepository(app),
-      new PrismaRecetaPorDispensarRepository(app),
-      new PrismaRecetaItemPorDispensarRepository(app),
-      { ahora: () => new Date() },
-      { nuevoId: () => randomUUID() },
-    );
+    servicio = crearServicio();
   });
 
   afterAll(async () => {
@@ -168,17 +176,27 @@ describeConBaseDeDatos('PostgreSQL: registrar receta por dispensar (M4-008)', ()
     expect(await items(datos.recetaId as string)).toHaveLength(1);
   });
 
-  it('todo o nada: si un ítem no se puede guardar, tampoco queda la receta (rollback de la transacción)', async () => {
+  it('todo o nada: si falla el segundo ítem, se revierten la receta y el primero', async () => {
     const clinica = randomUUID();
-    const repetido = randomUUID();
-    const ya = aviso([item(null, { itemId: repetido })]);
-    await registrar(clinica, ya);
-    // Un itemId que ya existe en otra receta rompe la PK de ítems: la receta nueva no debe quedar.
-    const nueva = aviso([item(null, { itemId: repetido })]);
-    await expect(registrar(clinica, nueva)).rejects.toThrow();
-    expect(await admin.recetaPorDispensar.count({ where: { id: nueva.recetaId as string } })).toBe(
-      0,
-    );
+    const recetaId = randomUUID();
+    const nueva = aviso([item(null), item(null)], recetaId);
+    const repo = new PrismaRecetaItemPorDispensarRepository(app);
+    const agregar = jest.spyOn(repo, 'agregar');
+    const servicioConFallo = crearServicio({
+      async agregar([primero, segundo], tx) {
+        await repo.agregar([primero], tx);
+        // Un producto inexistente hace que PostgreSQL rechace el segundo ítem por su clave foránea.
+        const invalido = new ItemPorDispensar({ ...segundo, productoId: randomUUID() });
+        await repo.agregar([invalido], tx);
+      },
+    });
+
+    await expect(
+      transaccion.ejecutar((tx) => servicioConFallo.registrar(clinica, nueva, tx)),
+    ).rejects.toBeInstanceOf(RecetaNoGuardableError);
+    expect(agregar).toHaveBeenCalledTimes(2);
+    expect(await admin.recetaPorDispensar.count({ where: { id: recetaId } })).toBe(0);
+    expect(await items(recetaId)).toHaveLength(0);
   });
 
   it('aviso inválido: DATOS_INVALIDOS y no se guarda nada', async () => {

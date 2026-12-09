@@ -226,7 +226,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M4-009-dispensar-receta` desde `develop` (la ejecuta el usuario)
-- [ ] T002 Migración Prisma `<fecha>_dispensar_receta` con `dispensacion`, `dispensacion_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — escrita (`20261204000900_dispensar_receta`) y validada con `prisma validate`; **no aplicada contra PostgreSQL real** (no hay en este entorno), por eso queda sin marcar
+- [x] T002 Migración Prisma `<fecha>_dispensar_receta` con `dispensacion`, `dispensacion_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/dispensacion/dispensar-receta.repository.spec.ts` («Escenario «Dispensar»: guarda la dispensación, la línea, el kardex, el saldo, el estado y el aviso juntos», «la migración: una dispensación y sus líneas no se editan ni se borran; las CHECK rechazan cantidades <= 0»).
 - [x] T003 Registrar en `src/infrastructure/config/dispensacion.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 - [x] T004 Registrar `PRODUCTOS_DISPENSADOS` (routing `farmacia.productos.dispensados`) en el catálogo de eventos del relevo del outbox
 
@@ -243,7 +243,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T005 [P] Modelo de dominio en `src/domain/model/dispensacion/`: `Dispensacion`, `LineaDispensada` con sus invariantes (sin NestJS ni Prisma)
 - [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `RECETA_NO_ENCONTRADA` → 404, `RECETA_VENCIDA` → 409, `RECETA_COMPLETA` → 409, `ITEM_NO_ENCONTRADO` → 404, `ITEM_NO_DISPENSABLE` → 409, `CANTIDAD_EXCEDE_PENDIENTE` → 409. Reutiliza `LOTE_NO_VALIDO` (M4-003), `CANTIDAD_INVALIDA` (M4-003)
 - [x] T007 Puerto de entrada `DispensarRecetaUseCase` y puertos de salida (acceso a datos de `dispensacion`, `dispensacion_item`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — adaptadores hechos y probados con cliente falso (filtro `clinicaId`, candado `FOR UPDATE`); la prueba de integración de aislamiento está escrita pero no se ejecutó (sin PostgreSQL), por eso queda sin marcar
+- [x] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/dispensacion/dispensar-receta.repository.spec.ts` («aislamiento: otra clínica no ve ni dispensa la receta ni usa su lote»).
 - [x] T009 Mapeador `SobreEvento<ProductosDispensadosDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
@@ -264,7 +264,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T013 [P] [US1] Prueba «Vencida»: dada una receta vencida, cuando se intenta dispensar, entonces se rechaza con `RECETA_VENCIDA` (`test/e2e/dispensar-receta.e2e-spec.ts`)
 - [x] T014 [P] [US1] Prueba «Excede»: dado 4 pendientes, cuando se intenta entregar 5, entonces se rechaza con `CANTIDAD_EXCEDE_PENDIENTE` (`test/e2e/dispensar-receta.e2e-spec.ts`)
 - [x] T015 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/dispensacion/dispensar-receta.service.spec.ts`)
-- [ ] T016 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/dispensacion/dispensar-receta.repository.spec.ts`) — escrita (6 casos, se omite sin `TEST_DATABASE_URL`) y compilada; **no ejecutada** (sin PostgreSQL)
+- [x] T016 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/dispensacion/dispensar-receta.repository.spec.ts`). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («dos entregas a la vez de lo mismo: el candado de la receta deja pasar una y la otra ve lo pendiente», «NFR-001: si el outbox falla, no queda nada (ni dispensación, ni kardex, ni descuento, ni estado)», «aislamiento: otra clínica no ve ni dispensa la receta ni usa su lote»).
 - [x] T017 [P] [US1] Prueba de contrato: el sobre de `PRODUCTOS_DISPENSADOS` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/productos-dispensados.publicacion.spec.ts`; se llama `.spec.ts` porque Jest solo recoge `*.spec.ts`)
 
 ### Implementation for User Story 1
@@ -294,7 +294,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 - [x] T026 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T027 Verificar NFR-001 — Confiabilidad: el evento sale si y solo si la dispensación quedó guardada (outbox). — Hecho: verificado con rollback real en memoria (si falla el aviso no queda dispensación, kardex, saldo ni estado). Falta: comprobarlo con el outbox SQL real en PostgreSQL (prueba de integración escrita, omitida sin `TEST_DATABASE_URL`; no se ejecutó)
+- [x] T027 Verificar NFR-001 — Confiabilidad: el evento sale si y solo si la dispensación quedó guardada (outbox).. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/dispensacion/dispensar-receta.repository.spec.ts` («Escenario «Dispensar»: guarda la dispensación, la línea, el kardex, el saldo, el estado y el aviso juntos», «NFR-001: si el outbox falla, no queda nada (ni dispensación, ni kardex, ni descuento, ni estado)»).
 - [x] T028 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
 - [x] T029 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-009-dispensar-receta.md` con `docs/test-case-template.md`
 - [x] T030 Revisar la marca `// Feature M4-009` en todos los archivos y que `npm test` y `npm run lint` pasen

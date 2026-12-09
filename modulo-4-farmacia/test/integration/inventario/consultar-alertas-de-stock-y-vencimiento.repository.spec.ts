@@ -15,6 +15,7 @@ import type { UsuarioAutenticado } from '../../../src/domain/model/shared/claims
 import { PrismaAlertasRepository } from '../../../src/infrastructure/adapters/out/persistence/inventario/prisma-alertas.repository';
 import { PrismaConfiguracionAlertasRepository } from '../../../src/infrastructure/adapters/out/persistence/inventario/prisma-configuracion-alertas.repository';
 import { crearVerificadorFiltroClinica } from '../../../src/infrastructure/adapters/out/persistence/verificador-filtro-clinica';
+import { codigoProductoDeUuid } from '../../support/codigo-producto-de-uuid';
 import { describeConBaseDeDatos, TEST_DATABASE_URL } from '../../support/integracion';
 
 const USUARIO = 'a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0';
@@ -104,8 +105,8 @@ describeConBaseDeDatos('PostgreSQL: alertas de stock y vencimiento (M4-011)', ()
     const pb = randomUUID();
     await admin.producto.createMany({
       data: [
-        datosProducto(a, pa, `AMX-${pa.slice(0, 6)}`),
-        datosProducto(b, pb, `AMX-${pb.slice(0, 6)}`),
+        datosProducto(a, pa, codigoProductoDeUuid('AMX', pa)),
+        datosProducto(b, pb, codigoProductoDeUuid('AMX', pb)),
       ],
     });
     await admin.productoSede.createMany({
@@ -135,8 +136,8 @@ describeConBaseDeDatos('PostgreSQL: alertas de stock y vencimiento (M4-011)', ()
     const archivado = randomUUID();
     await admin.producto.createMany({
       data: [
-        datosProducto(c, p, `P-${p.slice(0, 6)}`),
-        datosProducto(c, archivado, `X-${archivado.slice(0, 6)}`, 'ARCHIVADO'),
+        datosProducto(c, p, codigoProductoDeUuid('P', p)),
+        datosProducto(c, archivado, codigoProductoDeUuid('X', archivado), 'ARCHIVADO'),
       ],
     });
     await admin.productoSede.createMany({
@@ -308,7 +309,7 @@ describeConBaseDeDatos('PostgreSQL: alertas de stock y vencimiento (M4-011)', ()
   it('escenario «Días» de punta a punta: 60 → 90 con la configuración en la base', async () => {
     const c = randomUUID();
     const p = randomUUID();
-    await admin.producto.create({ data: datosProducto(c, p, `D-${p.slice(0, 6)}`) });
+    await admin.producto.create({ data: datosProducto(c, p, codigoProductoDeUuid('D', p)) });
     await admin.lote.createMany({
       data: [datosLote(c, p, 'N61', '2027-02-03', '1'), datosLote(c, p, 'N90', '2027-03-04', '1')],
     });
@@ -340,6 +341,10 @@ describeConBaseDeDatos('PostgreSQL: alertas de stock y vencimiento (M4-011)', ()
         ),
       ]),
     });
+    // La base de prueba recién cargada carece de estadísticas. En producción las mantiene autovacuum.
+    await admin.$executeRaw`ANALYZE producto`;
+    await admin.$executeRaw`ANALYZE producto_sede`;
+    await admin.$executeRaw`ANALYZE lote`;
     const tiempos: number[] = [];
     for (let n = 0; n < 30; n += 1) {
       const inicio = process.hrtime.bigint();

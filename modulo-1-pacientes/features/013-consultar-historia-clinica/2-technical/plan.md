@@ -136,7 +136,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T003 [P] Modelo de dominio en `src/domain/model/clinica/`: `HistoriaClinica` con sus invariantes (sin NestJS ni Prisma)
 - [x] T004 [P] Reutiliza los errores de dominio `MASCOTA_NO_ENCONTRADA` (M1-004); no crea errores nuevos
 - [x] T005 Puerto de entrada `ConsultarHistoriaClinicaUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — NOTA: adaptadores Prisma hechos y filtrados por `clinica_id` (prueba de arquitectura + dobles); la prueba de integración de aislamiento entre clínicas está escrita pero omitida sin PostgreSQL (no ejecutada)
+- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. `test/integration/clinica/consultar-historia-clinica.repository.spec.ts` verificó la respuesta vacía para una clínica o mascota sin datos con PostgreSQL 16 real el 8-dic-2026. Falta sembrar datos de dos clínicas y comprobar el aislamiento.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -178,7 +178,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 - [x] T015 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T016 Verificar NFR-001 — Rendimiento: la primera página de la historia se abre de forma inmediata aunque la mascota tenga muchas atenciones. — *técnico*: primera página p95 < 400 ms con 200 atenciones — NOTA: la primera página pide solo 20 registros por fuente (probado con 200 atenciones en dobles) y la migración agrega los índices; el p95 < 400 ms sobre PostgreSQL real no se midió
+- [ ] T016 Verificar NFR-001 — Rendimiento: la primera página de la historia se abre de forma inmediata aunque la mascota tenga muchas atenciones. — *técnico*: primera página p95 < 400 ms con 200 atenciones. `test/integration/clinica/consultar-historia-clinica.repository.spec.ts` verificó los índices con PostgreSQL 16 real el 8-dic-2026. Los dobles cubren la primera página con 200 atenciones. Falta medir el p95 sobre PostgreSQL real.
 - [x] T017 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
 - [x] T018 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-013-consultar-historia-clinica.md` con `docs/test-case-template.md`
 - [x] T019 Revisar la marca `// Feature M1-013` en todos los archivos y que `npm test` y `npm run lint` pasen

@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Consultar catálogo de servicios (M1-007)
-**Creado**: 2026-12-01  **Enlace a spec/plan**: [spec](../1-functional/consultar_catalogo_de_servicios.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado; manual contra PostgreSQL y M2 pendiente)
+**Creado**: 2026-12-01  **Enlace a spec/plan**: [spec](../1-functional/consultar_catalogo_de_servicios.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Validación manual con M2 pendiente.
 
 #### Resumen de la prueba
 
@@ -30,7 +30,7 @@ Verificar que el servicio `S-M1-02` responde, a recepción, veterinaria y admini
 #### Prerrequisitos y entorno
 
 ##### Limitaciones
-* Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL (el filtro real por clínica, `ILIKE`, `numeric(12,2)` ni el rendimiento). Eso lo cubre la prueba de integración (escrita, sin ejecutar; se omite sin `TEST_DATABASE_URL`).
+* Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL (el filtro real por clínica, `ILIKE`, `numeric(12,2)` ni el rendimiento). La integración en `test/integration/catalogos/consultar-catalogo-de-servicios.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (6 pruebas).
 * M2-004 (el consumidor) no existe todavía: el contrato se prueba del lado proveedor contra el documento de la raíz; no hay prueba con un cliente real.
 * La feature no tiene pantalla (la spec no la pide): no hay prueba de navegador.
 * Ninguna prueba depende de la fecha ni de la hora reales (el servicio no usa el reloj).
@@ -50,19 +50,19 @@ Pruebas en `test/contract/s-m1-02.contract.spec.ts` (14), `test/e2e/consultar-ca
 | US1-1 Agendables: 10 servicios, 6 agendables y 1 archivado; M2 consulta agendables → recibe los 6 activos agendables | contrato «Agendables (T007): dado 10 servicios, 6 agendables activos y 1 archivado, M2 consulta agendable=true y recibe los 6 activos agendables»; e2e «Agendables: agendable=true devuelve solo los agendables con su duración»; unitaria «Agendables: de 10 servicios (6 agendables activos, 1 archivado agendable, 3 no agendables) devuelve los 6»; regla crítica verificada rompiéndola | Pasa |
 | US1-2 Servicio archivado: se consulta por id → «El servicio no existe o está archivado» | contrato «Servicio archivado (T008): consultado por id responde 404 SERVICIO_NO_ENCONTRADO con el mensaje del contrato»; e2e «Servicio archivado: deja de aparecer en la lista y por id responde 404…»; unitaria «Servicio archivado: consultado por id es SERVICIO_NO_ENCONTRADO, igual que uno inexistente» | Pasa |
 | Caso límite: el precio es informativo, el que se cobra es el congelado | contrato «casos límite (T013): el precio es informativo: refleja el vigente, y el cuerpo no trae versión, estado ni auditoría»; OpenAPI describe el precio como informativo (e2e «/docs-json documenta los dos endpoints…») | Pasa |
-| FR-001 Solo servicios activos | unitaria «un servicio archivado no se convierte en vista…»; arquitectura «FR-001: la consulta del catálogo filtra por clínica y solo trae servicios activos y no archivados»; integración «Servicio archivado» | Pasa (integración omitida) |
-| FR-002 Filtrar por agendable, categoría y texto | unitaria «filtra por categoría y por texto…»; e2e «filtra por categoría y por texto, combinables, sin distinguir mayúsculas»; integración «filtra por categoría y por texto…» | Pasa (integración omitida) |
+| FR-001 Solo servicios activos | unitaria «un servicio archivado no se convierte en vista…»; arquitectura «FR-001: la consulta del catálogo filtra por clínica y solo trae servicios activos y no archivados»; integración «Servicio archivado» | Pasa con PostgreSQL 16 real el 8-dic-2026. |
+| FR-002 Filtrar por agendable, categoría y texto | unitaria «filtra por categoría y por texto…»; e2e «filtra por categoría y por texto, combinables, sin distinguir mayúsculas»; integración «filtra por categoría y por texto…» | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | M1-002 T009: un servicio creado aparece en `GET /api/servicios` | e2e «Crear servicio (T009): …aparece en GET /api/servicios con esos datos» (en `gestionar-servicios-y-precio-base.e2e-spec.ts`) | Pasa |
 | M1-002 T021 (parte de M1): un servicio archivado deja de ofrecerse en `GET /api/servicios` y su historial se conserva | e2e «Archivar (T021): … deja de ofrecerse en GET /api/servicios (lista y por id) y su historial de precios se conserva» | Pasa (agenda y atención pendientes de M2-004 y M1-010) |
 | SC-001 El 100% de las respuestas cumple el contrato | contrato: «GET /api/servicios: exactamente los campos y tipos del contrato…», «GET /api/servicios/{servicioId}: exactamente los mismos campos y tipos que un item», 401, 403, 404 y 400 con los mensajes del contrato, roles y cabeceras; copia del módulo igual a la raíz; el verificador detecta un campo que falta, uno que sobra y un tipo equivocado | Pasa |
-| Seguridad: aislamiento entre clínicas, roles, solo lectura | contrato «errores: 404… de otra clínica», «errores: 403…» (caja, farmacia y superadministrador), e2e «cada clínica ve solo su catálogo…», «es de solo lectura…», «no depende de la sede activa…»; integración «T006 · aislamiento…» | Pasa (integración omitida) |
-| NFR-001 p95 < 150 ms | integración «NFR-001/T015: p95 < 150 ms con 500 servicios…» | Omitida (necesita PostgreSQL) |
+| Seguridad: aislamiento entre clínicas, roles, solo lectura | contrato «errores: 404… de otra clínica», «errores: 403…» (caja, farmacia y superadministrador), e2e «cada clínica ve solo su catálogo…», «es de solo lectura…», «no depende de la sede activa…»; integración «T006 · aislamiento…» | Pasa con PostgreSQL 16 real el 8-dic-2026. |
+| NFR-001 p95 < 150 ms | integración «NFR-001/T015: p95 < 150 ms con 500 servicios en la clínica y 5.000 en otras» | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 
-##### Pasos manuales pendientes (cuando haya PostgreSQL y M2-004)
+##### Verificación de integración y pasos manuales pendientes
 
 | Paso | Acción | Datos | Resultado esperado | Pasa/Falla |
 |:---:|---|---|---|:---:|
-| 1 | Ejecutar `TEST_DATABASE_URL=… npm test -- integration/catalogos/consultar-catalogo` | PostgreSQL con migraciones | 6 pruebas pasan, p95 < 150 ms | [ ] |
+| 1 | Ejecutar `TEST_DATABASE_URL=… npm test -- integration/catalogos/consultar-catalogo` | PostgreSQL con migraciones | 6 pruebas pasan, p95 < 150 ms | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | 2 | `GET /api/servicios?agendable=true` con el token de recepción | Clínica con 10 servicios (6 agendables activos, 1 archivado) | 200 con 6 items, cada uno con `duracionMin` | [ ] |
 | 3 | `GET /api/servicios/{id}` del archivado | Id del archivado | 404 `SERVICIO_NO_ENCONTRADO` «El servicio no existe o está archivado.» | [ ] |
 | 4 | `GET /api/servicios` con el token de caja | Usuario `CAJERO` | 403 `PROHIBIDO` | [ ] |

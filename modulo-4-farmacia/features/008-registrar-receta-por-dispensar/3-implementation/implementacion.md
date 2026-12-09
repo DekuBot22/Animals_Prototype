@@ -1,3 +1,4 @@
+<!-- Feature M4-008 -->
 # Implementación: Registrar receta por dispensar (M4-008)
 
 **Spec**: [registrar_receta_por_dispensar.md](../1-functional/registrar_receta_por_dispensar.md)
@@ -158,6 +159,10 @@ Ninguna.
 | Identidad del ítem con PK propia (auditoría 1a) | `RecetaDispensar.recibir` volvió a usar el `itemId` de M1 como `id` | Fallaron 4 unitarias (el mismo `itemId` en dos recetas chocaba en el doble, que reproduce la PK) | Sí, diff limpio |
 
 Cada ruptura se hizo sobre una copia en `/tmp` y se restauró copiando el original; `diff` contra la copia salió vacío.
+
+La prueba de integración «todo o nada» guarda el primer ítem con el adaptador Prisma y fuerza una violación de clave foránea en el segundo usando un producto inexistente. Comprueba `RecetaNoGuardableError`, dos intentos de inserción y cero filas de la receta y sus ítems después de revertir la transacción.
+
+Ruptura comprobada con PostgreSQL 16 real (8-dic-2026, orquestador): en la prueba «todo o nada» se llamó a `registrar` con el cliente Prisma sin transacción en lugar de `tx`; la prueba falló (`Expected: 0`, `Received: 1`: la receta quedó guardada). Se restauró el archivo (mismo SHA-256) y la prueba vuelve a pasar.
 
 ## 8. Pendiente y huecos
 

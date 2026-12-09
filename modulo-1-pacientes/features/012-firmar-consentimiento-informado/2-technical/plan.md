@@ -188,7 +188,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M1-012-firmar-consentimiento-informado` desde `develop` — lo ejecuta el usuario (git no se usa en esta sesión)
-- [ ] T002 Migración Prisma `<fecha>_firmar_consentimiento_informado` con `consentimiento` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — escrita (`prisma/migrations/20261201001200_firmar_consentimiento_informado`) y validada con `prisma validate`, pero NO aplicada: sin PostgreSQL
+- [x] T002 Migración Prisma `<fecha>_firmar_consentimiento_informado` con `consentimiento` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts` («tiene su índice por clínica y atención y los CHECK de la migración», «se borra en cascada con la atención y la línea de servicio no es llave foránea»).
 - [x] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
@@ -204,7 +204,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T004 [P] Modelo de dominio en `src/domain/model/clinica/`: `ConsentimientoInformado` con sus invariantes (sin NestJS ni Prisma)
 - [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `FIRMA_INVALIDA` → 400, `CONSENTIMIENTO_NO_ENCONTRADO` → 404, `CONSENTIMIENTO_REQUERIDO` → 409. Reutiliza `ATENCION_NO_EDITABLE` (M1-009), `NO_ES_AUTOR` (M1-009), `LINEA_NO_ENCONTRADA` (M1-010)
 - [x] T006 Puerto de entrada `FirmarConsentimientoInformadoUseCase` y puertos de salida (acceso a datos de `consentimiento`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — adaptador Prisma escrito, con todos sus `where` por `clinicaId` (prueba de arquitectura y dobles); falta ejecutar la prueba de integración de aislamiento contra PostgreSQL
+- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Los filtros Prisma están cubiertos por arquitectura y dobles. `test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts` verificó el índice, los CHECK y la cascada con PostgreSQL 16 real el 8-dic-2026. Falta probar el aislamiento con datos de dos clínicas.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -222,7 +222,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T009 [P] [US1] Prueba «Firma»: dado el tutor presente, cuando firma en la tableta el texto de cirugía, entonces se guarda el texto aceptado, la firma, el firmante y la hora; ya se puede finalizar (`test/e2e/firmar-consentimiento-informado.e2e-spec.ts`)
 - [x] T010 [P] [US1] Prueba «Firma inválida»: dada una imagen de 500 KB, cuando se envía, entonces se rechaza con `FIRMA_INVALIDA` (`test/e2e/firmar-consentimiento-informado.e2e-spec.ts`)
 - [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/firmar-consentimiento-informado.service.spec.ts`)
-- [ ] T012 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts`) — escrita en `test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts` (índice, CHECK, cascada), omitida sin `TEST_DATABASE_URL`: NO se ejecutó
+- [ ] T012 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts`). `test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts` verificó el índice, los CHECK y la cascada con PostgreSQL 16 real el 8-dic-2026. Falta una prueba con datos de dos clínicas que verifique el aislamiento.
 
 ### Implementation for User Story 1
 

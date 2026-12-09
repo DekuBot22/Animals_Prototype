@@ -93,9 +93,16 @@ export abstract class ConsumidorBase implements OnModuleInit {
       });
       canal.ack(mensaje);
     } catch (error) {
-      // No se pudo ni reencolar ni enviar a la DLQ: se devuelve a la cola (sin perderlo).
+      // Si el canal se cerró, RabbitMQ vuelve a entregar el mensaje pendiente.
+      try {
+        canal.nack(mensaje, false, true);
+      } catch (errorNack) {
+        this.logger.warn(
+          `No se pudo devolver el mensaje de ${cola}: ${String(errorNack)} (fallo original: ${String(error)})`,
+        );
+        return;
+      }
       this.logger.error(`No se pudo gestionar el mensaje de ${cola}: ${String(error)}`);
-      canal.nack(mensaje, false, true);
     }
   }
 }

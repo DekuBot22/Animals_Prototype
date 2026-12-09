@@ -158,4 +158,4 @@ Ninguna.
 ## 9. Cambios posteriores
 
 - T010 quedó verificada en `test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`. El consumidor de ventas de M4-010 deja en −3 el lote técnico. La API de M4-011 devuelve `EXISTENCIA_NEGATIVA` para ese lote. Tras el ajuste +3 con motivo `CORRECCION`, el saldo vuelve a cero y la consulta de alertas devuelve una lista vacía. La e2e conserva las comprobaciones del filtro de existencias de M4-004.
-- En el cierre del módulo, Jest aprobó 864 pruebas del backend, omitió 113 de integración y aprobó las 340 e2e. Vitest aprobó las 149 pruebas del frontend con la configuración existente cargada directamente desde Node por un error de permisos del cargador de esbuild.
+- En la revalidación de auditoría, Jest aprobó 864 pruebas en 61 suites, omitió 113 de integración en 14 suites y aprobó las 340 e2e en 15 suites. Vitest aprobó 149 pruebas en 17 archivos con la configuración de Vite cargada desde Node. El cargador de configuración de esbuild falló por permisos en los comandos npm del frontend.

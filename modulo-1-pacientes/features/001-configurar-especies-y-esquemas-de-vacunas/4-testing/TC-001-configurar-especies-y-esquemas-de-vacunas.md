@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Configurar especies y esquemas de vacunas (M1-001)
-**Creado**: 2026-11-30  **Enlace a spec/plan**: [spec](../1-functional/configurar_especies_y_esquemas_de_vacunas.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado; manual contra PostgreSQL y navegador pendiente)
+**Creado**: 2026-11-30  **Enlace a spec/plan**: [spec](../1-functional/configurar_especies_y_esquemas_de_vacunas.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Navegador pendiente.
 
 #### Resumen de la prueba
 
@@ -28,7 +28,7 @@ Verificar que el administrador de una clínica mantiene sus especies y razas (co
 #### Prerrequisitos y entorno
 
 ##### Limitaciones
-* Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL, el índice único sobre `lower(nombre)`, los CHECK ni `skipDuplicates`. Eso lo cubre la prueba de integración (escrita, sin ejecutar, se omite sin `TEST_DATABASE_URL`).
+* Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL, el índice único sobre `lower(nombre)`, los CHECK ni `skipDuplicates`. La integración en `test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (13 pruebas).
 * La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real (SSO y CORS).
 * «Las mascotas conservan la raza» y «vacunas ya aplicadas» dependen de M1-004 (Mascotas) y M1-010 (aplicaciones); aquí se comprueba que la raza o especie desactivada sigue existiendo y que la próxima dosis ya calculada no depende del esquema guardado después.
 
@@ -62,5 +62,5 @@ Pruebas en `test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts` (40 
 Raza duplicada sin `toLowerCase()`: fallaron 3 pruebas e2e. Dosis retirada que queda activa: falló 1 e2e. Ambas restauradas (ver [implementacion.md](../3-implementation/implementacion.md#6-reglas-críticas-verificadas-rompiéndolas-a-propósito)).
 
 #### Pruebas manuales pendientes
-1. Aplicar la migración a PostgreSQL real y ejecutar `test/integration/catalogos` con `TEST_DATABASE_URL`.
+1. **Verificado**. Migraciones aplicadas con `prisma migrate deploy`. La integración en `test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (13 pruebas).
 2. Entrar por M0 (SSO), abrir «Especies y vacunas», crear una especie y una raza duplicada con otra capitalización, guardar un esquema con dos pestañas abiertas para ver el conflicto de versión.

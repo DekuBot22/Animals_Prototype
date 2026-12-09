@@ -175,7 +175,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T003 [P] Modelo de dominio en `src/domain/model/registro/`: `FichaResumidaPaciente` con sus invariantes (sin NestJS ni Prisma)
 - [x] T004 [P] Reutiliza los errores de dominio `MASCOTA_NO_ENCONTRADA` (M1-004), `TUTOR_NO_ENCONTRADO` (M1-003), `BUSQUEDA_MUY_CORTA` (M1-003); no crea errores nuevos
 - [x] T005 Puerto de entrada `ConsultarPacienteYTutorUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: los accesos a datos filtran siempre por `clinica_id` (mascota y tablas unidas), con pruebas unitarias y de arquitectura; falta ejecutar la prueba de integración de aislamiento entre clínicas contra PostgreSQL, escrita y omitida sin `TEST_DATABASE_URL`)
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/registro/consultar-paciente-y-tutor.repository.spec.ts` («Aislamiento (T006, SC-002): nada de otra clínica aparece en la búsqueda, la ficha ni el tutor»).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -220,9 +220,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 - [x] T018 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T019 Verificar NFR-001 — Rendimiento: las consultas de paciente y tutor se sienten inmediatas para quien las usa. — *técnico*: p95 < 200 ms (hecho: índice trigram `idx_mascota_busqueda_trgm` en la migración `20261201000600` y prueba de p95 con 20.000 mascotas escrita; falta ejecutarla y la migración contra PostgreSQL)
+- [x] T019 Verificar NFR-001 — Rendimiento: las consultas de paciente y tutor se sienten inmediatas para quien las usa. — *técnico*: p95 < 200 ms. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/registro/consultar-paciente-y-tutor.repository.spec.ts` («NFR-001/T019: p95 < 200 ms con 20.000 mascotas y el índice trigram de la mascota»).
 - [x] T020 Verificar NFR-002 — Compatibilidad: agregar información a la consulta no afecta a los módulos que ya la usan; quitarla exige una versión nueva del servicio. — *técnico*: agregar campos no rompe el contrato; quitarlos requiere `v2`
-- [ ] T021 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature (hecho: SC-001 con la prueba de contrato (100% de los campos y tipos del documento) y SC-002 con e2e en memoria; falta SC-002 sobre PostgreSQL real)
+- [x] T021 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/registro/consultar-paciente-y-tutor.repository.spec.ts` («Aislamiento (T006, SC-002): nada de otra clínica aparece en la búsqueda, la ficha ni el tutor»).
 - [x] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-006-consultar-paciente-y-tutor.md` con `docs/test-case-template.md`
 - [x] T023 Revisar la marca `// Feature M1-006` en todos los archivos y que `npm test` y `npm run lint` pasen
 

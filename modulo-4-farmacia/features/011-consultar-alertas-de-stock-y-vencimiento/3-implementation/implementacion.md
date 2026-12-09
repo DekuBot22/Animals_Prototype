@@ -31,6 +31,7 @@ Las rutas parten de `modulo-4-farmacia/`.
 - Para stock bajo solo se consideran productos activos con mínimo mayor que cero. La existencia se obtiene con la regla de M4-004 que ya usan las consultas de M4-004 y M4-006. Los vencidos quedan fuera de esa suma y un lote que vence hoy todavía es vigente.
 - La configuración inicial de 60 días se presenta con versión 0 y admite el primer cambio con versión omitida o 0. La lista ordena por tipo, fecha de vencimiento, producto y lote. Un filtro vacío equivale a omitirlo. Si se envía una versión, debe ser un entero.
 - Las alertas se recalculan al consultar. El indicador vuelve a consultar tras un ajuste o cambio de días y al cambiar de sede o ruta.
+- **Decisión de diseño (por confirmar con el equipo)**. La prueba de NFR-001 ejecuta `ANALYZE` en `producto`, `producto_sede` y `lote` tras la carga y antes de medir, para reproducir las estadísticas que mantiene autovacuum en producción. Con 3.000 productos, 1.500 mínimos y 6.000 lotes, el orquestador midió `candidatosStockBajo` en **1.516 ms** con bucles anidados sin estadísticas y en **6,7 ms** con un Hash Join e índice único tras `ANALYZE`. El límite de la prueba es p95 < 400 ms.
 
 ## Índices parciales
 

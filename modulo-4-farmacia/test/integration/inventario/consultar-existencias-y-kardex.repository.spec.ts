@@ -223,7 +223,7 @@ describeConBaseDeDatos('PostgreSQL: existencias y kardex (M4-004)', () => {
         desde: '2026-12-01',
         hasta: '2026-12-31',
       }),
-    ).rejects.toMatchObject({ codigoError: 'PRODUCTO_NO_ENCONTRADO' });
+    ).rejects.toMatchObject({ codigo: 'PRODUCTO_NO_ENCONTRADO' });
     const otraSede = await servicio.existencias(actorDe(clinicaId), OTRA_SEDE, {});
     expect(otraSede.items[0].lotes).toEqual([]);
     expect(otraSede.items[0].existencia).toBe('0.00');

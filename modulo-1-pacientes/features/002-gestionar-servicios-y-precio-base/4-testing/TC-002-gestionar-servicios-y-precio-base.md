@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Gestionar servicios y precio base (M1-002)
-**Creado**: 2026-11-30  **Enlace a spec/plan**: [spec](../1-functional/gestionar_servicios_y_precio_base.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado; manual contra PostgreSQL y navegador pendiente)
+**Creado**: 2026-11-30  **Enlace a spec/plan**: [spec](../1-functional/gestionar_servicios_y_precio_base.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Navegador pendiente.
 
 #### Resumen de la prueba
 
@@ -28,7 +28,7 @@ Verificar que el administrador de una clínica mantiene el catálogo de servicio
 #### Prerrequisitos y entorno
 
 ##### Limitaciones
-* Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL, el índice único parcial, los CHECK, `numeric(12,2)` ni el rollback real. Eso lo cubre la prueba de integración (escrita, sin ejecutar, se omite sin `TEST_DATABASE_URL`).
+* Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL, el índice único parcial, los CHECK, `numeric(12,2)` ni el rollback real. La integración en `test/integration/catalogos/gestionar-servicios-y-precio-base.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (11 pruebas).
 * La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real (SSO y CORS).
 * Los escenarios «Precio por tamaño» (atención de un perro grande), «Atención en borrador» y la parte «deja de ofrecerse en agenda y atención» de «Archivar» dependen de M1-009/M1-010 (atención y línea congelada) y M2-004 (agenda). Aquí se comprueba la parte propia: el dato que esas features consumen (precio base, precios por tamaño, activo, archivado) y la regla `resolverPrecio`.
 
@@ -54,7 +54,7 @@ Pruebas en `test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts` (33, todas p
 | Caso límite: una cirugía nace con «requiere consentimiento»; se puede cambiar | e2e «Un servicio de cirugía se crea marcado…»; unitaria «una cirugía nace con requiere consentimiento…»; frontend «Un servicio de cirugía nace marcado como «requiere consentimiento»; se puede cambiar» | Pasa |
 | Caso límite: un precio 0 es válido | e2e «Un precio 0 es válido (control gratuito)…»; unitaria «un precio 0 es válido» | Pasa |
 | Caso límite: archivar es definitivo | e2e «Archivar es definitivo: no se archiva ni se edita otra vez…»; «un archivado no se vuelve a activar…»; unitaria «Archivar: deja de estar en el catálogo… no se puede archivar ni editar otra vez» | Pasa |
-| Caso límite: el código es único solo entre los no archivados | e2e «El código es único solo entre los no archivados…»; unitaria «el código de un servicio archivado queda libre…»; integración (índice parcial, omitida) | Pasa (índice real pendiente de PostgreSQL) |
+| Caso límite: el código es único solo entre los no archivados | e2e «El código es único solo entre los no archivados…»; unitaria «el código de un servicio archivado queda libre…»; integración (índice parcial) | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | FR-002 validaciones (duración 5–480 en múltiplos de 5, precio, categorías, código) | e2e «FR-002: duración de 5 a 480…» y «FR-002: un precio negativo, con más de 2 decimales…»; unitarias del dominio; frontend «los datos inválidos se marcan en cada campo sin llamar al servidor» | Pasa |
 | FR-003 solo un cambio de precio deja historial; el más reciente primero | e2e «un cambio de precios por tamaño también queda en el historial…»; unitarias del caso de uso | Pasa |
 | NFR-001 auditabilidad y atomicidad (el historial va en la misma transacción) | e2e «NFR-001: si el historial falla a mitad del cambio, el precio no cambia…»; unitaria «el cambio de precio y su historial son atómicos…» | Pasa |
@@ -69,7 +69,7 @@ Pruebas en `test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts` (33, todas p
 Cambio de precio sin historial (condición cambiada): fallaron 5 unitarias y 6 e2e. Precio con 3 decimales aceptado: fallaron 1 unitaria y 1 e2e. Guardado sin `archivadoEn: null` en el `where`: fallaron 1 unitaria del adaptador y 1 de arquitectura. Todas restauradas (ver [implementacion.md](../3-implementation/implementacion.md#7-reglas-críticas-verificadas-rompiéndolas-a-propósito)).
 
 #### Pruebas manuales pendientes
-1. Aplicar la migración a PostgreSQL real y ejecutar `test/integration/catalogos/gestionar-servicios-y-precio-base.repository.spec.ts` con `TEST_DATABASE_URL`.
+1. **Verificado**. Migraciones aplicadas con `prisma migrate deploy`. La integración en `test/integration/catalogos/gestionar-servicios-y-precio-base.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (11 pruebas).
 2. Entrar por M0 (SSO), abrir «Servicios y tarifas», crear «CONS-GEN», intentar crearlo otra vez, cambiar el precio a 65.000 y abrir «Historial»; archivarlo y crear uno nuevo con el mismo código.
 3. Con dos pestañas abiertas, editar el mismo servicio en ambas para ver el aviso de conflicto de versión.
 4. Cuando existan M1-009/M1-010 y M2-004: verificar que un archivado no se ofrece en agenda ni atención, y que una atención finalizada conserva su precio tras cambiarlo en el catálogo.

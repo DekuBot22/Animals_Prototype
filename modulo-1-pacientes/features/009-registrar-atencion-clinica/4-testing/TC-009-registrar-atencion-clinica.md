@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Registrar atención clínica (M1-009)
-**Creado**: 2026-12-01  **Enlace a spec/plan**: [spec](../1-functional/registrar_atencion_clinica.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado con dobles en memoria; PostgreSQL, RabbitMQ y manual pendientes)
+**Creado**: 2026-12-01  **Enlace a spec/plan**: [spec](../1-functional/registrar_atencion_clinica.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. RabbitMQ, rendimiento y pruebas manuales pendientes.
 
 #### Resumen de la prueba
 
@@ -29,7 +29,7 @@ Verificar que el veterinario abre, edita, descarta y finaliza una atención; que
 #### Prerrequisitos y entorno
 
 ##### Limitaciones
-* **No hubo PostgreSQL ni RabbitMQ**: la prueba de integración (`test/integration/clinica/registrar-atencion-clinica.repository.spec.ts`) está escrita pero se omite sin `TEST_DATABASE_URL` y **no se ejecutó**; la migración `20261201000900` no se aplicó (solo `prisma validate`). El índice único de la cita y los CHECK reales quedan sin verificar.
+* La integración en `test/integration/clinica/registrar-atencion-clinica.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (6 pruebas). Se aplicó la migración `20261201000900` y pasaron el caso del índice único parcial en concurrencia y el de los CHECK. La publicación del aviso con el relevo y RabbitMQ sigue pendiente.
 * Servicios e insumos de una atención los agrega M1-010 (no existe): las pruebas de M1-009 los siembran con el acceso a datos en memoria (desde M1-010 existen `POST/DELETE /api/atenciones/{id}/servicios|insumos`, y su prueba e2e agrega las líneas por la API; las de M1-009 se conservan tal cual).
 * M2-010, M3-004 y M4-007 no existen: se prueba que el aviso correcto queda en el outbox y cumple el contrato, no lo que los consumidores hacen con él.
 * Reloj fijo: 22:55 del 1 de dic de 2026 en Bogotá (sin dependencia de la hora real).
@@ -65,7 +65,7 @@ Verificar que el veterinario abre, edita, descarta y finaliza una atención; que
 
 | Paso | Acción | Datos | Resultado esperado | Pasa/Falla |
 |:---:|---|---|---|:---:|
-| 1 | Aplicar la migración y abrir dos atenciones con la misma cita a la vez | misma `citaId` | una se crea y la otra responde 409 `CITA_YA_TIENE_ATENCION` | [ ] |
+| 1 | Aplicar la migración y abrir dos atenciones con la misma cita a la vez | misma `citaId` | una se crea y la otra responde 409 `CITA_YA_TIENE_ATENCION` | El índice único parcial pasó con PostgreSQL 16 real el 8-dic-2026. Falta ejecutar el paso manual por HTTP. |
 | 2 | Abrir una atención, agregar un servicio (por SQL o con M1-010) y finalizar | perro grande, precio por tamaño | `precio_base` congelado con el de GRANDE; fila en `outbox_evento` con `pacientes.atencion.finalizada` | [ ] |
 | 3 | Con RabbitMQ, comprobar que el relevo publica y las colas de M2, M3 y M4 reciben el aviso | exchange `veterinaria.events` | un mensaje por atención | [ ] |
 | 4 | Forzar un fallo al escribir en el outbox | revocar permiso de `outbox_evento` | la atención sigue en borrador | [ ] |

@@ -155,7 +155,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M1-014-agregar-adenda` desde `develop` (la ejecuta el usuario)
-- [ ] T002 Migración Prisma `<fecha>_agregar_adenda` con `adenda` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (hecho: `prisma/migrations/20261201001400_agregar_adenda/migration.sql` escrita y el esquema validado con Prisma; falta: aplicarla a un PostgreSQL real)
+- [x] T002 Migración Prisma `<fecha>_agregar_adenda` con `adenda` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/clinica/agregar-adenda.repository.spec.ts` («tiene su índice por clínica y atención, los CHECK del texto y del autor y la hora now() por defecto», «la llave foránea con la atención es RESTRICT (una atención con adendas no se borra)», «el disparador rechaza UPDATE y DELETE de una adenda (FR-003)»).
 - [x] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
@@ -171,7 +171,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T004 [P] Modelo de dominio en `src/domain/model/clinica/`: `Adenda` con sus invariantes (sin NestJS ni Prisma)
 - [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `ADENDA_SOLO_FINALIZADA` → 409. Reutiliza `ATENCION_NO_ENCONTRADA` (M1-009)
 - [x] T006 Puerto de entrada `AgregarAdendaUseCase` y puertos de salida (acceso a datos de `adenda`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: el acceso a datos Prisma, siempre con `clinica_id`, probado con la prueba de arquitectura; falta: la prueba de integración de aislamiento contra PostgreSQL real, que es T013)
+- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. `test/integration/clinica/agregar-adenda.repository.spec.ts` verificó la respuesta vacía para una clínica o atención sin datos con PostgreSQL 16 real el 8-dic-2026. Falta sembrar atenciones y adendas de dos clínicas y comprobar el aislamiento.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -190,7 +190,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T010 [P] [US1] Prueba «Texto corto»: dado un texto de 5 caracteres, cuando se envía, entonces se rechaza con el aviso de que uno o más campos no cumplen las reglas — técnico: `DATOS_INVALIDOS` (`test/e2e/agregar-adenda.e2e-spec.ts`)
 - [x] T011 [P] [US1] Prueba «Adenda inmutable»: dada una adenda ya guardada, cuando alguien intenta editarla o borrarla, entonces no se permite y la adenda queda tal como se guardó — técnico: no existen endpoints de edición ni de borrado (`test/e2e/agregar-adenda.e2e-spec.ts`)
 - [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/agregar-adenda.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/agregar-adenda.repository.spec.ts`) (hecho: `test/integration/clinica/agregar-adenda.repository.spec.ts` escrita, se omite sin `TEST_DATABASE_URL`; falta: ejecutarla con PostgreSQL real y sembrar dos clínicas)
+- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/agregar-adenda.repository.spec.ts`). `test/integration/clinica/agregar-adenda.repository.spec.ts` verificó el índice, los CHECK, la FK, el disparador y la respuesta para una clínica sin datos con PostgreSQL 16 real el 8-dic-2026. Falta sembrar atenciones y adendas de dos clínicas y comprobar el aislamiento.
 
 ### Implementation for User Story 1
 
@@ -215,7 +215,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 - [x] T018 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T019 Verificar NFR-001 — Auditabilidad completa. (hecho: autor y hora de la base guardados, ninguna operación de cambio o borrado en puerto, acceso a datos ni controlador, probado en e2e y arquitectura; falta: comprobar el disparador de inmutabilidad contra PostgreSQL real)
+- [x] T019 Verificar NFR-001 — Auditabilidad completa. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/clinica/agregar-adenda.repository.spec.ts` («el disparador rechaza UPDATE y DELETE de una adenda (FR-003)»).
 - [x] T020 Medir los criterios de éxito SC-001 con las pruebas de esta feature
 - [x] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-014-agregar-adenda.md` con `docs/test-case-template.md`
 - [x] T022 Revisar la marca `// Feature M1-014` en todos los archivos y que `npm test` y `npm run lint` pasen

@@ -156,7 +156,7 @@ export class GenerarOrdenDeCompraController {
   @ApiOperation({
     summary: 'Registra una recepción',
     description:
-      'Roles AUX_FARMACIA y ADMIN_CLINICA. Crea la entrada y actualiza la orden en una transacción. Las cantidades superiores al pedido se devuelven con advertencia.',
+      'Roles AUX_FARMACIA y ADMIN_CLINICA. Crea la entrada y actualiza la orden en una transacción. Admite la recepción si el proveedor se desactivó después del envío. Las cantidades superiores al pedido se devuelven con advertencia.',
   })
   @ApiResponse({
     status: 201,
@@ -167,7 +167,7 @@ export class GenerarOrdenDeCompraController {
   @ApiResponse({
     status: 409,
     description:
-      'ORDEN_NO_EDITABLE, PRODUCTO_NO_ESTA_EN_LA_ORDEN, LOTE_VENCIDO, LOTE_CON_OTRO_VENCIMIENTO, PROVEEDOR_INACTIVO',
+      'ORDEN_NO_EDITABLE, PRODUCTO_NO_ESTA_EN_LA_ORDEN, LOTE_VENCIDO, LOTE_CON_OTRO_VENCIMIENTO',
   })
   recibir(
     @UsuarioActual() actor: UsuarioAutenticado,

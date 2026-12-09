@@ -169,7 +169,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M4-005-registrar-ajuste-de-inventario` desde `develop` (la ejecuta el usuario)
-- [ ] T002 Migración Prisma `<fecha>_registrar_ajuste_de_inventario` con `ajuste_inventario` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (hecho: migración `20261204000500_registrar_ajuste_de_inventario` escrita a mano y esquema validado con `prisma validate` con motores simulados; falta aplicarla en un PostgreSQL real)
+- [x] T002 Migración Prisma `<fecha>_registrar_ajuste_de_inventario` con `ajuste_inventario` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/inventario/registrar-ajuste-de-inventario.repository.spec.ts` («un ajuste guarda el ajuste, el movimiento del kardex y el saldo del lote juntos (Escenario «Daño»)», «caso límite «no se edita ni se borra»: UPDATE y DELETE los rechaza el disparador; los CHECK de cantidad, motivo OTRO y conteo también»).
 - [x] T003 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
@@ -185,7 +185,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `AjusteInventario` con sus invariantes (sin NestJS ni Prisma)
 - [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `LOTE_NO_ENCONTRADO` → 404, `AJUSTE_EXCEDE_EXISTENCIA` → 409. Reutiliza `PRODUCTO_NO_ENCONTRADO` (M4-002), `CANTIDAD_INVALIDA` (M4-003)
 - [x] T006 Puerto de entrada `RegistrarAjusteDeInventarioUseCase` y puertos de salida (acceso a datos de `ajuste_inventario`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho: adaptador Prisma siempre con `clinicaId`, probado con cliente falso; falta ejecutar la prueba de integración de aislamiento con PostgreSQL real)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/inventario/registrar-ajuste-de-inventario.repository.spec.ts` («aislamiento: el lote de otra clínica o de otra sede es LOTE_NO_ENCONTRADO y no se toca»).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -205,7 +205,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T011 [P] [US1] Prueba «Excede»: dado un lote con 2, cuando se intenta un ajuste negativo de 5, entonces se rechaza con `AJUSTE_EXCEDE_EXISTENCIA` (`test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`)
 - [x] T012 [P] [US1] Prueba «Daño»: dado un lote con 10 unidades de las que 2 se dañaron, cuando se registra un ajuste negativo de 2 con motivo `DANO`, entonces el lote queda en 8 y el kardex muestra el ajuste con el motivo daño (`test/e2e/registrar-ajuste-de-inventario.e2e-spec.ts`)
 - [x] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/registrar-ajuste-de-inventario.service.spec.ts`)
-- [ ] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/inventario/registrar-ajuste-de-inventario.repository.spec.ts`) (hecho: prueba escrita, 8 casos, omitida sin `TEST_DATABASE_URL`; falta ejecutarla con PostgreSQL real: candado de fila con ajustes simultáneos, CHECK, disparador de solo inserción, aislamiento)
+- [x] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/inventario/registrar-ajuste-de-inventario.repository.spec.ts`). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («FR-003 / NFR-001: ajustes negativos simultáneos del mismo lote se serializan y nunca lo dejan por debajo de cero», «aislamiento: el lote de otra clínica o de otra sede es LOTE_NO_ENCONTRADO y no se toca», «todo o nada: si el kardex rechaza el movimiento, el ajuste y el saldo se deshacen»).
 
 ### Implementation for User Story 1
 
@@ -220,7 +220,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T017 Cubrir con prueba y código: Un ajuste no se edita ni se borra: se compensa con otro. (hecho: sin rutas PUT, PATCH ni DELETE, el puerto solo crea, y el disparador de solo inserción está en la migración; falta: probar el disparador contra PostgreSQL real, la prueba de integración está escrita y omitida)
+- [x] T017 Cubrir con prueba y código: Un ajuste no se edita ni se borra: se compensa con otro. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/inventario/registrar-ajuste-de-inventario.repository.spec.ts` («caso límite «no se edita ni se borra»: UPDATE y DELETE los rechaza el disparador; los CHECK de cantidad, motivo OTRO y conteo también»).
 - [x] T018 Cubrir con prueba y código: El motivo `OTRO` exige observación.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.

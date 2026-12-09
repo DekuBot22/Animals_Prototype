@@ -146,6 +146,12 @@ Ninguna.
 ## 8. Pendiente y huecos
 
 - La prueba de integración (10) no se ejecutó: no hay PostgreSQL aquí. Solo allí se comprueban el candado de fila con avisos simultáneos, `uq_movimiento_origen_linea` y el aislamiento con el verificador de `clinicaId`.
-- No se probó con RabbitMQ real (ack, reintento con TTL de 30 s, DLQ): se usó el doble de mensajería de las e2e.
+- La primera versión se probó solo con el doble de mensajería de las e2e; la integración con RabbitMQ real (ack, reintento con TTL de 30 s, DLQ) pasó el 8-dic-2026 (ver §9).
 - La alerta «Existencia negativa» de la spec es de M4-011 (aún no existe): hoy el lote negativo se ve en el kárdex.
 - Los candados ya se toman en orden ascendente de `loteId`; que dos avisos simultáneos no se interbloqueen en PostgreSQL real solo se puede confirmar allí (la prueba unitaria fija el orden con el doble en memoria).
+
+## 9. Corrección tras la corrida con RabbitMQ real
+
+`consumidor-base.ts` registra una advertencia si el canal impide devolver el mensaje con `nack`. RabbitMQ vuelve a entregar el mensaje pendiente cuando se cierra el canal. La prueba de integración cancela la suscripción y espera las entregas en curso antes de cerrar la conexión.
+
+Al retirar la protección, los dos casos nuevos de `consumidor-base.spec.ts` fallaron con `IllegalOperationError: Channel closed`. Uno simula el cierre al hacer `ack` y el otro al publicar. En ambos, el `nack` también falla. Tras restaurar el archivo byte por byte, pasaron los 13 casos de la suite. La integración con RabbitMQ 3.13 real pasó el 8-dic-2026 (`test/integration/mensajeria/rabbit.integracion.spec.ts`, 6 de 6).

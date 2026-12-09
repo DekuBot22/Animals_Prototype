@@ -12,6 +12,7 @@ import type { UsuarioAutenticado } from '../../../src/domain/model/shared/claims
 import { PrismaProductoRepository } from '../../../src/infrastructure/adapters/out/persistence/catalogo/prisma-producto.repository';
 import { PrismaLotesDeSedeRepository } from '../../../src/infrastructure/adapters/out/persistence/inventario/prisma-lotes-de-sede.repository';
 import { crearVerificadorFiltroClinica } from '../../../src/infrastructure/adapters/out/persistence/verificador-filtro-clinica';
+import { codigoProductoDeUuid } from '../../support/codigo-producto-de-uuid';
 import { describeConBaseDeDatos, TEST_DATABASE_URL } from '../../support/integracion';
 
 const USUARIO = 'a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0';
@@ -92,8 +93,8 @@ describeConBaseDeDatos('PostgreSQL: productos y existencias (M4-006)', () => {
     const pb = randomUUID();
     await admin.producto.createMany({
       data: [
-        datosProducto(a, pa, `AMX-${pa.slice(0, 6)}`),
-        datosProducto(b, pb, `AMX-${pb.slice(0, 6)}`),
+        datosProducto(a, pa, codigoProductoDeUuid('AMX', pa)),
+        datosProducto(b, pb, codigoProductoDeUuid('AMX', pb)),
       ],
     });
     await admin.lote.createMany({
@@ -112,14 +113,14 @@ describeConBaseDeDatos('PostgreSQL: productos y existencias (M4-006)', () => {
     expect((await servicio.detalle(actorDe(a), OTRA_SEDE, pa)).existenciaSede).toBe('500.00');
   });
 
-  it('un archivado no sale; los lotes vencidos no se ofrecen y los de 0 y negativos van al final', async () => {
+  it('omite archivados y lotes vencidos y ordena en FEFO también los lotes agotados y negativos del final', async () => {
     const c = randomUUID();
     const p = randomUUID();
     const archivado = randomUUID();
     await admin.producto.createMany({
       data: [
-        datosProducto(c, p, `P-${p.slice(0, 6)}`),
-        datosProducto(c, archivado, `X-${archivado.slice(0, 6)}`, 'ARCHIVADO'),
+        datosProducto(c, p, codigoProductoDeUuid('P', p)),
+        datosProducto(c, archivado, codigoProductoDeUuid('X', archivado), 'ARCHIVADO'),
       ],
     });
     await admin.lote.createMany({
@@ -132,7 +133,7 @@ describeConBaseDeDatos('PostgreSQL: productos y existencias (M4-006)', () => {
     });
     const lista = await servicio.consultar(actorDe(c), SEDE, {});
     expect(lista.items.map((i) => i.productoId)).toEqual([p]);
-    expect(lista.items[0].lotes.map((l) => l.codigoLote)).toEqual(['OK', 'CERO', 'NEG']);
+    expect(lista.items[0].lotes.map((l) => l.codigoLote)).toEqual(['OK', 'NEG', 'CERO']);
     expect(lista.items[0].existenciaSede).toBe('26.00');
     await expect(servicio.detalle(actorDe(c), SEDE, archivado)).rejects.toBeInstanceOf(
       ProductoNoEncontradoError,

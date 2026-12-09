@@ -301,7 +301,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M1-001-configurar-especies-y-esquemas-de-vacunas` desde `develop` (la ejecuta el usuario)
-- [ ] T002 Migración Prisma `<fecha>_configurar_especies_y_esquemas_de_vacunas` con `especie`, `raza`, `esquema_vacunacion`, `esquema_dosis` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (escrita a mano; validada con `prisma validate` pero no aplicada a un PostgreSQL real)
+- [x] T002 Migración Prisma `<fecha>_configurar_especies_y_esquemas_de_vacunas` con `especie`, `raza`, `esquema_vacunacion`, `esquema_dosis` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts` («el código de especie es único por clínica: ESPECIE_DUPLICADA (también en una carrera) y otra clínica sí puede repetirlo», «Raza duplicada: el índice lower(nombre) rechaza Criollo/criollo aunque la raza esté inactiva; otra especie sí puede», «Guardar esquema: queda con sus dosis, el autor y la hora de la base; el código de dosis es único por esquema», «los CHECK de la migración rechazan datos fuera de regla»).
 - [x] T003 Registrar en `src/infrastructure/config/catalogos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
@@ -336,7 +336,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T010 [P] [US1] Prueba «Desactivar raza»: dada una raza con mascotas registradas, cuando se desactiva, entonces las mascotas la conservan, pero no se ofrece para nuevas (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
 - [x] T011 [P] [US1] Prueba «Reactivar especie»: dada una especie desactivada, cuando el administrador la reactiva, entonces vuelve a ofrecerse para las mascotas nuevas; las mascotas que ya la tenían no cambian — técnico: `PUT /admin/especies/{especieId}` con `activa = true` (`test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts`)
 - [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/catalogos/configurar-especies-y-esquemas-de-vacunas.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts`) (escrita; se omite sin `TEST_DATABASE_URL`, no se ha ejecutado contra PostgreSQL real)
+- [x] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts`). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («NFR-001: si el guardado falla a mitad, la transacción deja la cabecera y las dosis anteriores», «aislamiento: una clínica no ve ni toca el catálogo de otra», «el verificador de aislamiento detecta una consulta sin clinicaId (la prueba no es vacía)»).
 
 ### Implementation for User Story 1
 
@@ -390,7 +390,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T030 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores (cubierto por la prueba e2e de `/docs-json`)
 - [x] T031 Verificar NFR-001 — Consistencia: el reemplazo del esquema es atómico.
-- [ ] T032 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature (medido con las pruebas e2e y unitarias; la parte de rendimiento sobre PostgreSQL real queda sin medir)
+- [ ] T032 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature. Los criterios están cubiertos en e2e y unitarias. `test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts` verificó con PostgreSQL 16 real el 8-dic-2026 la siembra inicial de las seis especies (SC-001). Falta comprobar SC-002 sobre próximas dosis ya calculadas con la base real. La medición de rendimiento mencionada en la nota previa sigue sin evidencia y la spec no fija un límite para estos criterios.
 - [x] T033 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-configurar-especies-y-esquemas-de-vacunas.md` con `docs/test-case-template.md`
 - [x] T034 Revisar la marca `// Feature M1-001` en todos los archivos y que `npm test` y `npm run lint` pasen
 

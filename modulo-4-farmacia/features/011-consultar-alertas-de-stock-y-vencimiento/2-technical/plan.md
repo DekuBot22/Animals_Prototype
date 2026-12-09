@@ -174,7 +174,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M4-011-consultar-alertas-de-stock-y-vencimiento` desde `develop` (gestión de Jorge).
-- [ ] T002 Migración Prisma `<fecha>_consultar_alertas_de_stock_y_vencimiento` con `configuracion_alertas` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). SQL escrito y esquema validado. Falta aplicar la migración en PostgreSQL real.
+- [x] T002 Migración Prisma `<fecha>_consultar_alertas_de_stock_y_vencimiento` con `configuracion_alertas` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/inventario/consultar-alertas-de-stock-y-vencimiento.repository.spec.ts` («configuración: crea con versión 1, rechaza la creación repetida (carrera), actualiza solo con la versión actual y respeta el CHECK de 1 a 365»).
 - [x] T003 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
@@ -189,7 +189,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T004 [P] Modelo de dominio en `src/domain/model/inventario/`: `Alerta` con sus invariantes (sin NestJS ni Prisma)
 - [x] T005 Puerto de entrada `ConsultarAlertasDeStockYVencimientoUseCase` y puertos de salida (acceso a datos de `configuracion_alertas`)
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Los dobles verifican los filtros y el aislamiento. Falta ejecutar la integración con `TEST_DATABASE_URL`.
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/inventario/consultar-alertas-de-stock-y-vencimiento.repository.spec.ts` («T006 aislamiento: lotes, mínimos y productos de otra clínica o de otra sede no generan alertas»).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -208,7 +208,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T009 [P] [US1] Prueba «Por vencer»: dado un lote que vence en 40 días y aviso a 60 días, cuando se consultan, entonces aparece `POR_VENCER` con 40 días (`test/e2e/consultar-alertas-de-stock-y-vencimiento.e2e-spec.ts`)
 - [x] T010 [P] [US1] Prueba «Vencido»: dado un lote vencido con 5 unidades, cuando se consultan, entonces aparece `VENCIDO` con la acción de dar de baja (`test/e2e/consultar-alertas-de-stock-y-vencimiento.e2e-spec.ts`)
 - [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/inventario/consultar-alertas-de-stock-y-vencimiento.service.spec.ts`)
-- [ ] T012 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/inventario/consultar-alertas-de-stock-y-vencimiento.repository.spec.ts`). Escrita y omitida sin `TEST_DATABASE_URL`.
+- [x] T012 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/inventario/consultar-alertas-de-stock-y-vencimiento.repository.spec.ts`). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («T006 aislamiento: lotes, mínimos y productos de otra clínica o de otra sede no generan alertas», «configuración: crea con versión 1, rechaza la creación repetida (carrera), actualiza solo con la versión actual y respeta el CHECK de 1 a 365», «escenario «Días» de punta a punta: 60 → 90 con la configuración en la base»).
 
 ### Implementation for User Story 1
 
@@ -253,7 +253,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 - [x] T021 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T022 Verificar NFR-001 — Rendimiento: las alertas se calculan y se muestran de forma ágil aunque el catálogo sea grande. — *técnico*: p95 < 400 ms con 3.000 productos. Prueba escrita y pendiente de ejecución con PostgreSQL real.
+- [x] T022 Verificar NFR-001 — Rendimiento: las alertas se calculan y se muestran de forma ágil aunque el catálogo sea grande. — *técnico*: p95 < 400 ms con 3.000 productos. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/inventario/consultar-alertas-de-stock-y-vencimiento.repository.spec.ts` («NFR-001: con 3.000 productos (la mitad con mínimo) y 6.000 lotes, las alertas y el resumen responden con p95 < 400 ms»).
 - [x] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature
 - [x] T024 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-011-consultar-alertas-de-stock-y-vencimiento.md` con `docs/test-case-template.md`
 - [x] T025 Revisar la marca `// Feature M4-011` en todos los archivos y que `npm test` y `npm run lint` pasen

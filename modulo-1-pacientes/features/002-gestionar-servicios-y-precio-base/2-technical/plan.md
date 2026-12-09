@@ -251,7 +251,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M1-002-gestionar-servicios-y-precio-base` desde `develop` (la ejecuta el usuario)
-- [ ] T002 Migración Prisma `<fecha>_gestionar_servicios_y_precio_base` con `servicio`, `servicio_precio_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (escrita a mano en `prisma/migrations/20261201000200_gestionar_servicios_y_precio_base/`; validada con `prisma validate` pero no aplicada a un PostgreSQL real)
+- [x] T002 Migración Prisma `<fecha>_gestionar_servicios_y_precio_base` con `servicio`, `servicio_precio_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/catalogos/gestionar-servicios-y-precio-base.repository.spec.ts` («Código repetido: el índice único parcial rechaza el segundo, también en una carrera entre dos altas», «los CHECK de la base rechazan lo que el dominio ya rechaza (duración, precio, categoría, impuesto, código)», «Cambio de precio: el servicio y su historial se guardan juntos, con quién y cuándo (hora de la base)»).
 - [x] T003 Registrar en `src/infrastructure/config/catalogos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 - [x] T004 SQL manual en la migración de `servicio`: `CREATE UNIQUE INDEX servicio_codigo_activo_uq ON servicio (clinica_id, codigo) WHERE archivado_en IS NULL` (Prisma no genera índices parciales); `CODIGO_SERVICIO_DUPLICADO` se traduce desde este índice
 
@@ -268,7 +268,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T005 [P] Modelo de dominio en `src/domain/model/catalogos/`: `ServicioClinico`, `HistorialPrecio` con sus invariantes (sin NestJS ni Prisma)
 - [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `SERVICIO_NO_ENCONTRADO` → 404, `CODIGO_SERVICIO_DUPLICADO` → 409, `PRECIO_INVALIDO` → 400
 - [x] T007 Puerto de entrada `GestionarServiciosYPrecioBaseUseCase` y puertos de salida (acceso a datos de `servicio`, `servicio_precio_historial`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (prueba de integración escrita; se omite sin `TEST_DATABASE_URL`, no se ha ejecutado contra PostgreSQL real)
+- [x] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/catalogos/gestionar-servicios-y-precio-base.repository.spec.ts` («aislamiento: una clínica no ve, edita, archiva ni consulta el historial de los servicios de otra»).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -286,7 +286,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T010 [P] [US1] Prueba «Precio por tamaño»: dado un servicio de baño con precios por tamaño, cuando se registra una atención de un perro grande, entonces la línea se congela con el precio de `GRANDE`; si el tamaño no tiene precio propio, se usa el precio base (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`) (M1-009 ya congela el precio al finalizar con `resolverPrecio(tamaño de la mascota)` y lo prueba en `test/e2e/registrar-atencion-clinica.e2e-spec.ts` «Precio por tamaño (T010 de M1-002)»; hecho con M1-010: la línea se agrega por la API `POST /api/atenciones/{id}/servicios` y se prueba en `test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts` (con dobles en memoria, no con PostgreSQL, como el resto de las pruebas e2e de M1))
 - [x] T011 [P] [US1] Prueba «Código repetido»: dado un servicio con el código CONS-GEN, cuando se crea otro con ese código, entonces se rechaza con `CODIGO_SERVICIO_DUPLICADO` (`test/e2e/gestionar-servicios-y-precio-base.e2e-spec.ts`)
 - [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/catalogos/gestionar-servicios-y-precio-base.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogos/gestionar-servicios-y-precio-base.repository.spec.ts`) (escrita; se omite sin `TEST_DATABASE_URL`, no se ha ejecutado contra PostgreSQL real)
+- [x] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogos/gestionar-servicios-y-precio-base.repository.spec.ts`). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («NFR-001: si el historial falla, la transacción se revierte: el precio y la versión siguen como estaban», «aislamiento: una clínica no ve, edita, archiva ni consulta el historial de los servicios de otra»).
 
 ### Implementation for User Story 1
 

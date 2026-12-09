@@ -192,7 +192,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M4-001-gestionar-proveedores` desde `develop` (la ejecuta el usuario)
-- [ ] T002 Migración Prisma `<fecha>_gestionar_proveedores` con `proveedor` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (migración escrita a mano y esquema validado con `prisma validate`; falta aplicarla a un PostgreSQL real)
+- [x] T002 Migración Prisma `<fecha>_gestionar_proveedores` con `proveedor` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/catalogo/gestionar-proveedores.repository.spec.ts` («SC-001: el índice único (clínica, NIT) rechaza el repetido, también en una carrera», «los CHECK de la migración son la última defensa (NIT, teléfono, correo, días de entrega)»).
 - [x] T003 Registrar en `src/infrastructure/config/catalogo.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
@@ -208,7 +208,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T004 [P] Modelo de dominio en `src/domain/model/catalogo/`: `Proveedor` con sus invariantes (sin NestJS ni Prisma)
 - [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `PROVEEDOR_NO_ENCONTRADO` → 404, `PROVEEDOR_DUPLICADO` → 409, `NIT_INVALIDO` → 400
 - [x] T006 Puerto de entrada `GestionarProveedoresUseCase` y puertos de salida (acceso a datos de `proveedor`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (adaptador hecho y probado con cliente falso y verificador de arquitectura; falta ejecutar la prueba de integración de aislamiento, que se omite sin `TEST_DATABASE_URL`)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/catalogo/gestionar-proveedores.repository.spec.ts` («aislamiento entre clínicas: lista, búsqueda y edición no cruzan; el verificador no salta»).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -228,7 +228,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T011 [P] [US1] Prueba «Inactivar»: dado un proveedor activo, cuando se inactiva, entonces no se ofrece para entradas ni órdenes nuevas; su historial se conserva (`test/e2e/gestionar-proveedores.e2e-spec.ts`)
 - [x] T012 [P] [US1] Prueba «Reactivar»: dado un proveedor inactivo, cuando se reactiva, entonces vuelve a ofrecerse para entradas y órdenes nuevas (`test/e2e/gestionar-proveedores.e2e-spec.ts`)
 - [x] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/catalogo/gestionar-proveedores.service.spec.ts`)
-- [ ] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogo/gestionar-proveedores.repository.spec.ts`) (prueba escrita; se omite sin `TEST_DATABASE_URL`, falta ejecutarla contra PostgreSQL)
+- [x] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/catalogo/gestionar-proveedores.repository.spec.ts`). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («aislamiento entre clínicas: lista, búsqueda y edición no cruzan; el verificador no salta»).
 
 ### Implementation for User Story 1
 
@@ -257,7 +257,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T022 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
 - [x] T023 Verificar NFR-001 — Auditoría de cambios.
-- [ ] T024 Medir los criterios de éxito SC-001 con las pruebas de esta feature (SC-001 cubierto con e2e y unitarias; falta comprobar el índice único real en PostgreSQL)
+- [x] T024 Medir los criterios de éxito SC-001 con las pruebas de esta feature. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/catalogo/gestionar-proveedores.repository.spec.ts` («SC-001: el índice único (clínica, NIT) rechaza el repetido, también en una carrera»).
 - [x] T025 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-gestionar-proveedores.md` con `docs/test-case-template.md`
 - [x] T026 Revisar la marca `// Feature M4-001` en todos los archivos y que `npm test` y `npm run lint` pasen
 

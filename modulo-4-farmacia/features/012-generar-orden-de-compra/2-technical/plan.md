@@ -309,9 +309,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M4-012-generar-orden-de-compra` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_generar_orden_de_compra` con `orden_compra`, `orden_compra_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
+- [x] T002 Migración Prisma `<fecha>_generar_orden_de_compra` con `orden_compra`, `orden_compra_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/compras/generar-orden-de-compra.repository.spec.ts` («reúsa la agregación de existencias y aísla las órdenes por clínica y sede», «recepciones simultáneas acumulan ambas cantidades, guardan las entradas y cierran la orden»).
 - [x] T003 Registrar en `src/infrastructure/config/compras.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Migración que agrega `entrada_mercancia.orden_compra_id` (nula, FK a `orden_compra`)
+- [x] T004 Migración que agrega `entrada_mercancia.orden_compra_id` (nula, FK a `orden_compra`). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/compras/generar-orden-de-compra.repository.spec.ts` («recepciones simultáneas acumulan ambas cantidades, guardan las entradas y cierran la orden»).
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -326,7 +326,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T005 [P] Modelo de dominio en `src/domain/model/compras/`: `OrdenCompra` con sus invariantes (sin NestJS ni Prisma)
 - [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `ORDEN_NO_ENCONTRADA` → 404, `ORDEN_NO_EDITABLE` → 409, `ORDEN_SIN_ITEMS` → 400, `PROVEEDOR_SIN_EMAIL` → 409, `PRODUCTO_NO_ESTA_EN_LA_ORDEN` → 409. Reutiliza `PROVEEDOR_NO_ENCONTRADO` (M4-001), `PROVEEDOR_INACTIVO` (M4-003), `PRODUCTO_NO_ENCONTRADO` (M4-002), `LOTE_OBLIGATORIO` (M4-003), `LOTE_VENCIDO` (M4-003), `LOTE_CON_OTRO_VENCIMIENTO` (M4-003), `CANTIDAD_INVALIDA` (M4-003)
 - [x] T007 Puerto de entrada `GenerarOrdenDeCompraUseCase` y puertos de salida (acceso a datos de `orden_compra`, `orden_compra_item`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/compras/generar-orden-de-compra.repository.spec.ts` («reúsa la agregación de existencias y aísla las órdenes por clínica y sede»).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -346,7 +346,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T012 [P] [US1] Prueba «Editar enviada»: dada una orden `ENVIADA`, cuando se intenta editar, entonces se rechaza con `ORDEN_NO_EDITABLE` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
 - [x] T013 [P] [US1] Prueba «Cancelar»: dada una orden en borrador o enviada, cuando el administrador la cancela con un motivo, entonces queda cancelada y ya no se puede recibir — técnico: estado `CANCELADA`; recibir se rechaza con `ORDEN_NO_EDITABLE` (`test/e2e/generar-orden-de-compra.e2e-spec.ts`)
 - [x] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/compras/generar-orden-de-compra.service.spec.ts`)
-- [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/compras/generar-orden-de-compra.repository.spec.ts`)
+- [x] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/compras/generar-orden-de-compra.repository.spec.ts`). Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en la prueba citada («reúsa la agregación de existencias y aísla las órdenes por clínica y sede», «recepciones simultáneas acumulan ambas cantidades, guardan las entradas y cierran la orden», «un fallo al actualizar cantidades revierte la entrada, el lote y el kardex de M4-003»).
 
 ### Implementation for User Story 1
 
@@ -446,4 +446,4 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - **Decisión de diseño (por confirmar con el equipo)**. La cancelación guarda el motivo y se permite solo desde `BORRADOR` o `ENVIADA`. La recepción usa `RECIBIDA_PARCIAL` y permite `AUX_FARMACIA` y `ADMIN_CLINICA`, según el contrato HTTP del plan.
 - **Decisión de diseño (por confirmar con el equipo)**. La recepción registra la mercancía que llegó para una orden `ENVIADA` o `RECIBIDA_PARCIAL` aunque el proveedor se haya desactivado después del envío. El endpoint de entrada directa de M4-003 exige un proveedor activo.
 - **Decisión de diseño (por confirmar con el equipo)**. Se agruparon las dos tablas y la referencia de la entrada en una migración. M0 ya publica la dirección en `GET /api/sedes`; una dirección vacía se puede completar en el borrador.
-- **Verificación pendiente**. T001 queda a cargo de Jorge. T002 y T004 tienen SQL manual y esquema validado, con despliegue pendiente en PostgreSQL. T008 y T015 tienen pruebas escritas que requieren `TEST_DATABASE_URL`. T022 tiene adaptador y configuración de ejemplo, con prueba real en Mailpit pendiente.
+- **Verificación**. T001 queda a cargo de Jorge. T002, T004, T008 y T015 se verificaron con PostgreSQL 16 real el 8-dic-2026. T022 tiene adaptador y configuración de ejemplo, con prueba real en Mailpit pendiente.

@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Firmar consentimiento informado (M1-012)
-**Creado**: 2026-12-03  **Enlace a spec/plan**: [spec](../1-functional/firmar_consentimiento_informado.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado con dobles en memoria; falta PostgreSQL real y prueba manual del lienzo)
+**Creado**: 2026-12-03  **Enlace a spec/plan**: [spec](../1-functional/firmar_consentimiento_informado.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Aislamiento entre clínicas y prueba manual del lienzo pendientes.
 
 #### Resumen de la prueba
 
@@ -52,8 +52,8 @@ Verificar que el veterinario registra el consentimiento firmado (texto, firmante
 | 15 | Enchufe y OpenAPI | Regla y complemento registrados una vez, ningún efecto; 2 endpoints documentados sin PUT/DELETE | e2e | Pasa |
 | 16 | Arquitectura | Marca, sin operaciones de cambio, `where` con `clinicaId`, sin logs ni AMQP, migración, 2 endpoints | `marca-y-aislamiento.spec.ts` | Pasa |
 | 17 | Sección y hoja en pantalla | Visible solo cuando aplica; tutor y autorizado; firma obligatoria y tope de 200 KB; errores; lista; solo lectura; hoja y ruta protegida | `FirmarConsentimientoInformado.test.tsx` | Pasa |
-| 18 | CHECK de firma, relación, cascada y sin llave foránea de la línea en PostgreSQL | — | `test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts` | **No ejecutada** (sin PostgreSQL) |
+| 18 | CHECK de firma, relación, cascada y sin llave foránea de la línea en PostgreSQL | — | `test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts` | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | 19 | Firmar con dedo, lápiz y ratón; imprimir | — | manual | **Pendiente** |
 
 #### Pendiente de verificar en un entorno real
-Aplicar la migración y ejecutar la prueba de integración; firmar en una tableta real y comprobar el tamaño del PNG; imprimir la hoja; confirmar los textos con la clínica.
+Firmar en una tableta real y comprobar el tamaño del PNG, imprimir la hoja y confirmar los textos con la clínica.

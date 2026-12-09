@@ -63,3 +63,8 @@ npm run test:e2e       # la app completa con adaptadores en memoria
 ```
 
 Las pruebas de integración contra PostgreSQL y RabbitMQ reales se omiten hasta que definas `TEST_DATABASE_URL` y `TEST_RABBITMQ_URL`.
+
+<!-- // Feature BASE -->
+<!-- // Feature M1-009 -->
+
+M1 publica eventos mediante el outbox. Su configuración declara cero colas en `colasConsumidas`, por lo que el módulo carece de inbox (`evento_procesado`) y su suite de persistencia omite los cuatro casos de inbox.

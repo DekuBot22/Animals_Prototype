@@ -226,7 +226,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M1-011-emitir-receta` desde `develop` — lo ejecuta el usuario (git no se usa en esta sesión)
-- [ ] T002 Migración Prisma `<fecha>_emitir_receta` con `receta`, `receta_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — escrita (`prisma/migrations/20261201001100_emitir_receta`) y validada con `prisma validate`, pero NO aplicada: sin PostgreSQL
+- [x] T002 Migración Prisma `<fecha>_emitir_receta` con `receta`, `receta_item` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/clinica/emitir-receta.repository.spec.ts` («receta tiene sus índices únicos por clínica (atención y código) y los CHECK de la migración», «receta_item tiene su orden único por receta y la cantidad positiva, y se borra en cascada con la receta»).
 - [x] T003 Registrar en `src/infrastructure/config/clinica.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 - [x] T004 Registrar `RECETA_EMITIDA` (routing `pacientes.receta.emitida`) en el catálogo de eventos del relevo del outbox
 
@@ -243,7 +243,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T005 [P] Modelo de dominio en `src/domain/model/clinica/`: `Receta`, `ItemReceta` con sus invariantes (sin NestJS ni Prisma)
 - [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `RECETA_SIN_ITEMS` → 400, `VENCIMIENTO_RECETA_INVALIDO` → 400, `RECETA_NO_ENCONTRADA` → 404. Reutiliza `ATENCION_NO_EDITABLE` (M1-009), `NO_ES_AUTOR` (M1-009)
 - [x] T007 Puerto de entrada `EmitirRecetaUseCase` y puertos de salida (acceso a datos de `receta`, `receta_item`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — adaptadores escritos con `clinicaId` en todo `where` (prueba de arquitectura); la integración contra PostgreSQL NO se ejecutó
+- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Los filtros Prisma están cubiertos por arquitectura. `test/integration/clinica/emitir-receta.repository.spec.ts` verificó índices, CHECK y cascada con PostgreSQL 16 real el 8-dic-2026. Falta probar el aislamiento con datos de dos clínicas.
 - [x] T009 Mapeador `SobreEvento<RecetaEmitidaDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
@@ -263,7 +263,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T012 [P] [US1] Prueba «Receta vacía»: dada una receta sin ítems, cuando se finaliza la atención, entonces se rechaza con `RECETA_SIN_ITEMS` (`test/e2e/emitir-receta.e2e-spec.ts`)
 - [x] T013 [P] [US1] Prueba «Vencimiento fuera de rango»: dada una receta en borrador, cuando se pide que venza en 120 días, entonces se rechaza con `VENCIMIENTO_RECETA_INVALIDO` (`test/e2e/emitir-receta.e2e-spec.ts`)
 - [x] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/emitir-receta.service.spec.ts`)
-- [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/emitir-receta.repository.spec.ts`) — escrita en `test/integration/clinica/emitir-receta.repository.spec.ts`; se omite sin `TEST_DATABASE_URL`, NO ejecutada
+- [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/emitir-receta.repository.spec.ts`). `test/integration/clinica/emitir-receta.repository.spec.ts` verificó índices, CHECK y cascada con PostgreSQL 16 real el 8-dic-2026. Falta una prueba con datos de dos clínicas que verifique el aislamiento.
 - [x] T016 [P] [US1] Prueba de contrato: el sobre de `RECETA_EMITIDA` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/receta-emitida.publicacion.spec.ts`)
 
 ### Implementation for User Story 1

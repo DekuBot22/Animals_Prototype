@@ -52,7 +52,7 @@ Verificar que el veterinario arma la receta en su borrador; que al finalizar rec
 | 14 | Enchufe y OpenAPI | Regla, efecto y complemento registrados una vez; 3 endpoints documentados | e2e | Pasa |
 | 15 | Arquitectura | Marca, `where` con `clinicaId`, outbox, registro, migración, contrato desde la raíz; M1-009 no importa receta | `marca-y-aislamiento.spec.ts` | Pasa |
 | 16 | Sección y hoja en pantalla | Armar, Farmacia, errores, quitar, emitida y solo lectura, hoja y ruta protegida | `EmitirReceta.test.tsx` | Pasa |
-| 17 | Índices únicos, CHECK y cascada en PostgreSQL | — | `test/integration/clinica/emitir-receta.repository.spec.ts` | **No ejecutada** (sin PostgreSQL) |
+| 17 | Índices únicos, CHECK y cascada en PostgreSQL | — | `test/integration/clinica/emitir-receta.repository.spec.ts` | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 
 #### Pendiente de verificar en un entorno real
-Aplicar la migración, ejecutar la prueba de integración, publicar por RabbitMQ real, probar la sección y la impresión con el navegador y el consumidor `M4-008`.
+Publicar por RabbitMQ real, probar la sección y la impresión con el navegador y el consumidor `M4-008`.

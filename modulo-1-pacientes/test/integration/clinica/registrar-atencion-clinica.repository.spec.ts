@@ -148,11 +148,12 @@ describeConBaseDeDatos('PostgreSQL: atención clínica (M1-009)', () => {
         categoria: 'URGENCIA',
         duracionMin: 30,
         agendable: true,
+        requiereConsentimiento: false,
         precioBase: '95000.00',
         categoriaImpuesto: 'GENERAL',
         creadoPor: VET,
         actualizadoPor: VET,
-      } as any,
+      },
     });
     await admin.atencionServicio.create({
       data: {
@@ -163,10 +164,10 @@ describeConBaseDeDatos('PostgreSQL: atención clínica (M1-009)', () => {
         codigo: 'URG-001',
         nombre: 'Urgencia',
         categoriaServicio: 'URGENCIA',
-        cantidad: '1.00',
+        cantidad: 1,
         categoriaImpuesto: 'GENERAL',
         requiereConsentimiento: false,
-      } as any,
+      },
     });
     expect(await repo.eliminarBorrador(c.clinicaId, a.id)).toBe(true);
     expect(await repo.buscar(c.clinicaId, a.id)).toBeNull();

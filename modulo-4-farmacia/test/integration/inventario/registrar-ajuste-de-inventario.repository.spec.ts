@@ -219,10 +219,10 @@ describeConBaseDeDatos('PostgreSQL: ajustes de inventario (M4-005)', () => {
     const r = await servicio.registrar(actorDe(s.clinicaId), SEDE, pedido(s));
     await expect(
       admin.$executeRaw`UPDATE ajuste_inventario SET observacion = 'x' WHERE id = ${r.ajusteId}::uuid`,
-    ).rejects.toThrow(/solo de inserción/);
+    ).rejects.toThrow(/ajuste_inventario es de solo inserción/);
     await expect(
       admin.$executeRaw`DELETE FROM ajuste_inventario WHERE id = ${r.ajusteId}::uuid`,
-    ).rejects.toThrow(/solo de inserción/);
+    ).rejects.toThrow(/ajuste_inventario es de solo inserción/);
     const fila = (cambios: object) => ({
       id: randomUUID(),
       clinicaId: s.clinicaId,

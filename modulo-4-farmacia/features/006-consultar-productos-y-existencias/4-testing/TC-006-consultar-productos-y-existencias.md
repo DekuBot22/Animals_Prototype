@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Consultar productos y existencias (M4-006)
-**Creado**: 2026-12-04  **Enlace a spec/plan**: [spec](../1-functional/consultar_productos_y_existencias.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado; integración con PostgreSQL pendiente)
+**Creado**: 2026-12-04  **Enlace a spec/plan**: [spec](../1-functional/consultar_productos_y_existencias.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Verificación manual pendiente.
 
 #### Resumen de la prueba
 
@@ -29,7 +29,7 @@ Verificar que M4 ofrece a otros módulos (M1-008, M3-007) y al formulario de ent
 #### Prerrequisitos y entorno
 
 ##### Limitaciones
-* Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL (aislamiento con la base, índices, rendimiento). Eso lo cubre la prueba de integración (escrita, 3 casos, sin ejecutar, se omite sin `TEST_DATABASE_URL`).
+* Las pruebas automáticas usan acceso a datos en memoria: no ejercitan PostgreSQL (aislamiento con la base, índices, rendimiento). La integración en `test/integration/inventario/consultar-productos-y-existencias.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (3 pruebas).
 * Los lotes vencidos, en 0 o negativos se siembran en el almacén en memoria porque los movimientos que los producen (ajustes, salidas) son de M4-005 y M4-007 a M4-010.
 * M3-007 todavía no existe: la compatibilidad con un consumidor real se comprobó solo con M1-008.
 
@@ -57,11 +57,11 @@ Pruebas en `test/e2e/consultar-productos-y-existencias.e2e-spec.ts` (14), `test/
 | FR-003 filtros por texto, categoría y solo con existencia | e2e «FR-003…»; unitarias «FR-003…» y «solo con existencia recorre todos…» | Pasa |
 | FR-004 importes como texto decimal | e2e «FR-004…»; contrato «el detalle responde lo mismo…» (tipos `decimal`) | Pasa |
 | BR-001 solo lectura | e2e «BR-001…» (nada cambia y no hay rutas de escritura); unitaria «BR-001…»; adaptador «BR-001…» | Pasa |
-| NFR-001 p95 < 200 ms | Integración con 3.000 productos (omitida) | Pendiente (necesita PostgreSQL) |
+| NFR-001 p95 < 200 ms | integración «NFR-001: con 3.000 productos la lista responde con p95 < 200 ms» | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | NFR-002 agregar campos no rompe el contrato | e2e «NFR-002…» (campos exactos); contrato «la prueba detecta…»; validador real de M1-008 sobre respuestas reales de M4 (corrida manual, ver abajo) | Pasa |
 | SC-001 el 100% de las respuestas cumple el contrato | Contrato: 18 pruebas sobre lista, detalle, producto sin lote, existencia negativa y lote en 0 | Pasa |
 | Compatibilidad con M1-008 | Contrato «lo que M1-008 acepta…» (3) | Pasa |
-| Aislamiento entre clínicas | e2e «Escenario «No existe»…»; unitaria «solo se ven los lotes de la sede…»; adaptador (`where` con `clinicaId` y `sedeId`); arquitectura; integración (omitida) | Pasa (con la base real, pendiente) |
+| Aislamiento entre clínicas | e2e «Escenario «No existe»…»; unitaria «solo se ven los lotes de la sede…»; adaptador (`where` con `clinicaId` y `sedeId`); arquitectura; integración | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 | OpenAPI | e2e «T017: /docs-json documenta las 2 rutas…» | Pasa |
 | Formulario de entradas con `GET /api/productos` (M4-003 T020) | Frontend «productos del formulario: GET /api/productos…» (3) | Pasa |
 
@@ -72,6 +72,6 @@ Ver la sección 7 de `implementacion.md`: los vencidos que se ofrecen, los archi
 Se volcaron respuestas reales de M4 (lista de tres productos y detalle de uno con existencia negativa) y se pasaron por `productoDisponibleDesde`, `resultadoDeBusquedaDesde` y `problemasDeProducto` de M1 (solo lectura, ejecutados fuera del proyecto): sin errores.
 
 #### Pruebas manuales pendientes
-1. Con PostgreSQL y las migraciones: `TEST_DATABASE_URL=… npx jest test/integration/inventario/consultar-productos` (aislamiento, archivado, orden de lotes, p95 con 3.000 productos).
+1. **Verificado**. Migraciones aplicadas con `prisma migrate deploy`. La integración en `test/integration/inventario/consultar-productos-y-existencias.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (3 pruebas).
 2. Con M0, M4 y el frontend vivos: entrar como auxiliar de farmacia, abrir «Entradas de mercancía» y comprobar que el formulario lista los productos de la sede activa y registra la entrada.
 3. Con M1 y M4 vivos: buscar «amox» desde la atención y comprobar precio, impuesto y lotes en FEFO.

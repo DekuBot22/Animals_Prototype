@@ -30,6 +30,7 @@ import { PrismaSalidaAtencionRepository } from '../../../src/infrastructure/adap
 import { TransaccionPrisma } from '../../../src/infrastructure/adapters/out/persistence/transaccion-prisma.adapter';
 import { crearVerificadorFiltroClinica } from '../../../src/infrastructure/adapters/out/persistence/verificador-filtro-clinica';
 import { MODULO } from '../../../src/infrastructure/config/modulo.config';
+import { codigoProductoDeUuid } from '../../support/codigo-producto-de-uuid';
 import { describeConBaseDeDatos, TEST_DATABASE_URL } from '../../support/integracion';
 import { datosDeReceta, itemDeReceta } from '../../support/receta-emitida';
 
@@ -61,7 +62,7 @@ describeConBaseDeDatos('PostgreSQL: dispensar receta (M4-009)', () => {
       data: {
         id,
         clinicaId,
-        codigo: `P-${id.slice(0, 8)}`,
+        codigo: codigoProductoDeUuid('P', id),
         nombre: manejaLote ? 'Amoxicilina 250 mg' : 'Gasas',
         presentacion: 'Caja',
         categoria: manejaLote ? 'MEDICAMENTO' : 'INSUMO',

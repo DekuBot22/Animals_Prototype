@@ -16,6 +16,7 @@ import { PrismaMovimientoInventarioRepository } from '../../../src/infrastructur
 import { PrismaSalidaAtencionRepository } from '../../../src/infrastructure/adapters/out/persistence/inventario/prisma-salida-atencion.repository';
 import { TransaccionPrisma } from '../../../src/infrastructure/adapters/out/persistence/transaccion-prisma.adapter';
 import { crearVerificadorFiltroClinica } from '../../../src/infrastructure/adapters/out/persistence/verificador-filtro-clinica';
+import { codigoProductoDeUuid } from '../../support/codigo-producto-de-uuid';
 import { describeConBaseDeDatos, TEST_DATABASE_URL } from '../../support/integracion';
 
 const USUARIO = 'a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0';
@@ -34,7 +35,7 @@ describeConBaseDeDatos('PostgreSQL: descontar insumos aplicados (M4-007)', () =>
       data: {
         id,
         clinicaId,
-        codigo: `P-${id.slice(0, 8)}`,
+        codigo: codigoProductoDeUuid('P', id),
         nombre: 'Producto',
         presentacion: 'Caja',
         categoria,
