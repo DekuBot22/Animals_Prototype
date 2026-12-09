@@ -4,17 +4,21 @@ import {
   DependenciaNoDisponibleError,
   ErrorDominio,
 } from '../../../src/domain/errors/error-dominio';
-import { ProcesarEventoService } from '../../../src/application/services/procesar-evento.service';
+import {
+  ProcesarEventoService,
+  type OpcionesProcesarEvento,
+} from '../../../src/application/services/procesar-evento.service';
 import { EventosProcesadosMemoria, TransaccionMemoria } from '../../support/dobles';
 import { sobreAtencionFinalizada } from '../../support/sobres';
 
-function montar() {
+function montar(esErrorPermanente?: OpcionesProcesarEvento['esErrorPermanente']) {
   const transaccion = new TransaccionMemoria();
   const eventos = new EventosProcesadosMemoria();
   transaccion.registrar(eventos);
   const advertencias: string[] = [];
   const servicio = new ProcesarEventoService(transaccion, eventos, {
     advertir: (m) => advertencias.push(m),
+    esErrorPermanente,
   });
   const efectos: string[] = [];
   const efecto = jest.fn(async (sobre) => {
@@ -60,8 +64,8 @@ describe('ProcesarEventoService (inbox)', () => {
     expect(efecto).toHaveBeenCalledTimes(1);
   });
 
-  it('si el efecto falla, la transacción se revierte: no queda evento_procesado y se reintenta', async () => {
-    const { servicio, eventos } = montar();
+  it('un error no permanente revierte la transacción y se reintenta', async () => {
+    const { servicio, eventos } = montar(() => false);
     const sobre = sobreAtencionFinalizada();
     const r = await servicio.procesar(JSON.stringify(sobre), opciones, async () => {
       throw new Error('deadlock');
@@ -70,7 +74,7 @@ describe('ProcesarEventoService (inbox)', () => {
     expect(eventos.estadoDe(sobre.eventoId)).toBeUndefined();
   });
 
-  it('cuenta los reintentos hasta 5 y el sexto fallo va a REVISION_MANUAL en la DLQ', async () => {
+  it('sin clasificador, reintenta 5 veces y el sexto fallo va a REVISION_MANUAL en la DLQ', async () => {
     const { servicio, eventos } = montar();
     const sobre = sobreAtencionFinalizada();
     const falla = async (): Promise<void> => {
@@ -98,6 +102,25 @@ describe('ProcesarEventoService (inbox)', () => {
     expect(eventos.estadoDe(sobre.eventoId)).toBe('REVISION_MANUAL');
   });
 
+  it('un error permanente va a REVISION_MANUAL en el primer intento y deja constancia', async () => {
+    const error = new Error('INSERT INTO tabla_interna: restricción interna');
+    const { servicio, eventos } = montar((falla) => falla === error);
+    const sobre = sobreAtencionFinalizada();
+    const resultado = await servicio.procesar(JSON.stringify(sobre), opciones, async () => {
+      throw error;
+    });
+    const constancia = {
+      estado: 'REVISION_MANUAL',
+      codigoError: 'ERROR_PERMANENTE_DE_DATOS',
+      motivo: 'El efecto viola una restricción de la base de datos',
+    };
+    expect(resultado).toEqual({ accion: 'DLQ', ...constancia });
+    expect(eventos.filas.get(sobre.eventoId)).toMatchObject({
+      ...constancia,
+      cola: opciones.cola,
+    });
+  });
+
   it('un REVISION_MANUAL se puede reprocesar (reenvío desde la DLQ) y pasa a PROCESADO', async () => {
     const { servicio, eventos, efecto } = montar();
     const sobre = sobreAtencionFinalizada();
@@ -113,10 +136,8 @@ describe('ProcesarEventoService (inbox)', () => {
   });
 
   it('RECHAZADO: un error de negocio no recuperable va directo a la DLQ sin reintentos', async () => {
-    const { servicio, eventos } = marcar();
-    function marcar() {
-      return montar();
-    }
+    const esErrorPermanente = jest.fn(() => true);
+    const { servicio, eventos } = montar(esErrorPermanente);
     const sobre = sobreAtencionFinalizada();
     const r = await servicio.procesar(JSON.stringify(sobre), opciones, async () => {
       throw new ErrorDominio('CITA_NO_ENCONTRADA', 404, 'No existe la cita');
@@ -129,6 +150,7 @@ describe('ProcesarEventoService (inbox)', () => {
     });
     expect(eventos.estadoDe(sobre.eventoId)).toBe('RECHAZADO');
     expect(eventos.filas.get(sobre.eventoId)).toMatchObject({ codigoError: 'CITA_NO_ENCONTRADA' });
+    expect(esErrorPermanente).not.toHaveBeenCalled();
   });
 
   it('un error de datos de dominio (400) también se rechaza', async () => {

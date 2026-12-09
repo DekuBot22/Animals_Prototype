@@ -2,9 +2,9 @@
 // Inbox: decide qué hacer con un mensaje recibido. Registra `evento_procesado` en la MISMA
 // transacción que el efecto (idempotencia) y clasifica el resultado:
 //   PROCESADO        efecto aplicado (o duplicado ya procesado): ack.
-//   RECHAZADO        sobre malformado/inválido o error de datos/negocio no recuperable: DLQ.
-//   REVISION_MANUAL  falla transitoria que agotó los reintentos (máx. 5): DLQ.
-// Falla transitoria = cualquier error que no sea un ErrorDominio de negocio (o un 424/5xx).
+//   RECHAZADO        sobre malformado/inválido o error de negocio no recuperable: DLQ.
+//   REVISION_MANUAL  error permanente de datos o falla transitoria con reintentos agotados: DLQ.
+// Los demás errores se reintentan hasta 5 veces, incluidos los ErrorDominio 424/5xx.
 import { ErrorDominio } from '../../domain/errors/error-dominio';
 import type {
   EfectoDeEvento,
@@ -20,12 +20,14 @@ export const MAXIMO_REINTENTOS = 5;
 
 export interface OpcionesProcesarEvento {
   maximoReintentos: number;
+  esErrorPermanente?: (error: unknown) => boolean;
   /** Aviso cuando no se pudo dejar constancia en `evento_procesado` (se sigue hacia la DLQ). */
   advertir?: (mensaje: string, error?: unknown) => void;
 }
 
 export class ProcesarEventoService implements ProcesarEventoUseCase {
   private readonly maximoReintentos: number;
+  private readonly esErrorPermanente: OpcionesProcesarEvento['esErrorPermanente'];
   private readonly advertir: (mensaje: string, error?: unknown) => void;
 
   constructor(
@@ -34,6 +36,7 @@ export class ProcesarEventoService implements ProcesarEventoUseCase {
     opciones: Partial<OpcionesProcesarEvento> = {},
   ) {
     this.maximoReintentos = opciones.maximoReintentos ?? MAXIMO_REINTENTOS;
+    this.esErrorPermanente = opciones.esErrorPermanente;
     this.advertir = opciones.advertir ?? (() => undefined);
   }
 
@@ -78,23 +81,18 @@ export class ProcesarEventoService implements ProcesarEventoUseCase {
       if (esErrorDeNegocio(error)) {
         return this.rechazo(sobre, opciones, error.codigo, error.message);
       }
-      const motivo = error instanceof Error ? error.message : String(error);
-      if (opciones.reintentos < this.maximoReintentos) {
+      const permanente = this.esErrorPermanente?.(error);
+      const motivo = permanente
+        ? 'El efecto viola una restricción de la base de datos'
+        : error instanceof Error
+          ? error.message
+          : String(error);
+      if (!permanente && opciones.reintentos < this.maximoReintentos) {
         return { accion: 'REINTENTAR', intento: opciones.reintentos + 1, motivo };
       }
-      await this.dejarConstancia(
-        sobre,
-        opciones.cola,
-        'REVISION_MANUAL',
-        'REINTENTOS_AGOTADOS',
-        motivo,
-      );
-      return {
-        accion: 'DLQ',
-        estado: 'REVISION_MANUAL',
-        codigoError: 'REINTENTOS_AGOTADOS',
-        motivo,
-      };
+      const codigoError = permanente ? 'ERROR_PERMANENTE_DE_DATOS' : 'REINTENTOS_AGOTADOS';
+      await this.dejarConstancia(sobre, opciones.cola, 'REVISION_MANUAL', codigoError, motivo);
+      return { accion: 'DLQ', estado: 'REVISION_MANUAL', codigoError, motivo };
     }
   }
 

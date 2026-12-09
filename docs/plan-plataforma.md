@@ -134,6 +134,7 @@ El catálogo completo de servicios REST y eventos, con sus esquemas, está en [c
 - **Routing key**: `<servicio-publicador>.<entidad>.<hecho>`, por ejemplo `pacientes.atencion.finalizada`.
 - **Una cola por consumidor y evento**: `<servicio-consumidor>.<evento-en-kebab>`, por ejemplo `facturacion.atencion-finalizada`, durable y enlazada solo a su routing key.
 - **Reintento y revisión manual** (igual que la feature 010 de HOSPITUA): cada servicio consumidor declara su exchange `<servicio>.direct`, la cola `<cola>.retry.30s` (TTL 30 s, vuelve a la cola principal) y la cola `<cola>.dlq`. Fallas transitorias: hasta 5 reintentos con `x-retry-count`; agotados, a la DLQ. Errores de datos o de negocio no recuperables: directo a la DLQ.
+  - Decisión de diseño (por confirmar con el equipo): en el inbox de la base, una violación permanente de la base dentro del efecto (Prisma `P2000`, `P2003`, `P2004`, `P2011` o CHECK `23514`) va directo a `REVISION_MANUAL` con `ERROR_PERMANENTE_DE_DATOS`, sin reintentos y sin el mensaje interno en el motivo. Una violación de única (`P2002`) sí se reintenta: suele ser una carrera entre dos avisos del mismo hecho y el reintento la resuelve como reenvío. `P2003` cuenta como permanente porque ningún efecto inserta hoy filas con clave foránea hacia datos que lleguen por otro evento; si una feature lo hace, debe revisar esta regla.
 
 ### Sobre estándar (`SobreEvento<T>`)
 
