@@ -5,6 +5,11 @@
 // feature: el proveedor activo aparece en `GET /api/proveedores` (la lista de la que eligen M4-003
 // y M4-012); su uso en entradas y órdenes se prueba en esas features.
 import request from 'supertest';
+import {
+  PAGINA_POR_DEFECTO,
+  TAMANO_PAGINA_MAXIMO,
+  TAMANO_PAGINA_POR_DEFECTO,
+} from '../../src/domain/model/shared/paginacion';
 import { AHORA_FIJO, crearAppCatalogo, type AppCatalogo } from '../support/app-catalogo';
 import { claimsBase, CLINICA_A, firmarToken, SEDE_1 } from '../support/tokens';
 
@@ -404,6 +409,33 @@ describe('Polish', () => {
     expect(docs.paths['/api/proveedores'].get.description).toContain('AUX_FARMACIA, ADMIN_CLINICA');
     expect(docs.paths['/admin/proveedores'].post.responses).toHaveProperty('409');
     expect(docs.paths['/admin/proveedores/{proveedorId}'].put.responses).toHaveProperty('404');
+  });
+
+  it('/docs-json documenta la paginación del listado de proveedores', async () => {
+    const docs = (await request(m4.url).get('/docs-json').expect(200)).body;
+    const parametros = docs.paths['/api/proveedores'].get.parameters;
+
+    expect(parametros).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'pagina',
+          in: 'query',
+          required: false,
+          schema: { type: 'integer', default: PAGINA_POR_DEFECTO, minimum: 1 },
+        }),
+        expect.objectContaining({
+          name: 'tamanoPagina',
+          in: 'query',
+          required: false,
+          schema: {
+            type: 'integer',
+            default: TAMANO_PAGINA_POR_DEFECTO,
+            minimum: 1,
+            maximum: TAMANO_PAGINA_MAXIMO,
+          },
+        }),
+      ]),
+    );
   });
 
   it('NFR-001 Auditoría: se guarda quién creó y quién cambió cada proveedor', async () => {

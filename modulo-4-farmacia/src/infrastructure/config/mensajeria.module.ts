@@ -25,6 +25,7 @@ import {
 } from '../adapters/out/messaging/conexion-rabbit';
 import { FabricaSobres } from '../adapters/out/messaging/fabrica-sobres';
 import { PublicadorRabbit } from '../adapters/out/messaging/publicador-rabbit';
+import { esErrorPermanentePrisma } from '../adapters/out/persistence/clasificacion-errores-prisma';
 import { NucleoModule } from './nucleo.module';
 import { PersistenciaModule } from './persistencia.module';
 
@@ -49,7 +50,9 @@ import { PersistenciaModule } from './persistencia.module';
     {
       provide: PROCESAR_EVENTO_USE_CASE,
       useFactory: (transaccion: TransaccionPort, eventos: EventoProcesadoPort) =>
-        new ProcesarEventoService(transaccion, eventos),
+        new ProcesarEventoService(transaccion, eventos, {
+          esErrorPermanente: esErrorPermanentePrisma,
+        }),
       inject: [TRANSACCION_PORT, EVENTO_PROCESADO_PORT],
     },
     RelevoOutboxScheduler,
