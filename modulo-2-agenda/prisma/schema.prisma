@@ -1,4 +1,6 @@
 // Feature BASE
+// Feature M2-001
+// Feature M2-002
 generator client {
   provider = "prisma-client-js"
 }
@@ -33,4 +35,114 @@ model EventoProcesado {
   procesadoEn DateTime @default(now()) @map("procesado_en") @db.Timestamptz(6)
 
   @@map("evento_procesado")
+}
+
+model VeterinarioAgenda {
+  clinicaId      String          @map("clinica_id") @db.Uuid
+  veterinarioId  String          @map("veterinario_id") @db.Uuid
+  nombre         String
+  sedes          String[]        @db.Uuid
+  activoEnM0     Boolean         @map("activo_en_m0")
+  sincronizadoEn DateTime        @map("sincronizado_en") @db.Timestamptz(6)
+  version        Int             @default(0)
+  franjas        HorarioFranja[]
+  bloqueos       BloqueoAgenda[]
+
+  @@id([clinicaId, veterinarioId])
+  @@map("veterinario_agenda")
+}
+
+model HorarioFranja {
+  clinicaId     String            @map("clinica_id") @db.Uuid
+  id            String            @db.Uuid
+  veterinarioId String            @map("veterinario_id") @db.Uuid
+  sedeId        String            @map("sede_id") @db.Uuid
+  diaSemana     Int               @map("dia_semana")
+  horaInicio    DateTime          @map("hora_inicio") @db.Time(6)
+  horaFin       DateTime          @map("hora_fin") @db.Time(6)
+  veterinario   VeterinarioAgenda @relation(fields: [clinicaId, veterinarioId], references: [clinicaId, veterinarioId])
+
+  @@id([clinicaId, id])
+  @@index([clinicaId, veterinarioId], map: "idx_horario_franja_veterinario")
+  @@index([clinicaId, sedeId], map: "idx_horario_franja_sede")
+  @@map("horario_franja")
+}
+
+model BloqueoAgenda {
+  clinicaId     String            @map("clinica_id") @db.Uuid
+  id            String            @db.Uuid
+  veterinarioId String            @map("veterinario_id") @db.Uuid
+  inicio        DateTime          @db.Timestamptz(6)
+  fin           DateTime          @db.Timestamptz(6)
+  motivo        String
+  observacion   String?
+  creadoPor     String            @map("creado_por") @db.Uuid
+  creadoEn      DateTime          @default(now()) @map("creado_en") @db.Timestamptz(6)
+  veterinario   VeterinarioAgenda @relation(fields: [clinicaId, veterinarioId], references: [clinicaId, veterinarioId])
+
+  @@id([clinicaId, id])
+  @@index([clinicaId, veterinarioId, inicio, fin], map: "idx_bloqueo_agenda_rango")
+  @@map("bloqueo_agenda")
+}
+
+model DatosClinica {
+  clinicaId       String   @id @map("clinica_id") @db.Uuid
+  nombreComercial String   @map("nombre_comercial")
+  zonaHoraria     String   @map("zona_horaria")
+  sincronizadoEn  DateTime @map("sincronizado_en") @db.Timestamptz(6)
+
+  @@map("datos_clinica")
+}
+
+model DatosSede {
+  clinicaId      String   @map("clinica_id") @db.Uuid
+  sedeId         String   @map("sede_id") @db.Uuid
+  nombre         String
+  direccion      String?
+  telefono       String?
+  activa         Boolean
+  sincronizadoEn DateTime @map("sincronizado_en") @db.Timestamptz(6)
+
+  @@id([clinicaId, sedeId])
+  @@map("datos_sede")
+}
+
+model Jaula {
+  clinicaId         String                @map("clinica_id") @db.Uuid
+  id                String                @default(uuid()) @db.Uuid
+  sedeId            String                @map("sede_id") @db.Uuid
+  codigo            String
+  area              String
+  tamanoMaximo      String                @map("tamano_maximo")
+  tarifaNoche       Decimal               @map("tarifa_noche") @db.Decimal(12, 2)
+  categoriaImpuesto String                @map("categoria_impuesto")
+  estado            String                @default("ACTIVA")
+  version           Int                   @default(1)
+  creadoPor         String                @map("creado_por") @db.Uuid
+  creadoEn          DateTime              @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor    String                @map("actualizado_por") @db.Uuid
+  actualizadoEn     DateTime              @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  historial         JaulaTarifaHistorial[]
+
+  // El índice único parcial de código está en la migración SQL.
+  @@id([clinicaId, id])
+  @@index([clinicaId, sedeId], map: "idx_jaula_clinica_sede")
+  @@map("jaula")
+}
+
+model JaulaTarifaHistorial {
+  clinicaId         String   @map("clinica_id") @db.Uuid
+  id                String   @default(uuid()) @db.Uuid
+  jaulaId           String   @map("jaula_id") @db.Uuid
+  tarifaAnterior    Decimal  @map("tarifa_anterior") @db.Decimal(12, 2)
+  tarifaNueva       Decimal  @map("tarifa_nueva") @db.Decimal(12, 2)
+  categoriaAnterior String   @map("categoria_anterior")
+  categoriaNueva    String   @map("categoria_nueva")
+  cambiadoPor       String   @map("cambiado_por") @db.Uuid
+  cambiadoEn        DateTime @default(now()) @map("cambiado_en") @db.Timestamptz(6)
+  jaula             Jaula    @relation(fields: [clinicaId, jaulaId], references: [clinicaId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([clinicaId, id])
+  @@index([clinicaId, jaulaId, cambiadoEn(sort: Desc)], map: "idx_jaula_tarifa_historial_jaula")
+  @@map("jaula_tarifa_historial")
 }

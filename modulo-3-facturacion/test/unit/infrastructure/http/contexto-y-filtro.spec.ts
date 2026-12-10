@@ -143,6 +143,35 @@ describe('FiltroExcepciones → ErrorApi', () => {
     expect(r.cuerpo?.detalles).toEqual([{ campo: 'pesoKg', problema: 'Debe ser mayor que 0' }]);
   });
 
+  it('incluye los extras de dominio y reserva todos los campos estándar', () => {
+    const detalles = [{ campo: 'pesoKg', problema: 'Debe ser mayor que 0' }];
+    const extras = {
+      recurso: { id: 'r1' },
+      codigoError: 'OTRO_CODIGO',
+      mensaje: 'Otro mensaje',
+      fecha: 'Otra fecha',
+      ruta: '/otra-ruta',
+      correlacionId: 'otra-correlacion',
+      detalles: [{ campo: 'otroCampo', problema: 'Otro problema' }],
+    };
+    const respuesta = ejecutar(
+      new ErrorDominio('PESO_INVALIDO', 400, 'Peso inválido', detalles, extras),
+    );
+    expect(respuesta.statusCode).toBe(400);
+    expect(respuesta.cuerpo).toEqual({
+      recurso: { id: 'r1' },
+      codigoError: 'PESO_INVALIDO',
+      mensaje: 'Peso inválido',
+      fecha: expect.stringMatching(/-05:00$/),
+      ruta: '/api/mascotas/123',
+      correlacionId: 'c0ffee00-0000-4000-8000-000000000000',
+      detalles,
+    });
+    expect(
+      ejecutar(new ErrorDominio('PESO_INVALIDO', 400, 'Peso inválido', undefined, extras)).cuerpo,
+    ).not.toHaveProperty('detalles');
+  });
+
   it('424 de dependencia caída conserva su código', () => {
     const r = ejecutar(new DependenciaNoDisponibleError('FARMACIA_NO_DISPONIBLE'));
     expect(r.statusCode).toBe(424);

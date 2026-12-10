@@ -1,3 +1,4 @@
+<!-- Feature M2-001 -->
 # Implementation Plan: Gestionar horarios de veterinarios
 
 **Date**: 2026-11-26  
@@ -215,7 +216,7 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 
 **Roles**: `ADMIN_CLINICA` · **Historia**: US1
 
-**Respuesta**: 200 `{ origen: "PLATAFORMA" | "COPIA_LOCAL", sincronizadoEn, items: [ { veterinarioId, nombre, sedes, activoEnM0, franjas: [ { sedeId, diaSemana, horaInicio, horaFin } ], version } ] }`; si M0 no responde devuelve la copia guardada con `origen: "COPIA_LOCAL"` (no responde 424)
+**Respuesta**: 200 `{ origen: "PLATAFORMA" | "COPIA_LOCAL", sincronizadoEn, sedes: [ { sedeId, nombre, activa } ], items: [ { veterinarioId, nombre, sedes, activoEnM0, franjas: [ { sedeId, diaSemana, horaInicio, horaFin } ], version } ] }`. La lista de sedes viene de M0 si responde. Si M0 no está disponible, la respuesta usa `origen: "COPIA_LOCAL"` y las sedes guardadas en `datos_sede`.
 
 ### `PUT /admin/veterinarios/{veterinarioId}/franjas` — Reemplaza las franjas (exige M0: responde 424 si no responde)
 
@@ -223,7 +224,7 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 
 | Campo | Tipo | Obligatorio | Regla |
 |---|---|---|---|
-| franjas[] | array | Sí | `{ sedeId, diaSemana (1-7), horaInicio "HH:MM", horaFin "HH:MM" }`; vacío elimina todas |
+| franjas[] | array | Sí | `{ sedeId, diaSemana (1-7), horaInicio "HH:MM", horaFin "HH:MM" }`. Vacío elimina todas, incluso si el veterinario dejó de estar activo en M0 y existe en la copia local. |
 | version | int | Si ya tiene franjas |  |
 
 **Respuesta**: 200 `{ version, citasFueraDeHorario: [ { citaId, inicio, mascotaNombre } ] }`
@@ -231,7 +232,7 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 | HTTP | codigoError | Cuándo |
 |---|---|---|
 | 400 | `DATOS_INVALIDOS` | Uno o más datos no cumplen las reglas; revise los campos marcados. |
-| 404 | `VETERINARIO_NO_ENCONTRADO` | El usuario no es un veterinario activo de la clínica o no tiene agenda en la sede. |
+| 404 | `VETERINARIO_NO_ENCONTRADO` | Para asignar franjas, el veterinario debe estar activo en M0. Para quitarlas todas, debe estar activo en M0 o existir en la copia local. |
 | 404 | `SEDE_NO_ENCONTRADA` | La sede no existe en la clínica o está inactiva. |
 | 400 | `FRANJA_INVALIDA` | La franja debe tener inicio menor que fin, en múltiplos de 15 minutos y sin cruzar la medianoche. |
 | 409 | `FRANJA_SUPERPUESTA` | El veterinario ya tiene una franja que se cruza con esa (en esta u otra sede). |
@@ -246,7 +247,7 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 |---|---|---|---|
 | veterinarioId, desde, hasta | query | No |  |
 
-**Respuesta**: 200 `{ items }`
+**Respuesta**: 200 `{ items }`. Los campos `inicio`, `fin` y `creadoEn` se devuelven con el offset de la clínica.
 
 ### `POST /admin/bloqueos` — Registra un bloqueo
 
@@ -332,11 +333,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M2-001-gestionar-horarios-de-veterinarios` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_gestionar_horarios_de_veterinarios` con `veterinario_agenda`, `horario_franja`, `bloqueo_agenda`, `datos_clinica`, `datos_sede` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/horarios.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Agregar `PLATAFORMA_BASE_URL` y `PLATAFORMA_TIMEOUT_MS` a `.env.example` y a la validación de configuración
-- [ ] T005 Cliente `PlataformaHttpClient` para S-M0-01 con `PLATAFORMA_BASE_URL`, `PLATAFORMA_TIMEOUT_MS` (500 ms) y circuit breaker; reenvía el token del administrador y traduce fallas a `PLATAFORMA_NO_DISPONIBLE` (solo `PUT /admin/veterinarios/{veterinarioId}/franjas` y `POST /admin/plataforma/sincronizar` lo devuelven como 424)
+- [ ] T001 Crear la rama `feature/M2-001-gestionar-horarios-de-veterinarios` desde `develop` **Pendiente.** Jorge gestiona la rama.
+- [x] T002 Migración Prisma `<fecha>_gestionar_horarios_de_veterinarios` con `veterinario_agenda`, `horario_franja`, `bloqueo_agenda`, `datos_clinica`, `datos_sede` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) Aplicada en PostgreSQL con `pruebas-reales.ps1` (9-dic-2026).
+- [x] T003 Registrar en `src/infrastructure/config/horarios.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T004 Agregar `PLATAFORMA_BASE_URL` y `PLATAFORMA_TIMEOUT_MS` a `.env.example` y a la validación de configuración
+- [x] T005 Cliente `PlataformaHttpClient` para S-M0-01 con `PLATAFORMA_BASE_URL`, `PLATAFORMA_TIMEOUT_MS` (500 ms) y circuit breaker; reenvía el token del administrador y traduce fallas a `PLATAFORMA_NO_DISPONIBLE` (solo `PUT /admin/veterinarios/{veterinarioId}/franjas` y `POST /admin/plataforma/sincronizar` lo devuelven como 424)
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -348,11 +349,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T006 [P] Modelo de dominio en `src/domain/model/horarios/`: `AgendaVeterinario`, `Franja`, `Bloqueo`, `DatosClinicaSede` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T007 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `VETERINARIO_NO_ENCONTRADO` → 404, `SEDE_NO_ENCONTRADA` → 404, `FRANJA_INVALIDA` → 400, `FRANJA_SUPERPUESTA` → 409, `BLOQUEO_INVALIDO` → 400, `BLOQUEO_NO_ENCONTRADO` → 404, `CITAS_EN_BLOQUEO` → 409
-- [ ] T008 Puerto de entrada `GestionarHorariosDeVeterinariosUseCase` y puertos de salida (acceso a datos de `veterinario_agenda`, `horario_franja`, `bloqueo_agenda`, `datos_clinica`, `datos_sede`)
-- [ ] T009 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T010 Puerto y adaptador HTTP para `S-M0-01` con la tabla de traducción de [Integración REST saliente](#integración-rest-saliente)
+- [x] T006 [P] Modelo de dominio en `src/domain/model/horarios/`: `AgendaVeterinario`, `Franja`, `Bloqueo`, `DatosClinicaSede` con sus invariantes (sin NestJS ni Prisma)
+- [x] T007 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `VETERINARIO_NO_ENCONTRADO` → 404, `SEDE_NO_ENCONTRADA` → 404, `FRANJA_INVALIDA` → 400, `FRANJA_SUPERPUESTA` → 409, `BLOQUEO_INVALIDO` → 400, `BLOQUEO_NO_ENCONTRADO` → 404, `CITAS_EN_BLOQUEO` → 409
+- [x] T008 Puerto de entrada `GestionarHorariosDeVeterinariosUseCase` y puertos de salida (acceso a datos de `veterinario_agenda`, `horario_franja`, `bloqueo_agenda`, `datos_clinica`, `datos_sede`)
+- [x] T009 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas Aislamiento verificado en PostgreSQL; una ruptura controlada del filtro hace fallar la prueba.
+- [x] T010 Puerto y adaptador HTTP para `S-M0-01` con la tabla de traducción de [Integración REST saliente](#integración-rest-saliente)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -366,23 +367,23 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T011 [P] [US1] Prueba «Franjas por sede»: dada la Dra. Gómez activa en M0 con las sedes A y B, cuando define lunes a viernes 08:00–12:00 en A y 14:00–18:00 en B, entonces quedan guardadas y la recepción ve sus espacios en cada sede (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Franja superpuesta»: dada una franja del lunes 08:00–12:00 en A, cuando agrega el lunes 11:00–13:00 en B, entonces se rechaza con `FRANJA_SUPERPUESTA`: un veterinario no está en dos sedes a la vez (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Veterinario retirado»: dado un veterinario con franjas que fue desactivado en M0, cuando el administrador abre la pantalla, entonces aparece marcado "inactivo en M0" para que elimine sus franjas (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
-- [ ] T014 [P] [US1] Prueba «M0 no responde»: dado que M0 está caído, cuando el administrador abre la pantalla, entonces se muestra la copia guardada con un aviso de que son datos guardados y no se pueden guardar cambios en las franjas hasta que M0 vuelva — técnico: la consulta responde `200` con `origen: "COPIA_LOCAL"` y `sincronizadoEn`; solo guardar franjas responde `424 PLATAFORMA_NO_DISPONIBLE` (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
-- [ ] T015 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/horarios/gestionar-horarios-de-veterinarios.service.spec.ts`)
-- [ ] T016 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/horarios/gestionar-horarios-de-veterinarios.repository.spec.ts`)
-- [ ] T017 [P] [US1] Prueba de contrato del cliente de `S-M0-01` contra un stub con 200, 404, 5xx, timeout y cuerpo malformado (`test/contract/s-m0-01.client.contract-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Franjas por sede»: dada la Dra. Gómez activa en M0 con las sedes A y B, cuando define lunes a viernes 08:00–12:00 en A y 14:00–18:00 en B, entonces quedan guardadas y la recepción ve sus espacios en cada sede (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Franja superpuesta»: dada una franja del lunes 08:00–12:00 en A, cuando agrega el lunes 11:00–13:00 en B, entonces se rechaza con `FRANJA_SUPERPUESTA`: un veterinario no está en dos sedes a la vez (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
+- [x] T013 [P] [US1] Prueba «Veterinario retirado»: dado un veterinario con franjas que fue desactivado en M0, cuando el administrador abre la pantalla, entonces aparece marcado "inactivo en M0" para que elimine sus franjas (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`). Las e2e comprueban el borrado con versión, la conservación de la copia inactiva y el informe de citas. Vitest verifica el botón en la vista de solo lectura. El caso adicional pasó en PostgreSQL con el orquestador.
+- [x] T014 [P] [US1] Prueba «M0 no responde»: dado que M0 está caído, cuando el administrador abre la pantalla, entonces se muestra la copia guardada con un aviso de que son datos guardados y no se pueden guardar cambios en las franjas hasta que M0 vuelva — técnico: la consulta responde `200` con `origen: "COPIA_LOCAL"` y `sincronizadoEn`; solo guardar franjas responde `424 PLATAFORMA_NO_DISPONIBLE` (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
+- [x] T015 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/horarios/gestionar-horarios-de-veterinarios.service.spec.ts`)
+- [x] T016 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/horarios/gestionar-horarios-de-veterinarios.repository.spec.ts`). Aprobada en PostgreSQL por el orquestador: 5 de 5 casos, incluidos el borrado y la sincronización anterior.
+- [x] T017 [P] [US1] Prueba de contrato del cliente de `S-M0-01` contra un stub con 200, 404, 5xx, timeout y cuerpo malformado (`test/contract/s-m0-01.client.contract-spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] `GET /admin/veterinarios` (Veterinarios de M0 con sus franjas en M2): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T019 [US1] `PUT /admin/veterinarios/{veterinarioId}/franjas` (Reemplaza las franjas (exige M0: responde 424 si no responde)): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `VETERINARIO_NO_ENCONTRADO`, `SEDE_NO_ENCONTRADA`, `FRANJA_INVALIDA`, `FRANJA_SUPERPUESTA`, `VERSION_EN_CONFLICTO`, `PLATAFORMA_NO_DISPONIBLE`
-- [ ] T020 [US1] `GET /api/veterinarios` (Veterinarios con franjas en la sede activa): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
-- [ ] T021 [US1] `GET /admin/veterinarios`: si el cliente de M0 falla, responder `200` con la copia de `veterinario_agenda` y `origen: "COPIA_LOCAL"` más `sincronizadoEn`; con M0 disponible, `origen: "PLATAFORMA"` y actualizar la copia
-- [ ] T022 [US1] Agregado `AgendaVeterinario.reemplazarFranjas()` con la validación de cruces entre todas sus franjas (todas las sedes)
-- [ ] T023 [US1] Veterinario con `activo_en_m0 = false` y citas activas: no cancelar ni mover citas; devolverlo marcado `activoEnM0: false` en `GET /admin/veterinarios` y en la agenda (M2-006)
-- [ ] T024 [US1] Pantalla «Horarios de veterinarios» (`/configuracion/horarios`) en `frontend/src/pages/horarios/GestionarHorariosDeVeterinariosPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T018 [US1] `GET /admin/veterinarios` (Veterinarios de M0 con sus franjas en M2): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T019 [US1] `PUT /admin/veterinarios/{veterinarioId}/franjas` (Reemplaza las franjas (exige M0: responde 424 si no responde)): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `VETERINARIO_NO_ENCONTRADO`, `SEDE_NO_ENCONTRADA`, `FRANJA_INVALIDA`, `FRANJA_SUPERPUESTA`, `VERSION_EN_CONFLICTO`, `PLATAFORMA_NO_DISPONIBLE`
+- [x] T020 [US1] `GET /api/veterinarios` (Veterinarios con franjas en la sede activa): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
+- [x] T021 [US1] `GET /admin/veterinarios`: si el cliente de M0 falla, responder `200` con la copia de `veterinario_agenda` y `origen: "COPIA_LOCAL"` más `sincronizadoEn`; con M0 disponible, `origen: "PLATAFORMA"` y actualizar la copia
+- [x] T022 [US1] Agregado `AgendaVeterinario.reemplazarFranjas()` con la validación de cruces entre todas sus franjas (todas las sedes)
+- [ ] T023 [US1] Veterinario con `activo_en_m0 = false` y citas activas: no cancelar ni mover citas; devolverlo marcado `activoEnM0: false` en `GET /admin/veterinarios` y en la agenda (M2-006) **Pendiente.** Marcado y conservación verificados en M2-001. La vista de agenda corresponde a M2-006.
+- [x] T024 [US1] Pantalla «Horarios de veterinarios» (`/configuracion/horarios`) en `frontend/src/pages/horarios/GestionarHorariosDeVeterinariosPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -396,17 +397,17 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T025 [P] [US2] Prueba «Bloqueo»: dado el Dr. Ruiz sin citas del 20 al 27, cuando se registran vacaciones en ese rango, entonces no se ofrecen espacios suyos en esas fechas (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
-- [ ] T026 [P] [US2] Prueba «Citas en el rango»: dadas dos citas programadas del Dr. Ruiz el 21, cuando se intenta bloquear del 20 al 27, entonces se rechaza con `CITAS_EN_BLOQUEO` y la lista de citas para reprogramarlas (M2-007) (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
-- [ ] T027 [P] [US2] Prueba «Quitar un bloqueo»: dadas unas vacaciones del Dr. Ruiz registradas del 20 al 27, cuando el administrador elimina el bloqueo, entonces vuelven a ofrecerse espacios suyos en esas fechas (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
+- [x] T025 [P] [US2] Prueba «Bloqueo»: dado el Dr. Ruiz sin citas del 20 al 27, cuando se registran vacaciones en ese rango, entonces no se ofrecen espacios suyos en esas fechas (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
+- [x] T026 [P] [US2] Prueba «Citas en el rango»: dadas dos citas programadas del Dr. Ruiz el 21, cuando se intenta bloquear del 20 al 27, entonces se rechaza con `CITAS_EN_BLOQUEO` y la lista de citas para reprogramarlas (M2-007) (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
+- [x] T027 [P] [US2] Prueba «Quitar un bloqueo»: dadas unas vacaciones del Dr. Ruiz registradas del 20 al 27, cuando el administrador elimina el bloqueo, entonces vuelven a ofrecerse espacios suyos en esas fechas (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T028 [US2] `GET /admin/bloqueos` (Lista bloqueos): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T029 [US2] `POST /admin/bloqueos` (Registra un bloqueo): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `VETERINARIO_NO_ENCONTRADO`, `BLOQUEO_INVALIDO`, `CITAS_EN_BLOQUEO`
-- [ ] T030 [US2] `DELETE /admin/bloqueos/{bloqueoId}` (Elimina un bloqueo): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `BLOQUEO_NO_ENCONTRADO`
-- [ ] T031 [US2] Puerto `CitasEnRangoPort` (contexto horarios) con un adaptador vacío; M2-005 lo reemplaza por el adaptador Prisma sobre `cita`
-- [ ] T032 [US2] Definir "cita activa" en un solo lugar del dominio (`estado` en `PROGRAMADA`, `EN_SALA`, `EN_ATENCION`, con `tipo` `PROGRAMADA` o `URGENCIA`) y usarla en `CITAS_EN_BLOQUEO`, en la disponibilidad (M2-005) y en las consultas del veterinario inactivo
+- [x] T028 [US2] `GET /admin/bloqueos` (Lista bloqueos): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T029 [US2] `POST /admin/bloqueos` (Registra un bloqueo): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `VETERINARIO_NO_ENCONTRADO`, `BLOQUEO_INVALIDO`, `CITAS_EN_BLOQUEO`
+- [x] T030 [US2] `DELETE /admin/bloqueos/{bloqueoId}` (Elimina un bloqueo): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `BLOQUEO_NO_ENCONTRADO`
+- [x] T031 [US2] Puerto `CitasEnRangoPort` (contexto horarios) con un adaptador vacío; M2-005 lo reemplaza por el adaptador Prisma sobre `cita`
+- [ ] T032 [US2] Definir "cita activa" en un solo lugar del dominio (`estado` en `PROGRAMADA`, `EN_SALA`, `EN_ATENCION`, con `tipo` `PROGRAMADA` o `URGENCIA`) y usarla en `CITAS_EN_BLOQUEO`, en la disponibilidad (M2-005) y en las consultas del veterinario inactivo. **Pendiente.** Hecho en `CITAS_EN_BLOQUEO`; la disponibilidad y las consultas del inactivo usan la misma regla en M2-005 y M2-006.
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -420,12 +421,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 3
 
-- [ ] T033 [P] [US3] Prueba «Sincronización»: dado que la clínica cambió su nombre comercial en M0, cuando el administrador abre la pantalla de horarios, entonces M2 actualiza su copia y los siguientes recordatorios usan el nombre nuevo (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`)
+- [ ] T033 [P] [US3] Prueba «Sincronización»: dado que la clínica cambió su nombre comercial en M0, cuando el administrador abre la pantalla de horarios, entonces M2 actualiza su copia y los siguientes recordatorios usan el nombre nuevo (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`) **Pendiente.** Copia y sincronización verificadas. Falta comprobar el envío del recordatorio en M2-017.
 
 ### Implementation for User Story 3
 
-- [ ] T034 [US3] `POST /admin/plataforma/sincronizar` (Actualiza la copia de clínica y sedes desde M0): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `PLATAFORMA_NO_DISPONIBLE`
-- [ ] T035 [US3] Upsert de `datos_clinica` y `datos_sede`; la pantalla llama a `POST /admin/plataforma/sincronizar` al abrir
+- [x] T034 [US3] `POST /admin/plataforma/sincronizar` (Actualiza la copia de clínica y sedes desde M0): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `PLATAFORMA_NO_DISPONIBLE`
+- [x] T035 [US3] Upsert de `datos_clinica` y `datos_sede`; la pantalla llama a `POST /admin/plataforma/sincronizar` al abrir
 
 **Checkpoint**: la historia 3 funciona y se puede demostrar sola.
 
@@ -435,12 +436,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T036 Cubrir con prueba y código: Las franjas van de 00:00 a 24:00 en múltiplos de 15 minutos y no cruzan la medianoche (una guardia nocturna son dos franjas).
-- [ ] T037 Cubrir con prueba y código: Cambiar las franjas no mueve citas: la respuesta lista las citas que quedaron fuera de horario para reprogramarlas.
-- [ ] T038 Cubrir con prueba y código: Las urgencias no dependen del horario (M2-005).
-- [ ] T039 Cubrir con prueba y código: El nombre del veterinario se actualiza en la copia cada vez que se sincroniza con M0.
-- [ ] T040 Cubrir con prueba y código: Si un veterinario queda inactivo en M0 y tiene citas programadas, esas citas no se cancelan solas: la agenda lo muestra como inactivo y la recepción reasigna o cancela cada cita (M2-007).
-- [ ] T041 Cubrir con prueba y código: Una cita activa es la que está `PROGRAMADA`, `EN_SALA` o `EN_ATENCION`, incluidas las urgencias.
+- [x] T036 Cubrir con prueba y código: Las franjas van de 00:00 a 24:00 en múltiplos de 15 minutos y no cruzan la medianoche (una guardia nocturna son dos franjas).
+- [x] T037 Cubrir con prueba y código: Cambiar las franjas no mueve citas: la respuesta lista las citas que quedaron fuera de horario para reprogramarlas.
+- [ ] T038 Cubrir con prueba y código: Las urgencias no dependen del horario (M2-005). **Pendiente.** M2-001 excluye urgencias del informe de citas programadas. El alta de urgencias corresponde a M2-005.
+- [x] T039 Cubrir con prueba y código: El nombre del veterinario se actualiza en la copia cada vez que se sincroniza con M0.
+- [ ] T040 Cubrir con prueba y código: Si un veterinario queda inactivo en M0 y tiene citas programadas, esas citas no se cancelan solas: la agenda lo muestra como inactivo y la recepción reasigna o cancela cada cita (M2-007). **Pendiente.** Retiro verificado con dobles. La vista de agenda y la reasignación corresponden a M2-006 y M2-007.
+- [x] T041 Cubrir con prueba y código: Una cita activa es la que está `PROGRAMADA`, `EN_SALA` o `EN_ATENCION`, incluidas las urgencias.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -448,11 +449,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T042 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T043 Verificar NFR-001 — Resiliencia: si M0 no responde, la agenda sigue funcionando con la copia guardada; solo se bloquea la edición de franjas.
-- [ ] T044 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T045 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-gestionar-horarios-de-veterinarios.md` con `docs/test-case-template.md`
-- [ ] T046 Revisar la marca `// Feature M2-001` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T042 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T043 Verificar NFR-001 — Resiliencia: si M0 no responde, la agenda sigue funcionando con la copia guardada; solo se bloquea la edición de franjas.
+- [ ] T044 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature. **Pendiente.** Los casos locales ejercitan cruces y disponibilidad. El orquestador verificó la exclusión SQL en PostgreSQL. Queda pendiente el alta real de citas en M2-005.
+- [x] T045 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-gestionar-horarios-de-veterinarios.md` con `docs/test-case-template.md`
+- [x] T046 Revisar la marca `// Feature M2-001` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -487,3 +488,13 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
 - Decisión de diseño (por confirmar con el equipo): si un veterinario queda inactivo en M0 con citas programadas, las citas no se cancelan solas; la agenda lo muestra como inactivo y la recepción reasigna o cancela cada cita. Cita activa = «Programada», «En sala» o «En atención», incluidas las urgencias.
+- T026, T031 y el uso de la regla de T032 en `CITAS_EN_BLOQUEO` se verificaron con el doble de citas o el adaptador vacío, según el escenario. M2-005 conecta el almacenamiento de citas y reutiliza la regla de cita activa. T037 comprueba la respuesta y T041 verifica los estados con dobles.
+- T011, T025 y T027 verifican las rutas de M2-001 y la disponibilidad en el dominio. La pantalla y la creación de citas corresponden a M2-005.
+- **Decisión de diseño (por confirmar con el equipo).** Un acceso a datos reúne los cinco modelos. La versión controla la escritura atómica y la exclusión GiST protege los cruces entre sedes. Las horas se leen y escriben como texto por SQL parametrizado para conservar `24:00`.
+- **Decisión de diseño (por confirmar con el equipo).** Los rangos incluyen el inicio y excluyen el fin. Para una hora local repetida se usa el primer instante. Las horas locales inexistentes se rechazan.
+- **Decisión de diseño (por confirmar con el equipo).** `CITAS_EN_BLOQUEO` entrega `citas: [{ citaId, inicio, mascotaNombre }]` como datos extra del error de dominio. El filtro genérico los incorpora en la respuesta HTTP y reserva los campos estándar de `ErrorApi`. La copia de veterinarios vacía devuelve `sincronizadoEn: null`.
+- **Decisión de diseño (por confirmar con el equipo).** Las validaciones de FR-002 sobre actividad, sedes y cruces se aplican al asignar franjas. Con M0 disponible, una lista vacía permite quitarlas de un retirado que existe en la copia local. El borrado verifica la versión y conserva el estado de la copia. Si M0 falla, el PUT devuelve 424.
+- **Decisión de diseño (por confirmar con el equipo).** `citasFueraDeHorario` solo considera citas futuras. Un veterinario sin franjas no se puede bloquear.
+- **Decisión de diseño (por confirmar con el equipo).** `GET /admin/veterinarios` añade `sedes: [{ sedeId, nombre, activa }]`, de M0 si responde o de la copia local si no, para que la pantalla muestre nombres de sede con M0 caído.
+- SC-002 habla de todas las citas nuevas y la spec permite urgencias fuera de horario. El denominador de la medición queda por confirmar con M2-005.
+- Jest recoge la prueba de contrato como `test/contract/s-m0-01.client.contract.spec.ts`. Las dos variables de T004 ya estaban declaradas en la base.

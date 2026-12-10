@@ -19,6 +19,7 @@ export class ErrorDominio extends Error {
     readonly http: number,
     mensaje: string,
     readonly detalles?: DetalleError[],
+    readonly extras?: Record<string, unknown>,
   ) {
     super(mensaje);
     this.name = new.target.name;

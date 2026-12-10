@@ -30,6 +30,7 @@ interface Traduccion {
   codigoError: string;
   mensaje: string;
   detalles?: DetalleError[];
+  extras?: Record<string, unknown>;
 }
 
 @Catch()
@@ -52,7 +53,9 @@ export class FiltroExcepciones implements ExceptionFilter {
       : ZONA_HORARIA_POR_DEFECTO;
 
     const t = this.traducir(excepcion, correlacionId);
+    const { detalles: _detalles, ...extras } = t.extras ?? {};
     const cuerpo: ErrorApi = {
+      ...extras,
       codigoError: t.codigoError,
       mensaje: t.mensaje,
       fecha: fechaConOffset(new Date(), zona),
@@ -74,6 +77,7 @@ export class FiltroExcepciones implements ExceptionFilter {
         codigoError: excepcion.codigo,
         mensaje: excepcion.message,
         detalles: excepcion.detalles,
+        extras: excepcion.extras,
       };
     }
 

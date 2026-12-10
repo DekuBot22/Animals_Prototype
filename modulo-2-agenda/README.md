@@ -1,5 +1,7 @@
 # M2 · Agenda y Hospitalización
 
+<!-- Feature BASE -->
+
 Es dueño de: Horarios, citas, sala de espera, recordatorios, jaulas con su tarifa y estancias.
 
 - Servicio `agenda` en el puerto 3002 · frontend en 5172 · base `agenda`.
@@ -55,6 +57,10 @@ npm run start:dev
 ```
 
 El servicio queda en `http://localhost:3002` y la documentación Swagger en `http://localhost:3002/docs`.
+
+Con las dependencias del frontend instaladas, ejecuta `npm run dev` en `frontend/`. La aplicación queda en `http://localhost:5172` y usa M0 en `http://localhost:3000` para el inicio de sesión único, la clínica y las sedes. El proxy de Vite envía `/api` y las peticiones de API de `/admin` al backend de Agenda.
+
+El `.env.example` incluye `PACIENTES_FRONT_URL` para el enlace a la atención desde la sala de espera (M2-009), y `SMTP_URL` y `RECORDATORIOS_ACTIVOS` para el envío de recordatorios (M2-017). En local, el ejemplo apunta al SMTP de Mailpit. El plan prevé `RECORDATORIOS_ACTIVOS=false` en pruebas de recordatorios.
 
 ## Pruebas
 

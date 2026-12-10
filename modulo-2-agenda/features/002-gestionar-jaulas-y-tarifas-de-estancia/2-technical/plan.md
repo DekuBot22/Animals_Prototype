@@ -1,3 +1,4 @@
+<!-- Feature M2-002 -->
 # Implementation Plan: Gestionar jaulas y tarifas de estancia
 
 **Date**: 2026-11-26  
@@ -224,11 +225,11 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 
 **Roles**: `ADMIN_CLINICA` · **Historia**: US1
 
-**Respuesta**: 200 `{ items }`
+**Respuesta**: 200 `{ items }`, incluso para jaulas archivadas. El historial se ordena por `cambiadoEn` descendente y luego por `id` descendente.
 
 | HTTP | codigoError | Cuándo |
 |---|---|---|
-| 404 | `JAULA_NO_ENCONTRADA` | La jaula no existe en la sede o está archivada. |
+| 404 | `JAULA_NO_ENCONTRADA` | La jaula no existe en la clínica de la sesión. |
 
 ### `GET /api/jaulas` — Jaulas de la sede activa para ingreso y traslado
 
@@ -259,10 +260,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M2-002-gestionar-jaulas-y-tarifas-de-estancia` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_gestionar_jaulas_y_tarifas_de_estancia` con `jaula`, `jaula_tarifa_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/hospitalizacion.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 SQL manual en la migración de `jaula`: `CREATE UNIQUE INDEX jaula_codigo_activo_uq ON jaula (clinica_id, sede_id, codigo) WHERE estado <> 'ARCHIVADA'` (Prisma no genera índices parciales); `JAULA_DUPLICADA` se traduce desde este índice
+- [ ] T001 Crear la rama `feature/M2-002-gestionar-jaulas-y-tarifas-de-estancia` desde `develop` **Pendiente.** Jorge gestiona la rama.
+- [x] T002 Migración Prisma `<fecha>_gestionar_jaulas_y_tarifas_de_estancia` con `jaula`, `jaula_tarifa_historial` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Orquestación aplicó en PostgreSQL con `pruebas-reales.ps1` la versión inicial y la ajustada con `@updatedAt` (9-dic-2026).
+- [x] T003 Registrar en `src/infrastructure/config/hospitalizacion.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T004 SQL manual en la migración de `jaula`: `CREATE UNIQUE INDEX jaula_codigo_activo_uq ON jaula (clinica_id, sede_id, codigo) WHERE estado <> 'ARCHIVADA'` (Prisma no genera índices parciales); `JAULA_DUPLICADA` se traduce desde este índice Verificado en PostgreSQL: el duplicado se traduce desde P2002; si se quita el `WHERE` del índice, falla la prueba.
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -274,10 +275,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/hospitalizacion/`: `Jaula`, `HistorialTarifa` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `JAULA_NO_ENCONTRADA` → 404, `JAULA_DUPLICADA` → 409, `JAULA_OCUPADA` → 409, `TARIFA_INVALIDA` → 400. Reutiliza `SEDE_NO_ENCONTRADA` (M2-001)
-- [ ] T007 Puerto de entrada `GestionarJaulasYTarifasDeEstanciaUseCase` y puertos de salida (acceso a datos de `jaula`, `jaula_tarifa_historial`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T005 [P] Modelo de dominio en `src/domain/model/hospitalizacion/`: `Jaula`, `HistorialTarifa` con sus invariantes (sin NestJS ni Prisma)
+- [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `JAULA_NO_ENCONTRADA` → 404, `JAULA_DUPLICADA` → 409, `JAULA_OCUPADA` → 409, `TARIFA_INVALIDA` → 400. Reutiliza `SEDE_NO_ENCONTRADA` (M2-001)
+- [x] T007 Puerto de entrada `GestionarJaulasYTarifasDeEstanciaUseCase` y puertos de salida (acceso a datos de `jaula`, `jaula_tarifa_historial`)
+- [x] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas Aislamiento verificado en PostgreSQL; si se quita el filtro por `clinica_id` al leer una jaula, falla la prueba.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -291,21 +292,21 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Prueba «Crear jaula»: dada la sede A, cuando crea G-01, área `GENERAL`, tamaño máximo `GRANDE`, 80.000 por noche, `GENERAL`, entonces queda `ACTIVA` y disponible para ingresos (`test/e2e/gestionar-jaulas-y-tarifas-de-estancia.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Código repetido»: dada una jaula G-01 en la sede A, cuando se crea otra G-01 en A, entonces se rechaza con `JAULA_DUPLICADA` (en la sede B sí se permite) (`test/e2e/gestionar-jaulas-y-tarifas-de-estancia.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Cambio de tarifa»: dado un paciente en G-01 desde ayer a 80.000, cuando se cambia la tarifa a 90.000, entonces queda en el historial; la estancia en curso conserva 80.000 en su tramo y los ingresos nuevos usan 90.000 (`test/e2e/gestionar-jaulas-y-tarifas-de-estancia.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/hospitalizacion/gestionar-jaulas-y-tarifas-de-estancia.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/hospitalizacion/gestionar-jaulas-y-tarifas-de-estancia.repository.spec.ts`)
+- [x] T009 [P] [US1] Prueba «Crear jaula»: dada la sede A, cuando crea G-01, área `GENERAL`, tamaño máximo `GRANDE`, 80.000 por noche, `GENERAL`, entonces queda `ACTIVA` y disponible para ingresos (`test/e2e/gestionar-jaulas-y-tarifas-de-estancia.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Código repetido»: dada una jaula G-01 en la sede A, cuando se crea otra G-01 en A, entonces se rechaza con `JAULA_DUPLICADA` (en la sede B sí se permite) (`test/e2e/gestionar-jaulas-y-tarifas-de-estancia.e2e-spec.ts`)
+- [ ] T011 [P] [US1] Prueba «Cambio de tarifa»: dado un paciente en G-01 desde ayer a 80.000, cuando se cambia la tarifa a 90.000, entonces queda en el historial; la estancia en curso conserva 80.000 en su tramo y los ingresos nuevos usan 90.000 (`test/e2e/gestionar-jaulas-y-tarifas-de-estancia.e2e-spec.ts`) **Pendiente.** Historial y tarifa nueva en GET /api/jaulas verificados. El tramo abierto a 80.000 se comprueba en M2-012 y M2-014.
+- [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/hospitalizacion/gestionar-jaulas-y-tarifas-de-estancia.service.spec.ts`)
+- [x] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/hospitalizacion/gestionar-jaulas-y-tarifas-de-estancia.repository.spec.ts`). Orquestación aprobó en PostgreSQL los seis casos, incluidos «Sede inactiva» y «Orden del historial».
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] `GET /admin/jaulas` (Jaulas de una sede): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T015 [US1] `POST /admin/jaulas` (Crea una jaula): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `SEDE_NO_ENCONTRADA`, `JAULA_DUPLICADA`, `TARIFA_INVALIDA`
-- [ ] T016 [US1] `PUT /admin/jaulas/{jaulaId}` (Edita una jaula): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `JAULA_NO_ENCONTRADA`, `JAULA_DUPLICADA`, `TARIFA_INVALIDA`, `JAULA_OCUPADA`, `VERSION_EN_CONFLICTO`
-- [ ] T017 [US1] `GET /admin/jaulas/{jaulaId}/historial-tarifas` (Historial de tarifas): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `JAULA_NO_ENCONTRADA`
-- [ ] T018 [US1] `GET /api/jaulas` (Jaulas de la sede activa para ingreso y traslado): controller con `@Roles(VETERINARIO, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
-- [ ] T019 [US1] VO `TarifaNoche` (decimal.js) y regla de compatibilidad de tamaño (`PEQUENO < MEDIANO < GRANDE < GIGANTE`) reutilizada por M2-012 y M2-014: una mascota con tamaño `NO_APLICA` (mascotas sin tamaño, según M1-004) cabe en cualquier jaula; `NO_APLICA` no forma parte del enum de tamaño de la jaula
-- [ ] T020 [US1] Pantalla «Jaulas y tarifas» (`/configuracion/jaulas`) en `frontend/src/pages/hospitalizacion/GestionarJaulasYTarifasDeEstanciaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T014 [US1] `GET /admin/jaulas` (Jaulas de una sede): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T015 [US1] `POST /admin/jaulas` (Crea una jaula): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `SEDE_NO_ENCONTRADA`, `JAULA_DUPLICADA`, `TARIFA_INVALIDA`
+- [x] T016 [US1] `PUT /admin/jaulas/{jaulaId}` (Edita una jaula): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `JAULA_NO_ENCONTRADA`, `JAULA_DUPLICADA`, `TARIFA_INVALIDA`, `JAULA_OCUPADA`, `VERSION_EN_CONFLICTO`
+- [x] T017 [US1] `GET /admin/jaulas/{jaulaId}/historial-tarifas` (Historial de tarifas): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `JAULA_NO_ENCONTRADA`
+- [x] T018 [US1] `GET /api/jaulas` (Jaulas de la sede activa para ingreso y traslado): controller con `@Roles(VETERINARIO, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
+- [x] T019 [US1] VO `TarifaNoche` (decimal.js) y regla de compatibilidad de tamaño (`PEQUENO < MEDIANO < GRANDE < GIGANTE`) reutilizada por M2-012 y M2-014: una mascota con tamaño `NO_APLICA` (mascotas sin tamaño, según M1-004) cabe en cualquier jaula; `NO_APLICA` no forma parte del enum de tamaño de la jaula
+- [x] T020 [US1] Pantalla «Jaulas y tarifas» (`/configuracion/jaulas`) en `frontend/src/pages/hospitalizacion/GestionarJaulasYTarifasDeEstanciaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO` o `JAULA_NO_ENCONTRADA`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -319,15 +320,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T021 [P] [US2] Prueba «Ocupada»: dada una jaula con paciente, cuando se intenta poner fuera de servicio, entonces se rechaza con `JAULA_OCUPADA` (`test/e2e/gestionar-jaulas-y-tarifas-de-estancia.e2e-spec.ts`)
-- [ ] T022 [P] [US2] Prueba «Fuera de servicio»: dada una jaula libre, cuando se pone fuera de servicio, entonces no se ofrece para ingresos ni traslados hasta reactivarla (`test/e2e/gestionar-jaulas-y-tarifas-de-estancia.e2e-spec.ts`)
-- [ ] T023 [P] [US2] Prueba «Reactivar»: dada una jaula fuera de servicio, cuando se reactiva, entonces queda `ACTIVA` y vuelve a ofrecerse para ingresos y traslados (`test/e2e/gestionar-jaulas-y-tarifas-de-estancia.e2e-spec.ts`)
+- [x] T021 [P] [US2] Prueba «Ocupada»: dada una jaula con paciente, cuando se intenta poner fuera de servicio, entonces se rechaza con `JAULA_OCUPADA` (`test/e2e/gestionar-jaulas-y-tarifas-de-estancia.e2e-spec.ts`)
+- [x] T022 [P] [US2] Prueba «Fuera de servicio»: dada una jaula libre, cuando se pone fuera de servicio, entonces no se ofrece para ingresos ni traslados hasta reactivarla (`test/e2e/gestionar-jaulas-y-tarifas-de-estancia.e2e-spec.ts`)
+- [x] T023 [P] [US2] Prueba «Reactivar»: dada una jaula fuera de servicio, cuando se reactiva, entonces queda `ACTIVA` y vuelve a ofrecerse para ingresos y traslados (`test/e2e/gestionar-jaulas-y-tarifas-de-estancia.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T024 [US2] `PATCH /admin/jaulas/{jaulaId}/estado` (Fuera de servicio, reactivar o archivar): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `JAULA_NO_ENCONTRADA`, `JAULA_OCUPADA`, `VERSION_EN_CONFLICTO`
-- [ ] T025 [US2] Puerto `OcupacionJaulasPort` con adaptador que responde "libre"; M2-012 lo reemplaza por el adaptador sobre `tramo_hospitalizacion`
-- [ ] T026 [US2] Transiciones de `PATCH /admin/jaulas/{jaulaId}/estado`: `ACTIVA` ↔ `FUERA_DE_SERVICIO` (reactivar solo desde `FUERA_DE_SERVICIO`) y `ACTIVA` o `FUERA_DE_SERVICIO` → `ARCHIVADA`; desde `ARCHIVADA` no hay salida y la jaula responde `JAULA_NO_ENCONTRADA`
+- [x] T024 [US2] `PATCH /admin/jaulas/{jaulaId}/estado` (Fuera de servicio, reactivar o archivar): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `JAULA_NO_ENCONTRADA`, `JAULA_OCUPADA`, `VERSION_EN_CONFLICTO`
+- [x] T025 [US2] Puerto `OcupacionJaulasPort` con adaptador que responde "libre"; M2-012 lo reemplaza por el adaptador sobre `tramo_hospitalizacion`. Adaptador libre registrado y comportamiento de ocupación verificado en e2e con un doble del puerto.
+- [x] T026 [US2] Transiciones de `PATCH /admin/jaulas/{jaulaId}/estado`: `ACTIVA` ↔ `FUERA_DE_SERVICIO` (reactivar solo desde `FUERA_DE_SERVICIO`) y `ACTIVA` o `FUERA_DE_SERVICIO` → `ARCHIVADA`; desde `ARCHIVADA` no hay salida y la jaula responde `JAULA_NO_ENCONTRADA`
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -337,10 +338,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T027 Cubrir con prueba y código: Una tarifa 0 es válida (por ejemplo, una jaula de cortesía).
-- [ ] T028 Cubrir con prueba y código: Reactivar es para una jaula fuera de servicio; una jaula archivada no vuelve a usarse y su historial se conserva.
-- [ ] T029 Cubrir con prueba y código: No se cambia el área ni el tamaño máximo de una jaula ocupada (la tarifa sí).
-- [ ] T030 Cubrir con prueba y código: El código de una jaula es único solo entre las jaulas no archivadas de la sede: si una jaula se archivó, se puede crear una nueva con el mismo código. — *técnico*: índice único parcial `WHERE estado <> 'ARCHIVADA'` sobre (`clinica_id`, `sede_id`, `codigo`)
+- [x] T027 Cubrir con prueba y código: Una tarifa 0 es válida (por ejemplo, una jaula de cortesía).
+- [x] T028 Cubrir con prueba y código: Reactivar es para una jaula fuera de servicio; una jaula archivada no vuelve a usarse y su historial se conserva.
+- [x] T029 Cubrir con prueba y código: No se cambia el área ni el tamaño máximo de una jaula ocupada (la tarifa sí).
+- [x] T030 Cubrir con prueba y código: El código de una jaula es único solo entre las jaulas no archivadas de la sede: si una jaula se archivó, se puede crear una nueva con el mismo código. — *técnico*: índice único parcial `WHERE estado <> 'ARCHIVADA'` sobre (`clinica_id`, `sede_id`, `codigo`) La e2e verifica la reutilización del código y el índice parcial pasó en PostgreSQL.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -348,11 +349,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T031 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T032 Verificar NFR-001 — Los importes se manejan como decimales exactos.
-- [ ] T033 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T034 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-002-gestionar-jaulas-y-tarifas-de-estancia.md` con `docs/test-case-template.md`
-- [ ] T035 Revisar la marca `// Feature M2-002` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T031 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T032 Verificar NFR-001 — Los importes se manejan como decimales exactos.
+- [ ] T033 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature **Pendiente.** SC-001 comprobado en local. SC-002 depende de tramos abiertos de M2-012 y M2-014.
+- [x] T034 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-002-gestionar-jaulas-y-tarifas-de-estancia.md` con `docs/test-case-template.md`
+- [x] T035 Revisar la marca `// Feature M2-002` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -386,3 +387,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
 - Decisión de diseño (por confirmar con el equipo): el código de una jaula es único solo entre las jaulas no archivadas de la sede (índice único parcial), igual que los códigos de servicio de M1-002; así se puede crear una jaula nueva con el código de una archivada.
+- **Decisión de diseño (por confirmar con el equipo).** Como en M1-002, el historial empieza con el primer cambio de tarifa o categoría. El alta establece los valores iniciales.
+- **Decisión de diseño (por confirmar con el equipo).** PUT y PATCH devuelven `{ version }`. Si el estado solicitado ya es el vigente, PATCH conserva la versión y la auditoría tras validar la versión recibida.
+- **Decisión de diseño (por confirmar con el equipo).** La pantalla usa el selector de sede activa de Agenda. El listado administrativo consulta la sede indicada dentro de la clínica del token. El alta exige una sede activa en la copia de M2-001.
+- **Decisión de diseño (por confirmar con el equipo).** El historial de una jaula archivada de la clínica se consulta en modo de solo lectura. Las solicitudes para editarla o cambiar su estado devuelven `JAULA_NO_ENCONTRADA`.
+- **Decisión de diseño (por confirmar con el equipo).** El dominio aplica el máximo de `numeric(12,2)`.
+- **Decisión de diseño (por confirmar con el equipo).** Los cuatro errores propios se agrupan en `jaulas.error.ts`, siguiendo el patrón de `horarios.error.ts` de M2-001.
+- La ocupación se consulta sin bloqueo y el adaptador libre ignora la transacción. Al registrar un ingreso o traslado, M2-012 y M2-014 deben comprobar dentro de la misma transacción que la jaula está `ACTIVA` y serializar la operación con los cambios de estado mediante un bloqueo de la fila de la jaula o mediante su versión.
+- Las dos integraciones añadidas en la auditoría, «Sede inactiva» y «Orden del historial», y la migración ajustada con `@updatedAt` pasaron en PostgreSQL (32 de 32).

@@ -1,3 +1,4 @@
+<!-- Feature M2-003 -->
 # Implementation Plan: Consultar paciente y tutor (M1)
 
 **Date**: 2026-11-26  
@@ -87,7 +88,7 @@ test/
 │   └── citas/
 │       └── consultar-paciente-y-tutor-m1.service.spec.ts
 └── contract/
-    └── s-m1-01.client.contract-spec.ts
+    └── s-m1-01.client.contract.spec.ts
 ```
 
 **Structure Decision**: Cliente de otro módulo: puerto de salida en `domain/ports/out` y adaptador HTTP en `infrastructure/adapters/out/http`; el resto del módulo usa solo el puerto. Todo archivo nuevo empieza con `// Feature M2-003`.
@@ -162,11 +163,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M2-003-consultar-paciente-y-tutor-m1` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/citas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T003 Agregar `PACIENTES_BASE_URL` y `PACIENTES_TIMEOUT_MS` a `.env.example` y a la validación de configuración
+- [ ] T001 Crear la rama `feature/M2-003-consultar-paciente-y-tutor-m1` desde `develop`. Jorge gestiona la rama.
+- [x] T002 Registrar en `src/infrastructure/config/citas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T003 Agregar `PACIENTES_BASE_URL` y `PACIENTES_TIMEOUT_MS` a `.env.example` y a la validación de configuración
 
-**Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
+**Checkpoint**: Citas arranca con la configuración de Pacientes.
 
 ---
 
@@ -176,10 +177,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/citas/`: `FichaPaciente` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `MASCOTA_NO_ENCONTRADA` → 404, `MASCOTA_FALLECIDA` → 409
-- [ ] T006 Puerto de entrada `ConsultarPacienteYTutorM1UseCase` y puertos de salida
-- [ ] T007 Puerto y adaptador HTTP para `S-M1-01` con la tabla de traducción de [Integración REST saliente](#integración-rest-saliente)
+- [x] T004 [P] Modelo de dominio en `src/domain/model/citas/`: `FichaPaciente` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `MASCOTA_NO_ENCONTRADA` → 404, `MASCOTA_FALLECIDA` → 409
+- [x] T006 Puerto de entrada `ConsultarPacienteYTutorM1UseCase` y puertos de salida
+- [x] T007 Puerto y adaptador HTTP para `S-M1-01` con la tabla de traducción de [Integración REST saliente](#integración-rest-saliente)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -193,19 +194,19 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Búsqueda»: dado M1 responde dos mascotas para la búsqueda «lun», cuando la recepción busca, entonces recibe las dos con su tutor y su estado — técnico: `q=lun` (`test/contract/s-m1-01.client.contract-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Ficha»: dado Luna con alergia a penicilina, cuando se trae la ficha, entonces llegan la alerta, el tutor, su contacto y `aceptaRecordatorios` (`test/contract/s-m1-01.client.contract-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «No existe»: dado M1 responde `404 MASCOTA_NO_ENCONTRADA`, cuando se trae la ficha, entonces se informa `MASCOTA_NO_ENCONTRADA` sin reintentar (`test/contract/s-m1-01.client.contract-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «M1 caído»: dado M1 no responde a tiempo, cuando se busca, entonces se informa `PACIENTES_NO_DISPONIBLE` — técnico: 500 ms; responde `424 PACIENTES_NO_DISPONIBLE` (`test/contract/s-m1-01.client.contract-spec.ts`)
-- [ ] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/citas/consultar-paciente-y-tutor-m1.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de contrato del cliente de `S-M1-01` contra un stub con 200, 404, 5xx, timeout y cuerpo malformado (`test/contract/s-m1-01.client.contract-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Búsqueda»: dado M1 responde dos mascotas para la búsqueda «lun», cuando la recepción busca, entonces recibe las dos con su tutor y su estado — técnico: `q=lun` (`test/contract/s-m1-01.client.contract.spec.ts`)
+- [x] T009 [P] [US1] Prueba «Ficha»: dado Luna con alergia a penicilina, cuando se trae la ficha, entonces llegan la alerta, el tutor, su contacto y `aceptaRecordatorios` (`test/contract/s-m1-01.client.contract.spec.ts`)
+- [x] T010 [P] [US1] Prueba «No existe»: dado M1 responde `404 MASCOTA_NO_ENCONTRADA`, cuando se trae la ficha, entonces se informa `MASCOTA_NO_ENCONTRADA` sin reintentar (`test/contract/s-m1-01.client.contract.spec.ts`)
+- [x] T011 [P] [US1] Prueba «M1 caído»: dado M1 no responde a tiempo, cuando se busca, entonces se informa `PACIENTES_NO_DISPONIBLE` — técnico: 500 ms; responde `424 PACIENTES_NO_DISPONIBLE` (`test/contract/s-m1-01.client.contract.spec.ts`)
+- [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/citas/consultar-paciente-y-tutor-m1.service.spec.ts`)
+- [x] T013 [P] [US1] Prueba de contrato del cliente de `S-M1-01` contra un stub con 200, 404, 5xx, timeout y cuerpo malformado (`test/contract/s-m1-01.client.contract.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] `GET /api/pacientes/mascotas` (Busca pacientes en M1): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PACIENTES_NO_DISPONIBLE`
-- [ ] T015 [US1] `GET /api/pacientes/mascotas/{mascotaId}` (Ficha con alertas y tutor): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`, `PACIENTES_NO_DISPONIBLE`
-- [ ] T016 [US1] Puerto `PacientesPort` y adaptador `PacientesHttpClient`; prueba de contrato contra un stub con los ejemplos de S-M1-01
-- [ ] T017 [US1] Regla de dominio `MascotaAtendible` (lanza `MASCOTA_FALLECIDA`) que reutilizan M2-005 y M2-012
+- [x] T014 [US1] `GET /api/pacientes/mascotas` (Busca pacientes en M1): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PACIENTES_NO_DISPONIBLE`
+- [x] T015 [US1] `GET /api/pacientes/mascotas/{mascotaId}` (Ficha con alertas y tutor): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `MASCOTA_NO_ENCONTRADA`, `PACIENTES_NO_DISPONIBLE`
+- [x] T016 [US1] Puerto `PacientesPort` y adaptador `PacientesHttpClient`; prueba de contrato contra un stub con los ejemplos de S-M1-01
+- [x] T017 [US1] Regla de dominio `MascotaAtendible` (lanza `MASCOTA_FALLECIDA`) que reutilizan M2-005 y M2-012
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -215,8 +216,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T018 Cubrir con prueba y código: Una respuesta de M1 con datos mal formados se trata como `PACIENTES_NO_DISPONIBLE`. — *técnico*: respuesta `200` con estructura inválida
-- [ ] T019 Cubrir con prueba y código: M2 no guarda la ficha: solo copia en la cita o la hospitalización lo que muestra.
+- [x] T018 Cubrir con prueba y código: Una respuesta de M1 con datos mal formados se trata como `PACIENTES_NO_DISPONIBLE`. — *técnico*: respuesta `200` con estructura inválida
+- [ ] T019 Cubrir con prueba y código: M2 no guarda la ficha: solo copia en la cita o la hospitalización lo que muestra. Las consultas sucesivas al puerto están verificadas. Falta comprobar la copia al implementar M2-005 y M2-012.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -224,11 +225,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T020 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T021 Verificar NFR-001 — Resiliencia: si M1 falla varias veces seguidas, la agenda deja de consultarlo un momento y vuelve a intentarlo después. — *técnico*: el circuito se abre tras 5 fallos seguidos y prueba a los 30 s
-- [ ] T022 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T023 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-003-consultar-paciente-y-tutor-m1.md` con `docs/test-case-template.md`
-- [ ] T024 Revisar la marca `// Feature M2-003` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T020 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T021 Verificar NFR-001 — Resiliencia: si M1 falla varias veces seguidas, la agenda deja de consultarlo un momento y vuelve a intentarlo después. — *técnico*: el circuito se abre tras 5 fallos seguidos y prueba a los 30 s
+- [x] T022 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T023 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-003-consultar-paciente-y-tutor-m1.md` con `docs/test-case-template.md`
+- [x] T024 Revisar la marca `// Feature M2-003` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -256,6 +257,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - `S-M1-01` lo expone `M1-006` Consultar paciente y tutor (repo `modulo-1-pacientes`); mientras no exista, se prueba con un stub del contrato.
 
 ## Notes
+
+- El puerto expone `obtenerTutor` y propaga el 404 `TUTOR_NO_ENCONTRADO` definido en S-M1-01 para M2-005 y M2-012. Ningún endpoint de M2-003 llama a esta operación.
+- **Decisión de diseño (por confirmar con el equipo).** Un identificador de mascota que no es UUID se informa localmente con el mismo 404 de M1.
+- La configuración existente de Pacientes cubre T003. La prueba del entorno comprueba el timeout predeterminado de 500 ms y la validación de URL y timeout.
+- T017 se verifica en el dominio. La regla se aplicará al agendar en M2-005 y al hospitalizar en M2-012.
 
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.

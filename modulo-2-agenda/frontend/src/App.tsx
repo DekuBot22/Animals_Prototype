@@ -1,0 +1,66 @@
+// Feature BASE
+// Feature M2-001
+// Feature M2-002
+import { ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useAuth } from './auth/AuthContext';
+import { AppLayout } from './components/layout/AppLayout';
+import { Notice } from './components/ui/Notice';
+import { pantallasDe, puedeVer, RUTA_HORARIOS, RUTA_JAULAS } from './lib/roles';
+import { GestionarHorariosDeVeterinariosPage } from './pages/horarios/GestionarHorariosDeVeterinariosPage';
+import { GestionarJaulasYTarifasDeEstanciaPage } from './pages/hospitalizacion/GestionarJaulasYTarifasDeEstanciaPage';
+import { AccesoPage } from './pages/identidad/AccesoPage';
+
+// Sin sesión todo lleva al acceso, que manda al usuario al inicio de sesión único de M0.
+function RequiereSesion({ children }: { children: ReactNode }) {
+  const { sesion } = useAuth();
+  const location = useLocation();
+  if (!sesion) {
+    return <Navigate to="/acceso" replace state={{ desde: location.pathname + location.search }} />;
+  }
+  return <>{children}</>;
+}
+
+function Inicio() {
+  const { sesion } = useAuth();
+  const primera = sesion ? pantallasDe(sesion.roles)[0] : undefined;
+  if (primera) return <Navigate to={primera.ruta} replace />;
+  return <Notice variant="info" title="Sin pantallas en Agenda" />;
+}
+
+function Horarios() {
+  const { sesion } = useAuth();
+  return sesion && puedeVer(sesion.roles, RUTA_HORARIOS) ? (
+    <GestionarHorariosDeVeterinariosPage key={sesion.clinicaId} />
+  ) : (
+    <Navigate to="/" replace />
+  );
+}
+
+function Jaulas() {
+  const { sesion } = useAuth();
+  return sesion && puedeVer(sesion.roles, RUTA_JAULAS) ? (
+    <GestionarJaulasYTarifasDeEstanciaPage key={sesion.clinicaId} />
+  ) : (
+    <Navigate to="/" replace />
+  );
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/acceso" element={<AccesoPage />} />
+      <Route
+        element={
+          <RequiereSesion>
+            <AppLayout />
+          </RequiereSesion>
+        }
+      >
+        <Route path={RUTA_HORARIOS} element={<Horarios />} />
+        <Route path={RUTA_JAULAS} element={<Jaulas />} />
+        <Route path="*" element={<Inicio />} />
+      </Route>
+    </Routes>
+  );
+}
