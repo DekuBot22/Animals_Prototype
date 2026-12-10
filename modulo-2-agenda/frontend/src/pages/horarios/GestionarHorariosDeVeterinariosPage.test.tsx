@@ -1,4 +1,5 @@
 // Feature M2-001
+// Feature M2-005
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
@@ -66,7 +67,7 @@ it('carga horarios y sincroniza con Agenda al abrir la pantalla', async () => {
 it('un usuario de recepción no ve la pantalla ni hace peticiones de administración', async () => {
   const llamadas = instalarFetch(rutas);
   renderizarApp(RUTA_HORARIOS, sesionDePrueba({ roles: ['RECEPCIONISTA'] }));
-  expect(await screen.findByText('Sin pantallas en Agenda')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Agendar cita' })).toBeInTheDocument();
   expect(llamadas.some((llamada) => llamada.path.startsWith('/admin/'))).toBe(false);
 });
 
@@ -203,7 +204,9 @@ it('muestra al retirado en solo lectura y permite quitar todas sus franjas', asy
   await userEvent.click(screen.getByRole('button', { name: 'Quitar todas las franjas' }));
   expect(await screen.findByText('Sin franjas semanales')).toBeInTheDocument();
   expect(screen.getByText('Luna · 21 dic 2026 · 09:00')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Quitar todas las franjas' })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Quitar todas las franjas' }),
+  ).not.toBeInTheDocument();
   expect(llamadas.find((llamada) => llamada.method === 'PUT')).toMatchObject({
     path: '/admin/veterinarios/vet-1/franjas',
     body: { franjas: [], version: 1 },
@@ -224,7 +227,9 @@ it('oculta Quitar todas las franjas para un retirado cuando muestra la copia loc
   });
   expect(await screen.findByText('Veterinario inactivo en M0')).toBeInTheDocument();
   expect(screen.getByText('Lunes, 08:00–12:00, Centro')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Quitar todas las franjas' })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Quitar todas las franjas' }),
+  ).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Guardar franjas' })).not.toBeInTheDocument();
 });
 

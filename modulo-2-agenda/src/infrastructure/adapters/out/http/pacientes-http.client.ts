@@ -1,4 +1,5 @@
 // Feature M2-003
+// Feature M2-005
 // Feature M2-004
 import { ErrorDominio } from '../../../../domain/errors/error-dominio';
 import { MascotaNoEncontradaError } from '../../../../domain/errors/mascota-no-encontrada.error';
@@ -12,10 +13,10 @@ import type {
 import type { ClienteHttpBase, SolicitudHttp } from './cliente-http-base';
 import {
   datosTutorDesde,
+  detalleServicioDesde,
   fichaPacienteDesde,
   listaServiciosDesde,
   paginaPacientesDesde,
-  resumenServicioDesde,
 } from './contrato-pacientes';
 
 const ERRORES_DE_NEGOCIO = new Map<string, () => ErrorDominio>([
@@ -44,10 +45,7 @@ export class PacientesHttpClient implements PacientesPort {
   }
 
   obtenerServicio(servicioId: string) {
-    return this.get('/api/servicios/' + encodeURIComponent(servicioId), (cuerpo) => {
-      const { codigo, nombre, duracionMin } = resumenServicioDesde(cuerpo);
-      return { codigo, nombre, duracionMin };
-    });
+    return this.get('/api/servicios/' + encodeURIComponent(servicioId), detalleServicioDesde);
   }
 
   private async get<T>(

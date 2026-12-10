@@ -1,4 +1,5 @@
 // Feature M2-001
+// Feature M2-006
 import { randomUUID } from 'node:crypto';
 import { VersionEnConflictoError } from '../../src/domain/errors/error-dominio';
 import type {
@@ -72,8 +73,18 @@ export class HorariosEnMemoria implements HorariosRepositoryPort {
     return copia;
   }
 
-  async listarAgendas(clinicaId: string, sedeId?: string) {
+  async listarAgendas(
+    clinicaId: string,
+    sedeId?: string,
+    opciones?: { incluirHistoricas: boolean },
+  ) {
     const agendas = [...this.copias(clinicaId).agendas.values()];
+    if (sedeId && opciones?.incluirHistoricas) {
+      return agendas.map((agenda) => ({
+        ...agenda,
+        franjas: agenda.franjas.filter((franja) => franja.sedeId === sedeId),
+      }));
+    }
     return sedeId
       ? agendas.filter(
           (a) =>

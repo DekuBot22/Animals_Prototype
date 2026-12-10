@@ -1,4 +1,5 @@
 // Feature M2-001
+// Feature M2-005
 import { Module } from '@nestjs/common';
 import { GestionarHorariosDeVeterinariosService } from '../../application/services/horarios/gestionar-horarios-de-veterinarios.service';
 import { GESTIONAR_HORARIOS_USE_CASE } from '../../domain/ports/in/horarios/gestionar-horarios-de-veterinarios.use-case';
@@ -18,7 +19,7 @@ import { PLATAFORMA_PORT, type PlataformaPort } from '../../domain/ports/out/pla
 import { GestionarHorariosDeVeterinariosController } from '../adapters/in/http/horarios/gestionar-horarios-de-veterinarios.controller';
 import { FabricaClientesHttp } from '../adapters/out/http/fabrica-clientes-http';
 import { PlataformaHttpClient } from '../adapters/out/http/plataforma-http.client';
-import { CitasEnRangoVacio } from '../adapters/out/persistence/horarios/citas-en-rango-vacio.adapter';
+import { PrismaCitaRepository } from '../adapters/out/persistence/citas/prisma-cita.repository';
 import { PrismaHorariosRepository } from '../adapters/out/persistence/horarios/prisma-horarios.repository';
 import { NucleoModule } from './nucleo.module';
 
@@ -29,7 +30,8 @@ export const RELOJ_HORARIOS = Symbol('RELOJ_HORARIOS');
   controllers: [GestionarHorariosDeVeterinariosController],
   providers: [
     { provide: HORARIOS_REPOSITORY, useClass: PrismaHorariosRepository },
-    { provide: CITAS_EN_RANGO_PORT, useClass: CitasEnRangoVacio },
+    PrismaCitaRepository,
+    { provide: CITAS_EN_RANGO_PORT, useExisting: PrismaCitaRepository },
     { provide: RELOJ_HORARIOS, useValue: () => new Date() },
     {
       provide: PLATAFORMA_PORT,
@@ -55,6 +57,6 @@ export const RELOJ_HORARIOS = Symbol('RELOJ_HORARIOS');
       ],
     },
   ],
-  exports: [HORARIOS_REPOSITORY],
+  exports: [HORARIOS_REPOSITORY, PrismaCitaRepository, RELOJ_HORARIOS],
 })
 export class HorariosModule {}

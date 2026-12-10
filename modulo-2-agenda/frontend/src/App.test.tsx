@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M2-005
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,9 +68,9 @@ describe('acceso con inicio de sesión único', () => {
     expect(ir).not.toHaveBeenCalled();
   });
 
-  it('una sesión de Agenda ve el menú vacío mientras llegan las pantallas', async () => {
+  it('un rol sin pantallas de Agenda ve el menú vacío', async () => {
     instalarFetch(sinSedes);
-    renderizarApp('/', sesionDePrueba({ roles: ['RECEPCIONISTA'] }));
+    renderizarApp('/', sesionDePrueba({ roles: ['CAJERO'] }));
     expect(await screen.findByText('Sin pantallas de Agenda para su rol.')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });

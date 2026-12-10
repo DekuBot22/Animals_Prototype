@@ -1,4 +1,6 @@
 // Feature BASE
+// Feature M2-006
+// Feature M2-005
 // Feature M2-001
 // Feature M2-002
 import { ReactNode } from 'react';
@@ -6,7 +8,17 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { Notice } from './components/ui/Notice';
-import { pantallasDe, puedeVer, RUTA_HORARIOS, RUTA_JAULAS } from './lib/roles';
+import {
+  pantallasDe,
+  puedeVer,
+  puedeProgramarCitas,
+  RUTA_AGENDA,
+  RUTA_AGENDAR_CITA,
+  RUTA_HORARIOS,
+  RUTA_JAULAS,
+} from './lib/roles';
+import { ConsultarAgendaPage } from './pages/citas/ConsultarAgendaPage';
+import { AgendarCitaPage } from './pages/citas/AgendarCitaPage';
 import { GestionarHorariosDeVeterinariosPage } from './pages/horarios/GestionarHorariosDeVeterinariosPage';
 import { GestionarJaulasYTarifasDeEstanciaPage } from './pages/hospitalizacion/GestionarJaulasYTarifasDeEstanciaPage';
 import { AccesoPage } from './pages/identidad/AccesoPage';
@@ -46,6 +58,36 @@ function Jaulas() {
   );
 }
 
+function AgendarCita() {
+  const { sesion } = useAuth();
+  if (!sesion || !puedeVer(sesion.roles, RUTA_AGENDAR_CITA)) return <Navigate to="/" replace />;
+  const puedeProgramar = puedeProgramarCitas(sesion.roles);
+  return (
+    <AgendarCitaPage
+      key={`${sesion.clinicaId}-${puedeProgramar}`}
+      puedeProgramar={puedeProgramar}
+      zona={sesion.zonaHoraria}
+    />
+  );
+}
+
+function Agenda() {
+  const { sesion } = useAuth();
+  if (!sesion || !puedeVer(sesion.roles, RUTA_AGENDA)) return <Navigate to="/" replace />;
+  const puedeProgramar = puedeProgramarCitas(sesion.roles);
+  const propia = !puedeProgramar && sesion.roles.includes('VETERINARIO');
+  return (
+    <ConsultarAgendaPage
+      key={`${sesion.clinicaId}-${sesion.usuarioId}-${propia}-${sesion.zonaHoraria}`}
+      zona={sesion.zonaHoraria}
+      puedeProgramar={puedeProgramar}
+      veterinarioPropio={
+        propia ? { veterinarioId: sesion.usuarioId, nombre: sesion.nombre } : undefined
+      }
+    />
+  );
+}
+
 export function App() {
   return (
     <Routes>
@@ -59,6 +101,8 @@ export function App() {
       >
         <Route path={RUTA_HORARIOS} element={<Horarios />} />
         <Route path={RUTA_JAULAS} element={<Jaulas />} />
+        <Route path={RUTA_AGENDAR_CITA} element={<AgendarCita />} />
+        <Route path={RUTA_AGENDA} element={<Agenda />} />
         <Route path="*" element={<Inicio />} />
       </Route>
     </Routes>

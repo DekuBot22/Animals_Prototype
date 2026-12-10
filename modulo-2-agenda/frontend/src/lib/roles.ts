@@ -1,4 +1,6 @@
 // Feature BASE
+// Feature M2-006
+// Feature M2-005
 // Feature M2-001
 // Feature M2-002
 // Roles de la plataforma (plan de plataforma) y las pantallas de M2 que ve cada uno. Cada feature
@@ -39,13 +41,31 @@ export interface PantallaM2 {
 export const RUTA_HORARIOS = '/configuracion/horarios';
 export const RUTA_JAULAS = '/configuracion/jaulas';
 
+export const RUTA_AGENDA = '/agenda';
+export const RUTA_AGENDAR_CITA = '/agenda/nueva';
+
+export function puedeProgramarCitas(roles: readonly string[]): boolean {
+  return roles.includes('RECEPCIONISTA') || roles.includes('ADMIN_CLINICA');
+}
+
 export const PANTALLAS: PantallaM2[] = [
   { ruta: RUTA_HORARIOS, titulo: 'Horarios de veterinarios', roles: ['ADMIN_CLINICA'] },
   { ruta: RUTA_JAULAS, titulo: 'Jaulas y tarifas', roles: ['ADMIN_CLINICA'] },
+  {
+    ruta: RUTA_AGENDAR_CITA,
+    titulo: 'Agendar cita',
+    roles: ['RECEPCIONISTA', 'ADMIN_CLINICA', 'VETERINARIO'],
+  },
+  { ruta: RUTA_AGENDA, titulo: 'Agenda', roles: ['RECEPCIONISTA', 'ADMIN_CLINICA', 'VETERINARIO'] },
 ];
 
 export function pantallasDe(roles: readonly string[]): PantallaM2[] {
-  return PANTALLAS.filter((pantalla) => pantalla.roles.some((rol) => roles.includes(rol)));
+  return PANTALLAS.filter((pantalla) => pantalla.roles.some((rol) => roles.includes(rol))).map(
+    (pantalla) =>
+      pantalla.ruta === RUTA_AGENDAR_CITA && !puedeProgramarCitas(roles)
+        ? { ...pantalla, titulo: 'Registrar urgencia' }
+        : pantalla,
+  );
 }
 
 export function puedeVer(roles: readonly string[], ruta: string): boolean {

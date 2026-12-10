@@ -1,6 +1,39 @@
 // Feature M2-003
+// Feature M2-007
+// Feature M2-006
+// Feature M2-005
 // Feature M2-004
 import { Module } from '@nestjs/common';
+import { ReprogramarOCancelarCitaService } from '../../application/services/citas/reprogramar-o-cancelar-cita.service';
+import { REPROGRAMAR_O_CANCELAR_CITA } from '../../domain/ports/in/citas/reprogramar-o-cancelar-cita.use-case';
+import {
+  CITA_CAMBIO_REPOSITORY,
+  type CitaCambioRepositoryPort,
+} from '../../domain/ports/out/citas/cita-cambio.repository.port';
+import { ReprogramarOCancelarCitaController } from '../adapters/in/http/citas/reprogramar-o-cancelar-cita.controller';
+import { PrismaCitaCambioRepository } from '../adapters/out/persistence/citas/prisma-cita-cambio.repository';
+import { AgendarCitaService } from '../../application/services/citas/agendar-cita.service';
+import { ConsultarAgendaService } from '../../application/services/citas/consultar-agenda.service';
+import { CONSULTAR_AGENDA } from '../../domain/ports/in/citas/consultar-agenda.use-case';
+import { ConsultarAgendaController } from '../adapters/in/http/citas/consultar-agenda.controller';
+import { AGENDAR_CITA } from '../../domain/ports/in/citas/agendar-cita.use-case';
+import {
+  CITA_REPOSITORY,
+  type CitaRepositoryPort,
+} from '../../domain/ports/out/citas/cita.repository.port';
+import {
+  CONTEXTO_PETICION_PORT,
+  type ContextoPeticionPort,
+} from '../../domain/ports/out/contexto-peticion.port';
+import {
+  HORARIOS_REPOSITORY,
+  type HorariosRepositoryPort,
+} from '../../domain/ports/out/horarios/horarios.repository.port';
+import { TRANSACCION_PORT, type TransaccionPort } from '../../domain/ports/out/transaccion.port';
+import { AgendarCitaController } from '../adapters/in/http/citas/agendar-cita.controller';
+import { PrismaCitaRepository } from '../adapters/out/persistence/citas/prisma-cita.repository';
+import { HorariosModule, RELOJ_HORARIOS } from './horarios.module';
+import { NucleoModule } from './nucleo.module';
 import { ConsultarCatalogoDeServiciosM1Service } from '../../application/services/citas/consultar-catalogo-de-servicios-m1.service';
 import { ConsultarPacienteYTutorM1Service } from '../../application/services/citas/consultar-paciente-y-tutor-m1.service';
 import { CONSULTAR_CATALOGO_DE_SERVICIOS_M1 } from '../../domain/ports/in/citas/consultar-catalogo-de-servicios-m1.use-case';
@@ -12,8 +45,72 @@ import { FabricaClientesHttp } from '../adapters/out/http/fabrica-clientes-http'
 import { PacientesHttpClient } from '../adapters/out/http/pacientes-http.client';
 
 @Module({
-  controllers: [ConsultarPacienteYTutorM1Controller, ConsultarCatalogoDeServiciosM1Controller],
+  imports: [NucleoModule, HorariosModule],
+  controllers: [
+    ConsultarPacienteYTutorM1Controller,
+    ConsultarCatalogoDeServiciosM1Controller,
+    AgendarCitaController,
+    ConsultarAgendaController,
+    ReprogramarOCancelarCitaController,
+  ],
   providers: [
+    { provide: CITA_REPOSITORY, useExisting: PrismaCitaRepository },
+    { provide: CITA_CAMBIO_REPOSITORY, useClass: PrismaCitaCambioRepository },
+    {
+      provide: REPROGRAMAR_O_CANCELAR_CITA,
+      inject: [
+        CONTEXTO_PETICION_PORT,
+        CITA_REPOSITORY,
+        CITA_CAMBIO_REPOSITORY,
+        HORARIOS_REPOSITORY,
+        TRANSACCION_PORT,
+        RELOJ_HORARIOS,
+      ],
+      useFactory: (
+        contexto: ContextoPeticionPort,
+        citas: CitaRepositoryPort,
+        historial: CitaCambioRepositoryPort,
+        horarios: HorariosRepositoryPort,
+        transaccion: TransaccionPort,
+        ahora: () => Date,
+      ) =>
+        new ReprogramarOCancelarCitaService(
+          contexto,
+          citas,
+          historial,
+          horarios,
+          transaccion,
+          ahora,
+        ),
+    },
+    {
+      provide: CONSULTAR_AGENDA,
+      inject: [CONTEXTO_PETICION_PORT, CITA_REPOSITORY, HORARIOS_REPOSITORY],
+      useFactory: (
+        contexto: ContextoPeticionPort,
+        citas: CitaRepositoryPort,
+        horarios: HorariosRepositoryPort,
+      ) => new ConsultarAgendaService(contexto, citas, horarios),
+    },
+    {
+      provide: AGENDAR_CITA,
+      inject: [
+        CONTEXTO_PETICION_PORT,
+        PACIENTES_PORT,
+        HORARIOS_REPOSITORY,
+        CITA_REPOSITORY,
+        TRANSACCION_PORT,
+        RELOJ_HORARIOS,
+      ],
+      useFactory: (
+        contexto: ContextoPeticionPort,
+        pacientes: PacientesPort,
+        horarios: HorariosRepositoryPort,
+        citas: CitaRepositoryPort,
+        transaccion: TransaccionPort,
+        ahora: () => Date,
+      ) => new AgendarCitaService(contexto, pacientes, horarios, citas, transaccion, ahora),
+    },
     {
       provide: PACIENTES_PORT,
       inject: [FabricaClientesHttp],

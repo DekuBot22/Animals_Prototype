@@ -1,4 +1,5 @@
 # Implementation Plan: Reprogramar o cancelar cita
+<!-- Feature M2-007 -->
 
 **Date**: 2026-11-26  
 **Spec**: [reprogramar_o_cancelar_cita.md](../1-functional/reprogramar_o_cancelar_cita.md)  
@@ -158,6 +159,8 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 | 400 | `CITA_EN_EL_PASADO` | No se agenda en una hora que ya pasó. |
 | 409 | `VERSION_EN_CONFLICTO` | Otra persona modificó el recurso; recárguelo y vuelva a intentar. |
 
+**Nota.** También responde 400 `DATOS_INVALIDOS` si el inicio es inválido o coincide con el actual y se mantiene el mismo veterinario.
+
 ### `PATCH /api/citas/{citaId}/cancelar` — Cancela
 
 **Roles**: `RECEPCIONISTA`, `ADMIN_CLINICA` · **Historia**: US2
@@ -207,9 +210,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M2-007-reprogramar-o-cancelar-cita` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_reprogramar_o_cancelar_cita` con `cita_cambio` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/citas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M2-007-reprogramar-o-cancelar-cita` desde `develop`. Jorge gestiona la rama.
+- [x] T002 Migración Prisma `<fecha>_reprogramar_o_cancelar_cita` con `cita_cambio` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración escrita y esquema validado. Verificado por el orquestador el 10-dic-2026 con `_orquestacion/pruebas-reales.ps1` (integración 50 de 50: la migración se aplica en limpio).
+- [x] T003 Registrar en `src/infrastructure/config/citas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -221,10 +224,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/citas/`: `CambioCita` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TRANSICION_NO_PERMITIDA` → 409. Reutiliza `CITA_NO_ENCONTRADA` (M2-006), `VETERINARIO_NO_ENCONTRADO` (M2-001), `FUERA_DE_HORARIO` (M2-005), `HORARIO_OCUPADO` (M2-005), `MASCOTA_CON_CITA_EN_ESE_HORARIO` (M2-005), `CITA_EN_EL_PASADO` (M2-005)
-- [ ] T006 Puerto de entrada `ReprogramarOCancelarCitaUseCase` y puertos de salida (acceso a datos de `cita_cambio`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/citas/`: `CambioCita` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TRANSICION_NO_PERMITIDA` → 409. Reutiliza `CITA_NO_ENCONTRADA` (M2-006), `VETERINARIO_NO_ENCONTRADO` (M2-001), `FUERA_DE_HORARIO` (M2-005), `HORARIO_OCUPADO` (M2-005), `MASCOTA_CON_CITA_EN_ESE_HORARIO` (M2-005), `CITA_EN_EL_PASADO` (M2-005)
+- [x] T006 Puerto de entrada `ReprogramarOCancelarCitaUseCase` y puertos de salida (acceso a datos de `cita_cambio`)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Pruebas unitarias de los filtros y e2e de aislamiento aprobadas. Verificado por el orquestador el 10-dic-2026 con `_orquestacion/pruebas-reales.ps1` (integración 50 de 50; sin `clinica_id` en el UPDATE falla la prueba de aislamiento, ruptura restaurada con el mismo SHA-256).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -238,19 +241,19 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Reprogramar»: dada una cita `PROGRAMADA` a las 10:00, cuando se mueve a las 15:00 del mismo veterinario, entonces queda a las 15:00 y el historial guarda la hora anterior (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Espacio ocupado»: dado otra cita a las 15:00, cuando se intenta mover allí, entonces se rechaza con `HORARIO_OCUPADO` (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Ya en sala»: dada una cita `EN_SALA`, cuando se intenta reprogramar, entonces se rechaza con `TRANSICION_NO_PERMITIDA` (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Historial»: dada una cita reprogramada de las 10:00 a las 15:00 y luego cancelada por solicitud del tutor, cuando se consulta su historial, entonces se ven la reprogramación, con la hora anterior, y la cancelación, con su motivo, cada una con quién la hizo y cuándo (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/citas/reprogramar-o-cancelar-cita.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/citas/reprogramar-o-cancelar-cita.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Reprogramar»: dada una cita `PROGRAMADA` a las 10:00, cuando se mueve a las 15:00 del mismo veterinario, entonces queda a las 15:00 y el historial guarda la hora anterior (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Espacio ocupado»: dado otra cita a las 15:00, cuando se intenta mover allí, entonces se rechaza con `HORARIO_OCUPADO` (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Ya en sala»: dada una cita `EN_SALA`, cuando se intenta reprogramar, entonces se rechaza con `TRANSICION_NO_PERMITIDA` (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Historial»: dada una cita reprogramada de las 10:00 a las 15:00 y luego cancelada por solicitud del tutor, cuando se consulta su historial, entonces se ven la reprogramación, con la hora anterior, y la cancelación, con su motivo, cada una con quién la hizo y cuándo (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`)
+- [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/citas/reprogramar-o-cancelar-cita.service.spec.ts`)
+- [x] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/citas/reprogramar-o-cancelar-cita.repository.spec.ts`). Verificado por el orquestador el 10-dic-2026 con `_orquestacion/pruebas-reales.ps1` (integración 50 de 50).
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] `PATCH /api/citas/{citaId}/reprogramar` (Reprograma): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `CITA_NO_ENCONTRADA`, `TRANSICION_NO_PERMITIDA`, `VETERINARIO_NO_ENCONTRADO`, `FUERA_DE_HORARIO`, `HORARIO_OCUPADO`, `MASCOTA_CON_CITA_EN_ESE_HORARIO`, `CITA_EN_EL_PASADO`, `VERSION_EN_CONFLICTO`
-- [ ] T015 [US1] Máquina de estados de `Cita` en el dominio con las transiciones manuales permitidas (M2-007, M2-008, M2-009) y las de M2-011; M2-010 usa una operación aparte `registrarAtencion()` que registra un hecho y acepta cualquier estado salvo `ATENDIDA`
-- [ ] T016 [US1] Al reprogramar, actualizar `agendada_en` = ahora (regla de las 3 horas del recordatorio, M2-017); `zona_horaria` de la cita no cambia
-- [ ] T017 [US1] Componente `ReprogramarOCancelarCita` dentro de la pantalla de M2-006 (`/agenda`), visible solo cuando aplica
+- [x] T014 [US1] `PATCH /api/citas/{citaId}/reprogramar` (Reprograma): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `CITA_NO_ENCONTRADA`, `TRANSICION_NO_PERMITIDA`, `VETERINARIO_NO_ENCONTRADO`, `FUERA_DE_HORARIO`, `HORARIO_OCUPADO`, `MASCOTA_CON_CITA_EN_ESE_HORARIO`, `CITA_EN_EL_PASADO`, `VERSION_EN_CONFLICTO`
+- [x] T015 [US1] Máquina de estados de `Cita` en el dominio con las transiciones manuales permitidas (M2-007, M2-008, M2-009) y las de M2-011; M2-010 usa una operación aparte `registrarAtencion()` que registra un hecho y acepta cualquier estado salvo `ATENDIDA`. La implementación de esa operación pertenece a M2-010.
+- [x] T016 [US1] Al reprogramar, actualizar `agendada_en` = ahora (regla de las 3 horas del recordatorio, M2-017); `zona_horaria` de la cita no cambia
+- [x] T017 [US1] Componente `ReprogramarOCancelarCita` dentro de la pantalla de M2-006 (`/agenda`), visible solo cuando aplica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -264,13 +267,13 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T018 [P] [US2] Prueba «Cancelar»: dada una cita `PROGRAMADA`, cuando se cancela por solicitud del tutor, entonces queda `CANCELADA`, el espacio se libera y no se envía recordatorio (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`)
-- [ ] T019 [P] [US2] Prueba «Atendida»: dada una cita `ATENDIDA`, cuando se intenta cancelar, entonces se rechaza con `TRANSICION_NO_PERMITIDA` (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`)
+- [ ] T018 [P] [US2] Prueba «Cancelar»: dada una cita `PROGRAMADA`, cuando se cancela por solicitud del tutor, entonces queda `CANCELADA`, el espacio se libera y no se envía recordatorio (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`). La e2e confirma que se libera, se excluye de las activas y se puede agendar otra cita. Falta comprobar el envío con M2-017.
+- [x] T019 [P] [US2] Prueba «Atendida»: dada una cita `ATENDIDA`, cuando se intenta cancelar, entonces se rechaza con `TRANSICION_NO_PERMITIDA` (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T020 [US2] `PATCH /api/citas/{citaId}/cancelar` (Cancela): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `CITA_NO_ENCONTRADA`, `TRANSICION_NO_PERMITIDA`, `VERSION_EN_CONFLICTO`
-- [ ] T021 [US2] `GET /api/citas/{citaId}/cambios` (Historial de cambios): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `CITA_NO_ENCONTRADA`
+- [x] T020 [US2] `PATCH /api/citas/{citaId}/cancelar` (Cancela): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `CITA_NO_ENCONTRADA`, `TRANSICION_NO_PERMITIDA`, `VERSION_EN_CONFLICTO`
+- [x] T021 [US2] `GET /api/citas/{citaId}/cambios` (Historial de cambios): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `CITA_NO_ENCONTRADA`
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -280,10 +283,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T022 Cubrir con prueba y código: Solo se reprograma una cita `PROGRAMADA`; se cancela una `PROGRAMADA` o `EN_SALA`.
-- [ ] T023 Cubrir con prueba y código: Si ya se había enviado el recordatorio y la cita se reprograma, M2-017 envía uno nuevo para la nueva hora.
-- [ ] T024 Cubrir con prueba y código: Quien cancela a mano elige entre solicitud del tutor, decisión de la clínica u otro (con una observación). El motivo «mascota inactivada» lo pone solo el sistema cuando cancela por el fallecimiento de la mascota (M2-011) y no se puede elegir aquí.
-- [ ] T025 Cubrir con prueba y código: Estos son cambios manuales: reprogramar solo desde `PROGRAMADA` y cancelar solo desde `PROGRAMADA` o `EN_SALA`. Cerrar una cita porque la atención ya ocurrió es otra cosa (M2-010).
+- [x] T022 Cubrir con prueba y código: Solo se reprograma una cita `PROGRAMADA`; se cancela una `PROGRAMADA` o `EN_SALA`.
+- [ ] T023 Cubrir con prueba y código: Si ya se había enviado el recordatorio y la cita se reprograma, M2-017 envía uno nuevo para la nueva hora. El cambio de `agendada_en` pasó en e2e. El envío depende de M2-017.
+- [x] T024 Cubrir con prueba y código: Quien cancela a mano elige entre solicitud del tutor, decisión de la clínica u otro (con una observación). El motivo «mascota inactivada» lo pone solo el sistema cuando cancela por el fallecimiento de la mascota (M2-011) y no se puede elegir aquí.
+- [x] T025 Cubrir con prueba y código: Estos son cambios manuales: reprogramar solo desde `PROGRAMADA` y cancelar solo desde `PROGRAMADA` o `EN_SALA`. Cerrar una cita porque la atención ya ocurrió es otra cosa (M2-010).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -291,11 +294,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T026 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T027 Verificar NFR-001 — Concurrencia: si dos personas cambian la misma cita a la vez, la segunda recibe un aviso y no se crean cruces. — *técnico*: control de versión y la misma restricción de exclusión de M2-005
-- [ ] T028 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T029 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-007-reprogramar-o-cancelar-cita.md` con `docs/test-case-template.md`
-- [ ] T030 Revisar la marca `// Feature M2-007` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T026 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T027 Verificar NFR-001 — Concurrencia: si dos personas cambian la misma cita a la vez, la segunda recibe un aviso y no se crean cruces. — *técnico*: control de versión y la misma restricción de exclusión de M2-005. Pasó la comprobación de versión y la traducción de `23P01` con dobles. Verificado por el orquestador el 10-dic-2026 con `_orquestacion/pruebas-reales.ps1` (integración 50 de 50: carreras de versión, veterinario y mascota sin cruces ni interbloqueos; sin bloqueo de fila ni condición de versión falla «Dos cambios simultáneos en la misma cita dan exactamente un VERSION_EN_CONFLICTO», ruptura restaurada con el mismo SHA-256).
+- [x] T028 Medir los criterios de éxito SC-001 con las pruebas de esta feature. E2e confirma las entradas de historial y Jest verifica el cliente transaccional. Verificado por el orquestador el 10-dic-2026 con `_orquestacion/pruebas-reales.ps1` (integración 50 de 50: si falla el historial se revierte el UPDATE).
+- [x] T029 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-007-reprogramar-o-cancelar-cita.md` con `docs/test-case-template.md`
+- [x] T030 Revisar la marca `// Feature M2-007` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -331,3 +334,17 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+- **Decisión de diseño (por confirmar con el equipo).** Los tres endpoints buscan por clínica, se ejecutan sin sede activa y devuelven `CITA_NO_ENCONTRADA` para un UUID inválido o una sede fuera del token. Horarios y veterinario se validan en la sede guardada.
+- **Decisión de diseño (por confirmar con el equipo).** En los dos `PATCH`, la validación del DTO del cuerpo ocurre antes de validar `citaId`. Un cuerpo que incumple el DTO devuelve 400 `DATOS_INVALIDOS` incluso si la cita no existe o es inaccesible. El error informa solo de los campos inválidos.
+- **Decisión de diseño (por confirmar con el equipo).** Las escrituras bloquean la cita con `SELECT … FOR UPDATE`. Se comprueba existencia y acceso, versión, transición y reglas restantes. El `UPDATE` repite los filtros de clínica, cita y versión e incrementa esta última.
+- **Decisión de diseño (por confirmar con el equipo).** Se reprograman citas programadas con inicio con offset en múltiplos locales de 15 minutos, igual o posterior al reloj. Se conserva la duración, la zona y el veterinario salvo reasignación. Se excluye la propia cita y se rechaza un inicio idéntico con el mismo veterinario. Se conserva la información de Pacientes guardada al agendar. Se actualizan hora, copia del veterinario, `agendada_en`, versión y auditoría.
+- **Decisión de diseño (por confirmar con el equipo).** Cambiar solo el veterinario permite reasignar una cita de un veterinario inactivo a otro activo con agenda en la sede. La prueba e2e cubre la reasignación de M2-001 T040.
+- **Decisión de diseño (por confirmar con el equipo).** Se cancela desde `PROGRAMADA` o `EN_SALA`, incluidas las urgencias y las citas pasadas. Se guardan estado, hora y motivo. La observación se recorta y es obligatoria con `OTRO`. El límite de observación es 500 caracteres, como el motivo y las notas de M2-005.
+- **Decisión de diseño (por confirmar con el equipo).** Las dos escrituras devuelven el mismo cuerpo de detalle que M2-006 con la versión actualizada. La pantalla refresca la agenda y el historial. Ante conflicto, muestra el mensaje y vuelve a solicitar el detalle.
+- **Decisión de diseño (por confirmar con el equipo).** `cita_cambio` usa PK y FK compuestas por clínica e índice por clínica, cita y fecha. Guarda la copia del nombre del token y el autor, nulos para consumidores. Los `CHECK` validan tipos, motivos y los datos requeridos de cancelación y reprogramación. La migración manual es `20261210000200_reprogramar_o_cancelar_cita`. La fila de historial se escribe en la transacción del cambio. `INASISTENCIA` y `MASCOTA_INACTIVADA` quedan disponibles para M2-008 y M2-011.
+- **Decisión de diseño (por confirmar con el equipo).** El historial ordena por instante e ID y devuelve horas con el offset de la zona del token. Los nombres de veterinarios se leen de `veterinario_agenda` en la misma clínica. Si no existe la copia, el veterinario se devuelve como nulo.
+- **Decisión de diseño (por confirmar con el equipo).** Una tabla de dominio describe las transiciones de M2-007, M2-008, M2-009 y M2-011. Los endpoints usan las dos de M2-007. M2-010 registra el hecho con una operación aparte.
+- **Decisión de diseño (por confirmar con el equipo).** `agendada_en` fija el instante para M2-017 y cancelar excluye la cita del conjunto de activas. La entrega y el reenvío de recordatorios se comprobarán con M2-017.
+- **Decisión de diseño (por confirmar con el equipo).** El panel de detalle de `/agenda` muestra el historial a los tres roles de agenda. Recepción y administración ven acciones según estado. La disponibilidad existente admite `citaId` opcional con el servicio de la cita. Valida clínica y sede activa, conserva la duración y la zona de la cita al aplicar el horario, y excluye su espacio para permitir el desplazamiento parcial desde el panel.
+- **Decisión de diseño (por confirmar con el equipo).** El filtro global traduce `TRANSICION_NO_PERMITIDA` a 409 con el mensaje del plan. El traductor compartido conserva los dos errores de exclusión de M2-005.
+- **Decisión de diseño (por confirmar con el equipo).** Antes del `UPDATE` de reprogramación se adquieren bloqueos transaccionales consultivos en orden fijo, por veterinario de destino y mascota, ambos en la clínica. Evitan que dos movimientos escriban al mismo tiempo en la exclusión de un recurso compartido. El alta de M2-005 y los bloqueos de M2-001 conservan su orden de acceso.

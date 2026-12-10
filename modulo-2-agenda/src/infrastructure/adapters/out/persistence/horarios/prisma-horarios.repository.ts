@@ -1,4 +1,6 @@
 // Feature M2-001
+// Feature M2-006
+// Feature M2-005
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -19,6 +21,8 @@ import type {
   FiltroBloqueos,
   HorariosRepositoryPort,
 } from '../../../../../domain/ports/out/horarios/horarios.repository.port';
+import type { ContextoTransaccion } from '../../../../../domain/ports/out/transaccion.port';
+import { clienteDe } from '../transaccion-prisma.adapter';
 import { PrismaService } from '../prisma.service';
 
 type FranjaPersistida = DatosFranja & { veterinarioId: string };
@@ -28,12 +32,16 @@ const LECTURA_CONSISTENTE = { isolationLevel: Prisma.TransactionIsolationLevel.R
 export class PrismaHorariosRepository implements HorariosRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
 
-  listarAgendas(clinicaId: string, sedeId?: string): Promise<AgendaGuardada[]> {
+  listarAgendas(
+    clinicaId: string,
+    sedeId?: string,
+    opciones?: { incluirHistoricas: boolean },
+  ): Promise<AgendaGuardada[]> {
     return this.prisma.$transaction(async (tx) => {
       const agendas = await tx.veterinarioAgenda.findMany({
         where: {
           clinicaId,
-          ...(sedeId
+          ...(sedeId && !opciones?.incluirHistoricas
             ? { activoEnM0: true, sedes: { has: sedeId }, franjas: { some: { clinicaId, sedeId } } }
             : {}),
         },
@@ -53,8 +61,12 @@ export class PrismaHorariosRepository implements HorariosRepositoryPort {
     }, LECTURA_CONSISTENTE);
   }
 
-  obtenerAgenda(clinicaId: string, veterinarioId: string): Promise<AgendaGuardada | null> {
-    return this.prisma.$transaction(async (tx) => {
+  obtenerAgenda(
+    clinicaId: string,
+    veterinarioId: string,
+    contexto?: ContextoTransaccion,
+  ): Promise<AgendaGuardada | null> {
+    const leer = async (tx: Prisma.TransactionClient) => {
       const fila = await tx.veterinarioAgenda.findUnique({
         where: { clinicaId_veterinarioId: { clinicaId, veterinarioId } },
       });
@@ -64,7 +76,10 @@ export class PrismaHorariosRepository implements HorariosRepositoryPort {
         ({ veterinarioId: _veterinarioId, ...franja }) => franja,
       );
       return { ...agenda, franjas };
-    }, LECTURA_CONSISTENTE);
+    };
+    return contexto
+      ? leer(clienteDe(contexto))
+      : this.prisma.$transaction(leer, LECTURA_CONSISTENTE);
   }
 
   async sincronizarVeterinarios(
@@ -133,8 +148,13 @@ export class PrismaHorariosRepository implements HorariosRepositoryPort {
     );
   }
 
-  async listarBloqueos(clinicaId: string, filtro: FiltroBloqueos): Promise<BloqueoGuardado[]> {
-    const filas = await this.prisma.bloqueoAgenda.findMany({
+  async listarBloqueos(
+    clinicaId: string,
+    filtro: FiltroBloqueos,
+    tx?: ContextoTransaccion,
+  ): Promise<BloqueoGuardado[]> {
+    const cliente = tx ? clienteDe(tx) : this.prisma;
+    const filas = await cliente.bloqueoAgenda.findMany({
       where: {
         clinicaId,
         veterinarioId: filtro.veterinarioId,

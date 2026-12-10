@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M2-005
 import { renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -86,7 +87,7 @@ describe('Barra de sede (GET /api/sedes de M0)', () => {
       'GET /api/sedes': error(403, 'PROHIBIDO', 'x'),
     });
     renderizarApp('/', sesionDePrueba({ roles: ['RECEPCIONISTA'] }));
-    expect(await screen.findByText('Sin pantallas en Agenda')).toBeInTheDocument();
+    expect(await screen.findByText('Seleccione una sede para continuar.')).toBeInTheDocument();
     expect(screen.queryByText('Sede activa')).not.toBeInTheDocument();
   });
 

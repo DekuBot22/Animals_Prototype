@@ -1,4 +1,5 @@
 // Feature M2-003
+// Feature M2-005
 // Feature M2-004
 import type { DatosTutor, FichaPaciente, ResumenPaciente } from '../../model/citas/ficha-paciente';
 import type { ServicioAgendable } from '../../model/citas/servicio-agendable';
@@ -19,6 +20,10 @@ export interface ResumenServicio extends ServicioAgendable {
   servicioId: string;
 }
 
+export interface DetalleServicio extends ServicioAgendable {
+  agendable: boolean;
+}
+
 export type ListaServicios = { items: ResumenServicio[] } | Pagina<ResumenServicio>;
 
 /** Las consultas se ejecutan en el contexto del usuario que realiza la petición. */
@@ -27,5 +32,5 @@ export interface PacientesPort {
   obtenerFicha(mascotaId: string): Promise<FichaPaciente>;
   obtenerTutor(tutorId: string): Promise<DatosTutor>;
   listarServicios(consulta?: ConsultaServicios): Promise<ListaServicios>;
-  obtenerServicio(servicioId: string): Promise<ServicioAgendable>;
+  obtenerServicio(servicioId: string): Promise<DetalleServicio>;
 }

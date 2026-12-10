@@ -1,4 +1,6 @@
 # Implementation Plan: Agendar cita
+<!-- Feature M2-005 -->
+<!-- Feature M2-007 -->
 
 **Date**: 2026-11-26  
 **Spec**: [agendar_cita.md](../1-functional/agendar_cita.md)  
@@ -123,10 +125,10 @@ frontend/
 | alertas | jsonb | Copia de M1 al agendar |
 | tutor_id, tutor_nombre, tutor_email, tutor_telefono |  | Copia de M1; la mantiene M2-018 |
 | acepta_recordatorios | bool | Copia de M1; la mantiene M2-018 |
-| contacto_actualizado_en | timestamptz | Último `actualizadoEn` aplicado |
+| contacto_actualizado_en | timestamptz | Último `actualizadoEn` aplicado. Nulo en el alta. |
 | veterinario_id, veterinario_nombre |  | Obligatorio en `PROGRAMADA`; opcional en `URGENCIA` |
 | servicio_id, servicio_codigo, servicio_nombre, duracion_min |  | Copia de M1; opcional en `URGENCIA` |
-| inicio, fin | timestamptz | fin = inicio + duración |
+| inicio, fin | timestamptz | fin = inicio + duración en la programada. En urgencia ambos guardan el instante de registro. |
 | zona_horaria | text | Zona de la clínica tomada del token al crear la cita; la usa el proceso de recordatorios (M2-017), que no tiene token |
 | agendada_en | timestamptz | Momento en que se creó o reprogramó por última vez (M2-005, M2-007); el recordatorio de cita solo se envía si `inicio` − `agendada_en` ≥ 3 horas |
 | motivo, notas | text |  |
@@ -218,6 +220,7 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 | 400 | `DATOS_INVALIDOS` | Uno o más datos no cumplen las reglas; revise los campos marcados. |
 | 404 | `MASCOTA_NO_ENCONTRADA` | La mascota no existe en la clínica. |
 | 409 | `MASCOTA_FALLECIDA` | La mascota está registrada como fallecida. |
+| 404 | `VETERINARIO_NO_ENCONTRADO` | El usuario no es un veterinario activo de la clínica o no tiene agenda en la sede. **Decisión de diseño (por confirmar con el equipo).** Aplica cuando se envía el identificador. |
 | 424 | `PACIENTES_NO_DISPONIBLE` | Pacientes no respondió a tiempo. Intente de nuevo en unos segundos. |
 
 ## Errores de esta feature
@@ -242,9 +245,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M2-005-agendar-cita` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_agendar_cita` con `cita` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/citas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M2-005-agendar-cita` desde `develop`. Jorge gestiona la rama.
+- [x] T002 Migración Prisma `<fecha>_agendar_cita` con `cita` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Esquema validado. Verificado por el orquestador en PostgreSQL el 10-dic-2026: integración 40 de 40 (la migración se aplica en limpio).
+- [x] T003 Registrar en `src/infrastructure/config/citas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -256,10 +259,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/citas/`: `Cita`, `EspacioDisponible` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `SERVICIO_NO_AGENDABLE` → 409, `FUERA_DE_HORARIO` → 409, `HORARIO_OCUPADO` → 409, `MASCOTA_CON_CITA_EN_ESE_HORARIO` → 409, `CITA_EN_EL_PASADO` → 400. Reutiliza `MASCOTA_NO_ENCONTRADA` (M2-003), `MASCOTA_FALLECIDA` (M2-003), `SERVICIO_NO_ENCONTRADO` (M2-004), `VETERINARIO_NO_ENCONTRADO` (M2-001)
-- [ ] T006 Puerto de entrada `AgendarCitaUseCase` y puertos de salida (acceso a datos de `cita`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/citas/`: `Cita`, `EspacioDisponible` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `SERVICIO_NO_AGENDABLE` → 409, `FUERA_DE_HORARIO` → 409, `HORARIO_OCUPADO` → 409, `MASCOTA_CON_CITA_EN_ESE_HORARIO` → 409, `CITA_EN_EL_PASADO` → 400. Reutiliza `MASCOTA_NO_ENCONTRADA` (M2-003), `MASCOTA_FALLECIDA` (M2-003), `SERVICIO_NO_ENCONTRADO` (M2-004), `VETERINARIO_NO_ENCONTRADO` (M2-001)
+- [x] T006 Puerto de entrada `AgendarCitaUseCase` y puertos de salida (acceso a datos de `cita`)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Verificado por el orquestador en PostgreSQL el 10-dic-2026: integración 40 de 40, incluido «Aislamiento de lecturas y exclusiones por clínica y ámbito de la disponibilidad por sede».
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -273,24 +276,24 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Espacios»: dada la Dra. Gómez con franja 08:00–12:00 y una cita 09:00–09:30, cuando se pide disponibilidad de una consulta de 30 minutos, entonces se ofrecen inicios cada 15 minutos que no se cruzan con 09:00–09:30 (`test/e2e/agendar-cita.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Agendar»: dado un espacio libre a las 10:00, cuando agenda a Luna con la Dra. Gómez, entonces la cita queda `PROGRAMADA` de 10:00 a 10:30 con la copia de Luna, sus alertas y el contacto del tutor (`test/e2e/agendar-cita.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Doble reserva»: dadas dos recepcionistas que eligen el mismo espacio a la vez, cuando ambas confirman, entonces una queda agendada y la otra recibe `HORARIO_OCUPADO` (`test/e2e/agendar-cita.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Fuera de horario»: dada la Dra. Gómez, que no atiende los sábados, cuando se agenda un sábado, entonces se rechaza con `FUERA_DE_HORARIO` (`test/e2e/agendar-cita.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Mascota fallecida»: dada una mascota registrada como fallecida en M1, cuando se intenta agendar, entonces se rechaza con `MASCOTA_FALLECIDA` (`test/e2e/agendar-cita.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/citas/agendar-cita.service.spec.ts`)
-- [ ] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/citas/agendar-cita.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Espacios»: dada la Dra. Gómez con franja 08:00–12:00 y una cita 09:00–09:30, cuando se pide disponibilidad de una consulta de 30 minutos, entonces se ofrecen inicios cada 15 minutos que no se cruzan con 09:00–09:30 (`test/e2e/agendar-cita.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Agendar»: dado un espacio libre a las 10:00, cuando agenda a Luna con la Dra. Gómez, entonces la cita queda `PROGRAMADA` de 10:00 a 10:30 con la copia de Luna, sus alertas y el contacto del tutor (`test/e2e/agendar-cita.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Doble reserva»: dadas dos recepcionistas que eligen el mismo espacio a la vez, cuando ambas confirman, entonces una queda agendada y la otra recibe `HORARIO_OCUPADO` (`test/e2e/agendar-cita.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Fuera de horario»: dada la Dra. Gómez, que no atiende los sábados, cuando se agenda un sábado, entonces se rechaza con `FUERA_DE_HORARIO` (`test/e2e/agendar-cita.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Mascota fallecida»: dada una mascota registrada como fallecida en M1, cuando se intenta agendar, entonces se rechaza con `MASCOTA_FALLECIDA` (`test/e2e/agendar-cita.e2e-spec.ts`)
+- [x] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/citas/agendar-cita.service.spec.ts`)
+- [x] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/citas/agendar-cita.repository.spec.ts`). Verificado por el orquestador en PostgreSQL el 10-dic-2026: integración 40 de 40 (8 de 8 de esta suite).
 
 ### Implementation for User Story 1
 
-- [ ] T015 [US1] `GET /api/disponibilidad` (Espacios libres): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `SERVICIO_NO_ENCONTRADO`, `SERVICIO_NO_AGENDABLE`, `PACIENTES_NO_DISPONIBLE`
-- [ ] T016 [US1] `POST /api/citas` (Agenda una cita): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `MASCOTA_NO_ENCONTRADA`, `MASCOTA_FALLECIDA`, `SERVICIO_NO_ENCONTRADO`, `SERVICIO_NO_AGENDABLE`, `VETERINARIO_NO_ENCONTRADO`, `FUERA_DE_HORARIO`, `HORARIO_OCUPADO`, `MASCOTA_CON_CITA_EN_ESE_HORARIO`, `CITA_EN_EL_PASADO`, `PACIENTES_NO_DISPONIBLE`
-- [ ] T017 [US1] Migración SQL con `CREATE EXTENSION btree_gist` y dos `EXCLUDE USING gist` (veterinario y mascota con `tstzrange(inicio, fin, '[)')`) para `tipo = 'PROGRAMADA'` y estados `PROGRAMADA`, `EN_SALA`, `EN_ATENCION`; traducir el error `23P01` a `HORARIO_OCUPADO` o `MASCOTA_CON_CITA_EN_ESE_HORARIO`
-- [ ] T018 [US1] Servicio de dominio puro `CalculadoraDisponibilidad` (franjas, bloqueos, citas, duración, zona horaria) con pruebas unitarias de bordes
-- [ ] T019 [US1] `ValidadorEspacioCita` reutilizable por M2-007; adaptador Prisma de `CitasEnRangoPort` (reemplaza el vacío de M2-001)
-- [ ] T020 [US1] `CalculadoraDisponibilidad` y `ValidadorEspacioCita`: unir las franjas contiguas del mismo veterinario, sede y día (fin de una = inicio de la siguiente) antes de calcular espacios; la cita completa (`inicio` a `fin`) debe caber en la franja resultante o `FUERA_DE_HORARIO`
-- [ ] T021 [US1] Al crear la cita guardar `zona_horaria` (del token) y `agendada_en` = ahora; M2-007 vuelve a fijar `agendada_en` al reprogramar. Con ellos el proceso de M2-017 decide el recordatorio sin token
-- [ ] T022 [US1] Pantalla «Agendar cita» (`/agenda/nueva`) en `frontend/src/pages/citas/AgendarCitaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T015 [US1] `GET /api/disponibilidad` (Espacios libres): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `SERVICIO_NO_ENCONTRADO`, `SERVICIO_NO_AGENDABLE`, `PACIENTES_NO_DISPONIBLE`
+- [x] T016 [US1] `POST /api/citas` (Agenda una cita): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `MASCOTA_NO_ENCONTRADA`, `MASCOTA_FALLECIDA`, `SERVICIO_NO_ENCONTRADO`, `SERVICIO_NO_AGENDABLE`, `VETERINARIO_NO_ENCONTRADO`, `FUERA_DE_HORARIO`, `HORARIO_OCUPADO`, `MASCOTA_CON_CITA_EN_ESE_HORARIO`, `CITA_EN_EL_PASADO`, `PACIENTES_NO_DISPONIBLE`
+- [x] T017 [US1] Migración SQL con `CREATE EXTENSION btree_gist` y dos `EXCLUDE USING gist` (veterinario y mascota con `tstzrange(inicio, fin, '[)')`) para `tipo = 'PROGRAMADA'` y estados `PROGRAMADA`, `EN_SALA`, `EN_ATENCION`; traducir el error `23P01` a `HORARIO_OCUPADO` o `MASCOTA_CON_CITA_EN_ESE_HORARIO`. Verificado por el orquestador en PostgreSQL el 10-dic-2026: integración 40 de 40. Ruptura controlada: sin las dos exclusiones fallan las 4 pruebas de concurrencia, y al romper la traducción por nombre fallan las dos del veterinario o las dos de la mascota; migración y acceso a datos restaurados con el mismo SHA-256.
+- [x] T018 [US1] Servicio de dominio puro `CalculadoraDisponibilidad` (franjas, bloqueos, citas, duración, zona horaria) con pruebas unitarias de bordes
+- [x] T019 [US1] `ValidadorEspacioCita` reutilizable por M2-007; adaptador Prisma de `CitasEnRangoPort` (reemplaza el vacío de M2-001). El validador y la inyección se probaron. Verificado por el orquestador en PostgreSQL el 10-dic-2026: integración 40 de 40, incluida «Urgencia 10:05: impide bloquear 10:00–12:00 pero permite disponibilidad y cita programada a las 10:00».
+- [x] T020 [US1] `CalculadoraDisponibilidad` y `ValidadorEspacioCita`: unir las franjas contiguas del mismo veterinario, sede y día (fin de una = inicio de la siguiente) antes de calcular espacios; la cita completa (`inicio` a `fin`) debe caber en la franja resultante o `FUERA_DE_HORARIO`
+- [x] T021 [US1] Al crear la cita guardar `zona_horaria` (del token) y `agendada_en` = ahora; M2-007 vuelve a fijar `agendada_en` al reprogramar. Con ellos el proceso de M2-017 decide el recordatorio sin token
+- [x] T022 [US1] Pantalla «Agendar cita» (`/agenda/nueva`) en `frontend/src/pages/citas/AgendarCitaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -304,13 +307,13 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T023 [P] [US2] Prueba «Urgencia»: dada una mascota que llega grave, cuando la recepcionista registra la urgencia con el motivo, entonces se crea una cita de urgencia que queda `EN_SALA`, sin veterinario obligatorio, de primera en la sala de espera — técnico: cita con `tipo = URGENCIA` y `estado = EN_SALA` (`test/e2e/agendar-cita.e2e-spec.ts`)
-- [ ] T024 [P] [US2] Prueba «M1 caído»: dado que M1 no responde, cuando se registra la urgencia, entonces se informa `PACIENTES_NO_DISPONIBLE`; el veterinario atiende y la registra cuando M1 vuelva — técnico: responde `424 PACIENTES_NO_DISPONIBLE` (`test/e2e/agendar-cita.e2e-spec.ts`)
+- [x] T023 [P] [US2] Prueba «Urgencia»: dada una mascota que llega grave, cuando la recepcionista registra la urgencia con el motivo, entonces se crea una cita de urgencia que queda `EN_SALA`, sin veterinario obligatorio, de primera en la sala de espera — técnico: cita con `tipo = URGENCIA` y `estado = EN_SALA` (`test/e2e/agendar-cita.e2e-spec.ts`). Verificados el alta, el tipo, el estado y el instante de llegada. La posición en sala queda en T040.
+- [x] T024 [P] [US2] Prueba «M1 caído»: dado que M1 no responde, cuando se registra la urgencia, entonces se informa `PACIENTES_NO_DISPONIBLE`; el veterinario atiende y la registra cuando M1 vuelva — técnico: responde `424 PACIENTES_NO_DISPONIBLE` (`test/e2e/agendar-cita.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T025 [US2] `POST /api/citas/urgencias` (Registra una urgencia): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `MASCOTA_NO_ENCONTRADA`, `MASCOTA_FALLECIDA`, `PACIENTES_NO_DISPONIBLE`
-- [ ] T026 [US2] `POST /api/citas/urgencias` admite `RECEPCIONISTA`, `VETERINARIO` y `ADMIN_CLINICA`; la urgencia usa `tipo = URGENCIA`, `estado = EN_SALA` y no pasa por el validador de horario ni entra en las restricciones de exclusión
+- [x] T025 [US2] `POST /api/citas/urgencias` (Registra una urgencia): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `MASCOTA_NO_ENCONTRADA`, `MASCOTA_FALLECIDA`, `VETERINARIO_NO_ENCONTRADO` y `PACIENTES_NO_DISPONIBLE`
+- [x] T026 [US2] `POST /api/citas/urgencias` admite `RECEPCIONISTA`, `VETERINARIO` y `ADMIN_CLINICA`; la urgencia usa `tipo = URGENCIA`, `estado = EN_SALA` y no pasa por el validador de horario ni entra en las restricciones de exclusión. Los roles y el alta fuera de horario pasaron en e2e. Verificado por el orquestador en PostgreSQL el 10-dic-2026: integración 40 de 40: la urgencia coexiste con una programada a las 10:00.
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -324,11 +327,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 3
 
-- [ ] T027 [P] [US3] Prueba «Servicio no agendable»: dado un servicio que no se puede agendar, cuando se agenda, entonces se rechaza con `SERVICIO_NO_AGENDABLE` — técnico: `agendable = false` (`test/e2e/agendar-cita.e2e-spec.ts`)
-- [ ] T028 [P] [US3] Prueba «En el pasado»: dado que son las 11:00, cuando se agenda a las 10:00 de hoy, entonces se rechaza con `CITA_EN_EL_PASADO` (`test/e2e/agendar-cita.e2e-spec.ts`)
-- [ ] T029 [P] [US3] Prueba «Mascota ocupada»: dado Luna con cita a las 10:00 con otro veterinario, cuando se agenda a Luna a las 10:15, entonces se rechaza con `MASCOTA_CON_CITA_EN_ESE_HORARIO` (`test/e2e/agendar-cita.e2e-spec.ts`)
-- [ ] T030 [P] [US3] Prueba «La cita no cabe»: dada la Dra. Gómez con franja 08:00–12:00, cuando se agenda una consulta de 30 minutos a las 11:45, entonces se rechaza con `FUERA_DE_HORARIO`: la cita debe caber completa en el horario (`test/e2e/agendar-cita.e2e-spec.ts`)
-- [ ] T031 [P] [US3] Prueba «Franjas seguidas»: dada la Dra. Gómez con franjas 08:00–12:00 y 12:00–14:00 en la misma sede, cuando se agenda una consulta de 30 minutos a las 11:45, entonces la cita queda `PROGRAMADA` de 11:45 a 12:15, porque las dos franjas cuentan como una sola (`test/e2e/agendar-cita.e2e-spec.ts`)
+- [x] T027 [P] [US3] Prueba «Servicio no agendable»: dado un servicio que no se puede agendar, cuando se agenda, entonces se rechaza con `SERVICIO_NO_AGENDABLE` — técnico: `agendable = false` (`test/e2e/agendar-cita.e2e-spec.ts`)
+- [x] T028 [P] [US3] Prueba «En el pasado»: dado que son las 11:00, cuando se agenda a las 10:00 de hoy, entonces se rechaza con `CITA_EN_EL_PASADO` (`test/e2e/agendar-cita.e2e-spec.ts`)
+- [x] T029 [P] [US3] Prueba «Mascota ocupada»: dado Luna con cita a las 10:00 con otro veterinario, cuando se agenda a Luna a las 10:15, entonces se rechaza con `MASCOTA_CON_CITA_EN_ESE_HORARIO` (`test/e2e/agendar-cita.e2e-spec.ts`)
+- [x] T030 [P] [US3] Prueba «La cita no cabe»: dada la Dra. Gómez con franja 08:00–12:00, cuando se agenda una consulta de 30 minutos a las 11:45, entonces se rechaza con `FUERA_DE_HORARIO`: la cita debe caber completa en el horario (`test/e2e/agendar-cita.e2e-spec.ts`)
+- [x] T031 [P] [US3] Prueba «Franjas seguidas»: dada la Dra. Gómez con franjas 08:00–12:00 y 12:00–14:00 en la misma sede, cuando se agenda una consulta de 30 minutos a las 11:45, entonces la cita queda `PROGRAMADA` de 11:45 a 12:15, porque las dos franjas cuentan como una sola (`test/e2e/agendar-cita.e2e-spec.ts`)
 
 ### Implementation for User Story 3
 
@@ -341,11 +344,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T032 Cubrir con prueba y código: Los espacios se ofrecen cada 15 minutos y duran lo que dice el servicio.
-- [ ] T033 Cubrir con prueba y código: Las urgencias no ocupan la agenda del veterinario: pueden coexistir con citas programadas.
-- [ ] T034 Cubrir con prueba y código: Una cita debe caber completa en el horario del veterinario: dos franjas seguidas de la misma sede (por ejemplo 08:00–12:00 y 12:00–14:00) cuentan como una sola.
-- [ ] T035 Cubrir con prueba y código: La copia de alertas y contacto se toma al agendar; M2-018 mantiene al día el contacto y la autorización.
-- [ ] T036 Cubrir con prueba y código: Desde esta pantalla se enlaza a M1 para registrar un tutor o una mascota nuevos (navegación, no llamada).
+- [x] T032 Cubrir con prueba y código: Los espacios se ofrecen cada 15 minutos y duran lo que dice el servicio.
+- [x] T033 Cubrir con prueba y código: Las urgencias no ocupan la agenda del veterinario: pueden coexistir con citas programadas. Las pruebas locales pasaron. Verificado por el orquestador en PostgreSQL el 10-dic-2026: integración 40 de 40 con las exclusiones reales.
+- [x] T034 Cubrir con prueba y código: Una cita debe caber completa en el horario del veterinario: dos franjas seguidas de la misma sede (por ejemplo 08:00–12:00 y 12:00–14:00) cuentan como una sola.
+- [ ] T035 Cubrir con prueba y código: La copia de alertas y contacto se toma al agendar; M2-018 mantiene al día el contacto y la autorización. La copia se verificó localmente. La lectura de la fila en PostgreSQL se verificó (integración 40 de 40, 10-dic-2026). Queda la actualización posterior, que es de M2-018.
+- [x] T036 Cubrir con prueba y código: Desde esta pantalla se enlaza a M1 para registrar un tutor o una mascota nuevos (navegación, no llamada).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -353,12 +356,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T037 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T038 Verificar NFR-001 — Concurrencia: el sistema garantiza que no haya cruces aun cuando dos personas agenden a la vez. — *técnico*: la base de datos lo garantiza con una restricción de exclusión
-- [ ] T039 Verificar NFR-002 — Rendimiento: la consulta de espacios libres responde con rapidez, incluida la consulta a M1. — *técnico*: disponibilidad p95 < 400 ms incluida la consulta a M1
-- [ ] T040 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T041 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-005-agendar-cita.md` con `docs/test-case-template.md`
-- [ ] T042 Revisar la marca `// Feature M2-005` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T037 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T038 Verificar NFR-001 — Concurrencia: el sistema garantiza que no haya cruces aun cuando dos personas agenden a la vez. — *técnico*: la base de datos lo garantiza con una restricción de exclusión. Verificado por el orquestador en PostgreSQL el 10-dic-2026: integración 40 de 40: dos inserciones simultáneas y dos llamadas concurrentes al caso de uso (veterinario y mascota) dejan una sola cita; ruptura controlada hecha (ver T017).
+- [ ] T039 Verificar NFR-002 — Rendimiento: la consulta de espacios libres responde con rapidez, incluida la consulta a M1. — *técnico*: disponibilidad p95 < 400 ms incluida la consulta a M1. Falta la medición con M1 real.
+- [ ] T040 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature. SC-001 verificado en PostgreSQL con las exclusiones reales y su ruptura controlada (10-dic-2026). SC-002 verifica el alta `EN_SALA` y el instante de llegada en memoria. El orden de la sala llega con M2-009.
+- [x] T041 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-005-agendar-cita.md` con `docs/test-case-template.md`
+- [x] T042 Revisar la marca `// Feature M2-005` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -395,4 +398,14 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
 - Decisión de diseño (por confirmar con el equipo): una cita debe caber completa en el horario del veterinario, y dos franjas seguidas de la misma sede (por ejemplo 08:00–12:00 y 12:00–14:00) cuentan como una sola.
-- Decisión de diseño (por confirmar con el equipo): la cita guarda el momento en que se agendó o reprogramó por última vez (columna nueva `agendada_en`) para aplicar la regla de las 3 horas del recordatorio (M2-017) sin depender de la sesión del usuario.
+- Decisión de diseño (por confirmar con el equipo). La cita guarda el momento en que se agendó o reprogramó por última vez (columna nueva `agendada_en`) para aplicar la regla de las 3 horas del recordatorio (M2-017) sin depender de la sesión del usuario.
+- El cliente de S-M1-02 conserva `agendable` como booleano validado en `obtenerServicio`. El catálogo que consume la pantalla conserva su proyección de identificador, código, nombre y duración.
+- **Decisión de diseño (por confirmar con el equipo).** Una urgencia tiene `inicio = fin = llegada_en` con el instante de registro. Se guardan nulos `servicio_*` y `duracion_min`. Por disponibilidad, validación de espacio y exclusiones GiST solo cuentan las programadas activas. Para `CITAS_EN_BLOQUEO` el acceso a datos busca una urgencia activa por su instante `inicio` en el rango semiabierto del bloqueo. El veterinario opcional debe estar activo y tener agenda en la sede.
+- **Decisión de diseño (por confirmar con el equipo).** La disponibilidad con un veterinario que carece de franja en la fecha y sede devuelve una lista vacía. Sin veterinario se ordena por inicio y, en caso de empate, por nombre e identificador.
+- **Decisión de diseño (por confirmar con el equipo).** M2-007 amplió `GET /api/disponibilidad` con el parámetro opcional `citaId` para calcular los espacios al reprogramar. Sin `citaId` se aplica el comportamiento de M2-005.
+- **Decisión de diseño (por confirmar con el equipo).** `VITE_PACIENTES_FRONTEND_URL` apunta al frontend de M1 y tiene por defecto `http://localhost:5171`. Recepción y administración pueden navegar a `/mascotas` y `/tutores`, donde M1 permite registrar.
+- **Decisión de diseño (por confirmar con el equipo).** Un usuario cuyo único rol es `VETERINARIO` ve únicamente «Registrar urgencia» en la pantalla de Agenda.
+- **Decisión de diseño (por confirmar con el equipo).** Se evalúa `CITA_EN_EL_PASADO` antes de consultar a M1. Un inicio pasado con una mascota inexistente devuelve 400 `CITA_EN_EL_PASADO` antes de que se pueda devolver 404 `MASCOTA_NO_ENCONTRADA`.
+- **Decisión de diseño (por confirmar con el equipo).** La exclusión del veterinario se aplica por clínica sin incluir la sede. Impide que un veterinario tenga citas que se crucen en sedes distintas de la misma clínica.
+- **Decisión de diseño (por confirmar con el equipo).** Las restricciones `cita_datos_por_tipo` y `cita_veterinario_completo` exigen veterinario, servicio y duración positiva en una cita programada, con `fin - inicio = duracion_min` en minutos. En una urgencia, los datos del servicio y la duración son nulos y `llegada_en = inicio = fin`. El identificador y el nombre del veterinario se guardan juntos o ambos quedan nulos. Si una feature futura necesita un servicio en una urgencia, deberá flexibilizar `cita_datos_por_tipo` mediante una migración.
+- **Hueco del contrato.** La ficha de Pacientes entrega contacto y autorización sin un instante de actualización del tutor. `contacto_actualizado_en` representa el último evento de contacto aplicado y comienza nulo. M2-018 debe resolver cómo distinguir un evento previo a la copia inicial. [Ficha de Pacientes](../../../../docs/contratos-integracion.md#s-m1-01-consultar-paciente-y-tutor) · [Contrato de TUTOR_ACTUALIZADO](../../../../docs/contratos-integracion.md#tutor_actualizado-tutoractualizado)

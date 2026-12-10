@@ -1,4 +1,7 @@
 // Feature M2-001
+// Feature M2-006
+// Feature M2-005
+import type { ContextoTransaccion } from '../transaccion.port';
 import type {
   AgendaGuardada,
   VeterinarioPlataforma,
@@ -16,8 +19,17 @@ export interface FiltroBloqueos {
 }
 
 export interface HorariosRepositoryPort {
-  listarAgendas(clinicaId: string, sedeId?: string): Promise<AgendaGuardada[]>;
-  obtenerAgenda(clinicaId: string, veterinarioId: string): Promise<AgendaGuardada | null>;
+  /** Las consultas históricas incluyen todas las copias, con franjas de la sede solicitada. */
+  listarAgendas(
+    clinicaId: string,
+    sedeId?: string,
+    opciones?: { incluirHistoricas: boolean },
+  ): Promise<AgendaGuardada[]>;
+  obtenerAgenda(
+    clinicaId: string,
+    veterinarioId: string,
+    tx?: ContextoTransaccion,
+  ): Promise<AgendaGuardada | null>;
   sincronizarVeterinarios(
     clinicaId: string,
     activos: readonly VeterinarioPlataforma[],
@@ -31,7 +43,11 @@ export interface HorariosRepositoryPort {
     sincronizadoEn: Date,
   ): Promise<number>;
   quitarFranjas(clinicaId: string, veterinarioId: string, version: number): Promise<number>;
-  listarBloqueos(clinicaId: string, filtro: FiltroBloqueos): Promise<BloqueoGuardado[]>;
+  listarBloqueos(
+    clinicaId: string,
+    filtro: FiltroBloqueos,
+    tx?: ContextoTransaccion,
+  ): Promise<BloqueoGuardado[]>;
   agregarBloqueo(clinicaId: string, usuarioId: string, datos: DatosBloqueo): Promise<string>;
   eliminarBloqueo(clinicaId: string, bloqueoId: string): Promise<boolean>;
   sincronizarClinicaSedes(

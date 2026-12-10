@@ -1,4 +1,5 @@
 // Feature M2-001
+// Feature M2-005
 import {
   DependenciaNoDisponibleError,
   NoAutenticadoError,
@@ -16,8 +17,12 @@ import {
   horarioCubre,
   type AgendaGuardada,
 } from '../../../domain/model/horarios/agenda-veterinario';
-import { Bloqueo, rangosSeCruzan, type DatosBloqueo } from '../../../domain/model/horarios/bloqueo';
-import { esCitaActiva, resumirCita } from '../../../domain/model/horarios/cita-en-agenda';
+import { Bloqueo, type DatosBloqueo } from '../../../domain/model/horarios/bloqueo';
+import {
+  citaSeCruzaConRango,
+  esCitaActiva,
+  resumirCita,
+} from '../../../domain/model/horarios/cita-en-agenda';
 import type { DatosFranja } from '../../../domain/model/horarios/franja';
 import { fechaConOffset } from '../../../domain/model/shared/fechas';
 import type { GestionarHorariosDeVeterinariosUseCase } from '../../../domain/ports/in/horarios/gestionar-horarios-de-veterinarios.use-case';
@@ -161,7 +166,9 @@ export class GestionarHorariosDeVeterinariosService
       desde: bloqueo.inicio,
       hasta: bloqueo.fin,
     });
-    const activas = citas.filter((cita) => esCitaActiva(cita) && rangosSeCruzan(cita, bloqueo));
+    const activas = citas.filter(
+      (cita) => esCitaActiva(cita) && citaSeCruzaConRango(cita, bloqueo),
+    );
     if (activas.length)
       throw new CitasEnBloqueoError(activas.map((cita) => resumirCita(cita, zonaHoraria)));
 

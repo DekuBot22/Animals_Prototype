@@ -1,4 +1,5 @@
 // Feature M2-004
+// Feature M2-005
 import { randomUUID } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import {
@@ -44,7 +45,10 @@ it('Agendables incluye los seis servicios con su duración y envía los filtros 
         duracionMin,
       })),
     });
-    await expect(stub.cliente.obtenerServicio(SERVICIO_ID)).resolves.toEqual(SERVICIO_AGENDA);
+    await expect(stub.cliente.obtenerServicio(SERVICIO_ID)).resolves.toEqual({
+      ...SERVICIO_AGENDA,
+      agendable: true,
+    });
   });
   expect(stub.peticiones.map(({ url }) => url.pathname)).toEqual(['/api/servicios', rutaServicio]);
   expect(Object.fromEntries(stub.peticiones[0].url.searchParams)).toEqual({
@@ -59,6 +63,29 @@ it('Agendables incluye los seis servicios con su duración y envía los filtros 
     });
   }
 });
+
+it.each([true, false])(
+  'conserva agendable=%s en el detalle sin copiar precios',
+  async (agendable) => {
+    resolver = (_, res) => responder(res, 200, { ...SERVICIO_M1, agendable });
+    await expect(stub.enPeticion(() => stub.cliente.obtenerServicio(SERVICIO_ID))).resolves.toEqual(
+      {
+        ...SERVICIO_AGENDA,
+        agendable,
+      },
+    );
+  },
+);
+
+it.each([undefined, null, 'false', 0])(
+  'traduce a 424 agendable inválido (%s) en el detalle',
+  async (agendable) => {
+    resolver = (_, res) => responder(res, 200, { ...SERVICIO_M1, agendable });
+    await expect(
+      stub.enPeticion(() => stub.cliente.obtenerServicio(SERVICIO_ID)),
+    ).rejects.toMatchObject(SIN_PACIENTES);
+  },
+);
 
 it('Archivado conserva SERVICIO_NO_ENCONTRADO', async () => {
   resolver = (_, res) =>

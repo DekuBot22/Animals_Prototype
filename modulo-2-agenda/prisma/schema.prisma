@@ -1,4 +1,6 @@
 // Feature BASE
+// Feature M2-007
+// Feature M2-005
 // Feature M2-001
 // Feature M2-002
 generator client {
@@ -108,20 +110,20 @@ model DatosSede {
 }
 
 model Jaula {
-  clinicaId         String                @map("clinica_id") @db.Uuid
-  id                String                @default(uuid()) @db.Uuid
-  sedeId            String                @map("sede_id") @db.Uuid
+  clinicaId         String                 @map("clinica_id") @db.Uuid
+  id                String                 @default(uuid()) @db.Uuid
+  sedeId            String                 @map("sede_id") @db.Uuid
   codigo            String
   area              String
-  tamanoMaximo      String                @map("tamano_maximo")
-  tarifaNoche       Decimal               @map("tarifa_noche") @db.Decimal(12, 2)
-  categoriaImpuesto String                @map("categoria_impuesto")
-  estado            String                @default("ACTIVA")
-  version           Int                   @default(1)
-  creadoPor         String                @map("creado_por") @db.Uuid
-  creadoEn          DateTime              @default(now()) @map("creado_en") @db.Timestamptz(6)
-  actualizadoPor    String                @map("actualizado_por") @db.Uuid
-  actualizadoEn     DateTime              @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  tamanoMaximo      String                 @map("tamano_maximo")
+  tarifaNoche       Decimal                @map("tarifa_noche") @db.Decimal(12, 2)
+  categoriaImpuesto String                 @map("categoria_impuesto")
+  estado            String                 @default("ACTIVA")
+  version           Int                    @default(1)
+  creadoPor         String                 @map("creado_por") @db.Uuid
+  creadoEn          DateTime               @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor    String                 @map("actualizado_por") @db.Uuid
+  actualizadoEn     DateTime               @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
   historial         JaulaTarifaHistorial[]
 
   // El índice único parcial de código está en la migración SQL.
@@ -145,4 +147,75 @@ model JaulaTarifaHistorial {
   @@id([clinicaId, id])
   @@index([clinicaId, jaulaId, cambiadoEn(sort: Desc)], map: "idx_jaula_tarifa_historial_jaula")
   @@map("jaula_tarifa_historial")
+}
+
+// Feature M2-005
+model Cita {
+  cambios                  CitaCambio[]
+  clinicaId                String    @map("clinica_id") @db.Uuid
+  id                       String    @db.Uuid
+  sedeId                   String    @map("sede_id") @db.Uuid
+  tipo                     String
+  estado                   String
+  mascotaId                String    @map("mascota_id") @db.Uuid
+  mascotaNombre            String    @map("mascota_nombre")
+  especieNombre            String    @map("especie_nombre")
+  alertas                  Json
+  tutorId                  String    @map("tutor_id") @db.Uuid
+  tutorNombre              String    @map("tutor_nombre")
+  tutorEmail               String?   @map("tutor_email")
+  tutorTelefono            String?   @map("tutor_telefono")
+  aceptaRecordatorios      Boolean   @map("acepta_recordatorios")
+  contactoActualizadoEn    DateTime? @map("contacto_actualizado_en") @db.Timestamptz(6)
+  veterinarioId            String?   @map("veterinario_id") @db.Uuid
+  veterinarioNombre        String?   @map("veterinario_nombre")
+  servicioId               String?   @map("servicio_id") @db.Uuid
+  servicioCodigo           String?   @map("servicio_codigo")
+  servicioNombre           String?   @map("servicio_nombre")
+  duracionMin              Int?      @map("duracion_min")
+  inicio                   DateTime  @db.Timestamptz(6)
+  fin                      DateTime  @db.Timestamptz(6)
+  zonaHoraria              String    @map("zona_horaria")
+  agendadaEn               DateTime  @map("agendada_en") @db.Timestamptz(6)
+  motivo                   String?
+  notas                    String?
+  llegadaEn                DateTime? @map("llegada_en") @db.Timestamptz(6)
+  atencionIniciadaEn       DateTime? @map("atencion_iniciada_en") @db.Timestamptz(6)
+  atiendeVeterinarioId     String?   @map("atiende_veterinario_id") @db.Uuid
+  atiendeVeterinarioNombre String?   @map("atiende_veterinario_nombre")
+  atencionId               String?   @map("atencion_id") @db.Uuid
+  atendidaEn               DateTime? @map("atendida_en") @db.Timestamptz(6)
+  canceladaEn              DateTime? @map("cancelada_en") @db.Timestamptz(6)
+  motivoCancelacion        String?   @map("motivo_cancelacion")
+  version                  Int       @default(1)
+  creadoPor                String    @map("creado_por") @db.Uuid
+  creadoEn                 DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor           String    @map("actualizado_por") @db.Uuid
+  actualizadoEn            DateTime  @default(now()) @map("actualizado_en") @db.Timestamptz(6)
+
+  @@id([clinicaId, id])
+  @@index([clinicaId, veterinarioId, inicio], map: "idx_cita_veterinario_inicio")
+  @@index([clinicaId, sedeId, inicio], map: "idx_cita_sede_inicio")
+  @@map("cita")
+}
+
+model CitaCambio {
+  clinicaId             String    @map("clinica_id") @db.Uuid
+  id                    String    @db.Uuid
+  citaId                String    @map("cita_id") @db.Uuid
+  tipo                  String
+  inicioAnterior        DateTime? @map("inicio_anterior") @db.Timestamptz(6)
+  inicioNuevo           DateTime? @map("inicio_nuevo") @db.Timestamptz(6)
+  veterinarioAnteriorId String?   @map("veterinario_anterior_id") @db.Uuid
+  veterinarioNuevoId    String?   @map("veterinario_nuevo_id") @db.Uuid
+  motivo                String?
+  observacion           String?
+  registradoPor         String?   @map("registrado_por") @db.Uuid
+  registradoPorNombre   String?   @map("registrado_por_nombre")
+  registradoEn          DateTime  @map("registrado_en") @db.Timestamptz(6)
+  cita                  Cita      @relation(fields: [clinicaId, citaId], references: [clinicaId, id], onDelete: Restrict, onUpdate: Cascade, map: "cita_cambio_cita_fkey")
+
+  @@id([clinicaId, id])
+  @@index([clinicaId, citaId, registradoEn], map: "idx_cita_cambio_historial")
+  @@map("cita_cambio")
 }

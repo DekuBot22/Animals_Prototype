@@ -1,4 +1,5 @@
 // Feature M2-003
+// Feature M2-005
 // Feature M2-004
 import {
   ESTADOS_MASCOTA,
@@ -15,7 +16,11 @@ import { esCantidadTexto } from '../../../../domain/model/shared/decimal-texto';
 import { esFechaYmd } from '../../../../domain/model/shared/fechas';
 import { TAMANO_PAGINA_MAXIMO, type Pagina } from '../../../../domain/model/shared/paginacion';
 import { PATRON_UUID } from '../../../../domain/model/shared/sobre-evento';
-import type { ListaServicios, ResumenServicio } from '../../../../domain/ports/out/pacientes.port';
+import type {
+  DetalleServicio,
+  ListaServicios,
+  ResumenServicio,
+} from '../../../../domain/ports/out/pacientes.port';
 
 function contratoInvalido(campo: string): never {
   throw new Error(`Campo inválido en el contrato de Pacientes: ${campo}.`);
@@ -167,6 +172,11 @@ export function resumenServicioDesde(cuerpo: unknown): ResumenServicio {
       duracionMin: entero(servicio.duracionMin, 'duracionMin', 1),
     }),
   };
+}
+
+export function detalleServicioDesde(cuerpo: unknown): DetalleServicio {
+  const { servicioId: _servicioId, ...servicio } = resumenServicioDesde(cuerpo);
+  return { ...servicio, agendable: booleano(objeto(cuerpo, 'servicio').agendable, 'agendable') };
 }
 
 export function listaServiciosDesde(cuerpo: unknown): ListaServicios {

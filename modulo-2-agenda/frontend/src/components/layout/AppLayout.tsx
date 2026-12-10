@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M2-006
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
@@ -92,6 +93,7 @@ export function AppLayout() {
                 <NavLink
                   key={pantalla.ruta}
                   to={pantalla.ruta}
+                  end
                   className={({ isActive }) => `${styles.enlace} ${isActive ? styles.activo : ''}`}
                 >
                   {pantalla.titulo}

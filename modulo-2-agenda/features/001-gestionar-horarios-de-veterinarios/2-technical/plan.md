@@ -1,4 +1,6 @@
 <!-- Feature M2-001 -->
+<!-- Feature M2-006 -->
+<!-- Feature M2-005 -->
 # Implementation Plan: Gestionar horarios de veterinarios
 
 **Date**: 2026-11-26  
@@ -382,7 +384,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T020 [US1] `GET /api/veterinarios` (Veterinarios con franjas en la sede activa): controller con `@Roles(RECEPCIONISTA, VETERINARIO, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
 - [x] T021 [US1] `GET /admin/veterinarios`: si el cliente de M0 falla, responder `200` con la copia de `veterinario_agenda` y `origen: "COPIA_LOCAL"` más `sincronizadoEn`; con M0 disponible, `origen: "PLATAFORMA"` y actualizar la copia
 - [x] T022 [US1] Agregado `AgendaVeterinario.reemplazarFranjas()` con la validación de cruces entre todas sus franjas (todas las sedes)
-- [ ] T023 [US1] Veterinario con `activo_en_m0 = false` y citas activas: no cancelar ni mover citas; devolverlo marcado `activoEnM0: false` en `GET /admin/veterinarios` y en la agenda (M2-006) **Pendiente.** Marcado y conservación verificados en M2-001. La vista de agenda corresponde a M2-006.
+- [x] T023 [US1] Veterinario con `activo_en_m0 = false` y citas activas: no cancelar ni mover citas; devolverlo marcado `activoEnM0: false` en `GET /admin/veterinarios` y en la agenda (M2-006) Marcado y conservación verificados en M2-001. En la agenda, M2-006 devuelve `veterinario.activo: false` en la lista y en el detalle tras retirar al veterinario (integración «Aísla la lista por clínica y sede y el detalle por clínica con ids repetidos»), verificado por el orquestador en PostgreSQL el 10-dic-2026 (44 de 44).
 - [x] T024 [US1] Pantalla «Horarios de veterinarios» (`/configuracion/horarios`) en `frontend/src/pages/horarios/GestionarHorariosDeVeterinariosPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
@@ -407,7 +409,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T029 [US2] `POST /admin/bloqueos` (Registra un bloqueo): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `VETERINARIO_NO_ENCONTRADO`, `BLOQUEO_INVALIDO`, `CITAS_EN_BLOQUEO`
 - [x] T030 [US2] `DELETE /admin/bloqueos/{bloqueoId}` (Elimina un bloqueo): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `BLOQUEO_NO_ENCONTRADO`
 - [x] T031 [US2] Puerto `CitasEnRangoPort` (contexto horarios) con un adaptador vacío; M2-005 lo reemplaza por el adaptador Prisma sobre `cita`
-- [ ] T032 [US2] Definir "cita activa" en un solo lugar del dominio (`estado` en `PROGRAMADA`, `EN_SALA`, `EN_ATENCION`, con `tipo` `PROGRAMADA` o `URGENCIA`) y usarla en `CITAS_EN_BLOQUEO`, en la disponibilidad (M2-005) y en las consultas del veterinario inactivo. **Pendiente.** Hecho en `CITAS_EN_BLOQUEO`; la disponibilidad y las consultas del inactivo usan la misma regla en M2-005 y M2-006.
+- [x] T032 [US2] Definir "cita activa" en un solo lugar del dominio (`estado` en `PROGRAMADA`, `EN_SALA`, `EN_ATENCION`, con `tipo` `PROGRAMADA` o `URGENCIA`) y usarla en `CITAS_EN_BLOQUEO`, en la disponibilidad (M2-005) y en las consultas del veterinario inactivo. M2-005 reutiliza los estados activos. La disponibilidad y el alta programada solo descuentan programadas activas. `CITAS_EN_BLOQUEO` incluye urgencias activas como instantes. Los casos con memoria pasaron. La consulta real en PostgreSQL la verificó el orquestador el 10-dic-2026 (integración de M2-005, 40 de 40). M2-006 verifica la vista del inactivo con la API en memoria y la pantalla en Vitest, y el orquestador comprobó esa proyección contra PostgreSQL el 10-dic-2026 (integración de M2-006, 42 de 42). M2-007 reutiliza la misma regla al reprogramar y reasignar (`ValidadorEspacioCita` y `listarProgramadas`); el orquestador lo verificó en PostgreSQL el 10-dic-2026 (integración de M2-007, 53 de 53).
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -438,9 +440,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T036 Cubrir con prueba y código: Las franjas van de 00:00 a 24:00 en múltiplos de 15 minutos y no cruzan la medianoche (una guardia nocturna son dos franjas).
 - [x] T037 Cubrir con prueba y código: Cambiar las franjas no mueve citas: la respuesta lista las citas que quedaron fuera de horario para reprogramarlas.
-- [ ] T038 Cubrir con prueba y código: Las urgencias no dependen del horario (M2-005). **Pendiente.** M2-001 excluye urgencias del informe de citas programadas. El alta de urgencias corresponde a M2-005.
+- [x] T038 Cubrir con prueba y código: Las urgencias no dependen del horario (M2-005). Verificado con las e2e de M2-005 para un sábado sin veterinario y una urgencia asignada antes de la primera franja.
 - [x] T039 Cubrir con prueba y código: El nombre del veterinario se actualiza en la copia cada vez que se sincroniza con M0.
-- [ ] T040 Cubrir con prueba y código: Si un veterinario queda inactivo en M0 y tiene citas programadas, esas citas no se cancelan solas: la agenda lo muestra como inactivo y la recepción reasigna o cancela cada cita (M2-007). **Pendiente.** Retiro verificado con dobles. La vista de agenda y la reasignación corresponden a M2-006 y M2-007.
+- [x] T040 Cubrir con prueba y código: Si un veterinario queda inactivo en M0 y tiene citas programadas, esas citas no se cancelan solas: la agenda lo muestra como inactivo y la recepción reasigna o cancela cada cita (M2-007). Retiro verificado con dobles. M2-006 muestra al veterinario inactivo en la agenda (`activo: false`, PostgreSQL 44 de 44). M2-007 reasigna la cita a otro veterinario activo con el mismo inicio (e2e «Permite reasignar a un veterinario activo en la sede aunque el anterior esté inactivo» e integración «Reasigna al veterinario activo sin mover el inicio y conserva ambos nombres en el historial», PostgreSQL 53 de 53, con ruptura controlada detectada) o la cancela. Verificado por el orquestador el 10-dic-2026.
 - [x] T041 Cubrir con prueba y código: Una cita activa es la que está `PROGRAMADA`, `EN_SALA` o `EN_ATENCION`, incluidas las urgencias.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
@@ -451,7 +453,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T042 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
 - [x] T043 Verificar NFR-001 — Resiliencia: si M0 no responde, la agenda sigue funcionando con la copia guardada; solo se bloquea la edición de franjas.
-- [ ] T044 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature. **Pendiente.** Los casos locales ejercitan cruces y disponibilidad. El orquestador verificó la exclusión SQL en PostgreSQL. Queda pendiente el alta real de citas en M2-005.
+- [ ] T044 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature. **Pendiente.** El orquestador verificó SC-001 en PostgreSQL. Las e2e de M2-005 comprueban que una programada cabe completa en las franjas y queda fuera de bloqueos. El alta real con PostgreSQL la verificó el orquestador el 10-dic-2026 (integración de M2-005, 40 de 40). Queda la confirmación del denominador de SC-002 dada la regla de urgencias.
 - [x] T045 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-gestionar-horarios-de-veterinarios.md` con `docs/test-case-template.md`
 - [x] T046 Revisar la marca `// Feature M2-001` en todos los archivos y que `npm test` y `npm run lint` pasen
 

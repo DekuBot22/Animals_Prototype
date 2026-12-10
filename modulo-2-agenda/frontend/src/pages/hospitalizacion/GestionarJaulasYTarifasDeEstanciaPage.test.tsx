@@ -1,4 +1,5 @@
 // Feature M2-002
+// Feature M2-005
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
@@ -54,7 +55,7 @@ it('Muestra el menú del administrador y cambia la consulta con la sede activa',
 
 it('El veterinario no tiene acceso a la página de configuración', async () => {
   const llamadas = abrir({}, ['VETERINARIO']);
-  expect(await screen.findByText('Sin pantallas en Agenda')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Registrar urgencia' })).toBeInTheDocument();
   expect(llamadas.some(({ path }) => path === '/admin/jaulas')).toBe(false);
 });
 
