@@ -3,6 +3,9 @@
 // Feature M2-005
 // Feature M2-001
 // Feature M2-002
+// Feature M2-012
+// Feature M2-016
+// Feature M2-011
 generator client {
   provider = "prisma-client-js"
 }
@@ -125,6 +128,7 @@ model Jaula {
   actualizadoPor    String                 @map("actualizado_por") @db.Uuid
   actualizadoEn     DateTime               @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
   historial         JaulaTarifaHistorial[]
+  tramos            TramoHospitalizacion[]
 
   // El índice único parcial de código está en la migración SQL.
   @@id([clinicaId, id])
@@ -152,46 +156,46 @@ model JaulaTarifaHistorial {
 // Feature M2-005
 model Cita {
   cambios                  CitaCambio[]
-  clinicaId                String    @map("clinica_id") @db.Uuid
-  id                       String    @db.Uuid
-  sedeId                   String    @map("sede_id") @db.Uuid
+  clinicaId                String       @map("clinica_id") @db.Uuid
+  id                       String       @db.Uuid
+  sedeId                   String       @map("sede_id") @db.Uuid
   tipo                     String
   estado                   String
-  mascotaId                String    @map("mascota_id") @db.Uuid
-  mascotaNombre            String    @map("mascota_nombre")
-  especieNombre            String    @map("especie_nombre")
+  mascotaId                String       @map("mascota_id") @db.Uuid
+  mascotaNombre            String       @map("mascota_nombre")
+  especieNombre            String       @map("especie_nombre")
   alertas                  Json
-  tutorId                  String    @map("tutor_id") @db.Uuid
-  tutorNombre              String    @map("tutor_nombre")
-  tutorEmail               String?   @map("tutor_email")
-  tutorTelefono            String?   @map("tutor_telefono")
-  aceptaRecordatorios      Boolean   @map("acepta_recordatorios")
-  contactoActualizadoEn    DateTime? @map("contacto_actualizado_en") @db.Timestamptz(6)
-  veterinarioId            String?   @map("veterinario_id") @db.Uuid
-  veterinarioNombre        String?   @map("veterinario_nombre")
-  servicioId               String?   @map("servicio_id") @db.Uuid
-  servicioCodigo           String?   @map("servicio_codigo")
-  servicioNombre           String?   @map("servicio_nombre")
-  duracionMin              Int?      @map("duracion_min")
-  inicio                   DateTime  @db.Timestamptz(6)
-  fin                      DateTime  @db.Timestamptz(6)
-  zonaHoraria              String    @map("zona_horaria")
-  agendadaEn               DateTime  @map("agendada_en") @db.Timestamptz(6)
+  tutorId                  String       @map("tutor_id") @db.Uuid
+  tutorNombre              String       @map("tutor_nombre")
+  tutorEmail               String?      @map("tutor_email")
+  tutorTelefono            String?      @map("tutor_telefono")
+  aceptaRecordatorios      Boolean      @map("acepta_recordatorios")
+  contactoActualizadoEn    DateTime?    @map("contacto_actualizado_en") @db.Timestamptz(6)
+  veterinarioId            String?      @map("veterinario_id") @db.Uuid
+  veterinarioNombre        String?      @map("veterinario_nombre")
+  servicioId               String?      @map("servicio_id") @db.Uuid
+  servicioCodigo           String?      @map("servicio_codigo")
+  servicioNombre           String?      @map("servicio_nombre")
+  duracionMin              Int?         @map("duracion_min")
+  inicio                   DateTime     @db.Timestamptz(6)
+  fin                      DateTime     @db.Timestamptz(6)
+  zonaHoraria              String       @map("zona_horaria")
+  agendadaEn               DateTime     @map("agendada_en") @db.Timestamptz(6)
   motivo                   String?
   notas                    String?
-  llegadaEn                DateTime? @map("llegada_en") @db.Timestamptz(6)
-  atencionIniciadaEn       DateTime? @map("atencion_iniciada_en") @db.Timestamptz(6)
-  atiendeVeterinarioId     String?   @map("atiende_veterinario_id") @db.Uuid
-  atiendeVeterinarioNombre String?   @map("atiende_veterinario_nombre")
-  atencionId               String?   @map("atencion_id") @db.Uuid
-  atendidaEn               DateTime? @map("atendida_en") @db.Timestamptz(6)
-  canceladaEn              DateTime? @map("cancelada_en") @db.Timestamptz(6)
-  motivoCancelacion        String?   @map("motivo_cancelacion")
-  version                  Int       @default(1)
-  creadoPor                String    @map("creado_por") @db.Uuid
-  creadoEn                 DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
-  actualizadoPor           String    @map("actualizado_por") @db.Uuid
-  actualizadoEn            DateTime  @default(now()) @map("actualizado_en") @db.Timestamptz(6)
+  llegadaEn                DateTime?    @map("llegada_en") @db.Timestamptz(6)
+  atencionIniciadaEn       DateTime?    @map("atencion_iniciada_en") @db.Timestamptz(6)
+  atiendeVeterinarioId     String?      @map("atiende_veterinario_id") @db.Uuid
+  atiendeVeterinarioNombre String?      @map("atiende_veterinario_nombre")
+  atencionId               String?      @map("atencion_id") @db.Uuid
+  atendidaEn               DateTime?    @map("atendida_en") @db.Timestamptz(6)
+  canceladaEn              DateTime?    @map("cancelada_en") @db.Timestamptz(6)
+  motivoCancelacion        String?      @map("motivo_cancelacion")
+  version                  Int          @default(1)
+  creadoPor                String       @map("creado_por") @db.Uuid
+  creadoEn                 DateTime     @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor           String       @map("actualizado_por") @db.Uuid
+  actualizadoEn            DateTime     @default(now()) @map("actualizado_en") @db.Timestamptz(6)
 
   @@id([clinicaId, id])
   @@index([clinicaId, veterinarioId, inicio], map: "idx_cita_veterinario_inicio")
@@ -218,4 +222,110 @@ model CitaCambio {
   @@id([clinicaId, id])
   @@index([clinicaId, citaId, registradoEn], map: "idx_cita_cambio_historial")
   @@map("cita_cambio")
+}
+
+// Feature M2-012
+model Hospitalizacion {
+  clinicaId            String                 @map("clinica_id") @db.Uuid
+  id                   String                 @db.Uuid
+  sedeId               String                 @map("sede_id") @db.Uuid
+  mascotaId            String                 @map("mascota_id") @db.Uuid
+  mascotaNombre        String                 @map("mascota_nombre")
+  especieNombre        String                 @map("especie_nombre")
+  alertas              Json
+  tutorId              String                 @map("tutor_id") @db.Uuid
+  tutorNombre          String                 @map("tutor_nombre")
+  tutorTipoDocumento   String                 @map("tutor_tipo_documento")
+  tutorNumeroDocumento String                 @map("tutor_numero_documento")
+  veterinarioId        String                 @map("veterinario_id") @db.Uuid
+  veterinarioNombre    String                 @map("veterinario_nombre")
+  atencionOrigenId     String?                @map("atencion_origen_id") @db.Uuid
+  motivo               String
+  diagnosticoIngreso   String?                @map("diagnostico_ingreso")
+  infeccioso           Boolean
+  estado               String                 @default("ACTIVA")
+  ingresoEn            DateTime               @map("ingreso_en") @db.Timestamptz(6)
+  altaEn               DateTime?              @map("alta_en") @db.Timestamptz(6)
+  motivoAlta           String?                @map("motivo_alta")
+  indicacionesAlta     String?                @map("indicaciones_alta")
+  requiereAlta         Boolean?               @map("requiere_alta")
+  motivoRequiereAlta   String?                @map("motivo_requiere_alta")
+  version              Int                    @default(1)
+  creadoPor            String                 @map("creado_por") @db.Uuid
+  creadoEn             DateTime               @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor       String                 @map("actualizado_por") @db.Uuid
+  actualizadoEn        DateTime               @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  tramos               TramoHospitalizacion[]
+
+  // El índice único parcial de mascota activa está en la migración SQL.
+  @@id([clinicaId, id])
+  @@map("hospitalizacion")
+}
+
+// Feature M2-012
+model TramoHospitalizacion {
+  clinicaId         String          @map("clinica_id") @db.Uuid
+  id                String          @db.Uuid
+  hospitalizacionId String          @map("hospitalizacion_id") @db.Uuid
+  jaulaId           String          @map("jaula_id") @db.Uuid
+  jaulaCodigo       String          @map("jaula_codigo")
+  area              String
+  tarifaNoche       Decimal         @map("tarifa_noche") @db.Decimal(12, 2)
+  categoriaImpuesto String          @map("categoria_impuesto")
+  desde             DateTime        @db.Timestamptz(6)
+  hasta             DateTime?       @db.Timestamptz(6)
+  motivoTraslado    String?         @map("motivo_traslado")
+  hospitalizacion   Hospitalizacion @relation(fields: [clinicaId, hospitalizacionId], references: [clinicaId, id], onDelete: Restrict, onUpdate: Cascade, map: "tramo_hospitalizacion_hospitalizacion_fkey")
+  jaula             Jaula           @relation(fields: [clinicaId, jaulaId], references: [clinicaId, id], onDelete: Restrict, onUpdate: Cascade, map: "tramo_hospitalizacion_jaula_fkey")
+
+  // El índice único parcial de jaula abierta está en la migración SQL.
+  @@id([clinicaId, id])
+  @@index([clinicaId, hospitalizacionId, desde], map: "idx_tramo_hospitalizacion_estancia")
+  @@map("tramo_hospitalizacion")
+}
+
+// Feature M2-016
+model AvisoVacuna {
+  clinicaId             String   @map("clinica_id") @db.Uuid
+  id                    String   @default(uuid()) @db.Uuid
+  sedeId                String   @map("sede_id") @db.Uuid
+  aplicacionId          String   @map("aplicacion_id") @db.Uuid
+  aplicadaEn            DateTime @map("aplicada_en") @db.Timestamptz(6)
+  mascotaId             String   @map("mascota_id") @db.Uuid
+  mascotaNombre         String   @map("mascota_nombre")
+  tutorId               String   @map("tutor_id") @db.Uuid
+  tutorNombre           String   @map("tutor_nombre")
+  tutorEmail            String?  @map("tutor_email")
+  tutorTelefono         String?  @map("tutor_telefono")
+  aceptaRecordatorios   Boolean  @map("acepta_recordatorios")
+  contactoActualizadoEn DateTime @map("contacto_actualizado_en") @db.Timestamptz(6)
+  vacunaNombre          String   @map("vacuna_nombre")
+  dosisCodigo           String   @map("dosis_codigo")
+  dosisNombre           String   @map("dosis_nombre")
+  proximaDosisFecha     DateTime @map("proxima_dosis_fecha") @db.Date
+  fechaEnvio            DateTime @map("fecha_envio") @db.Date
+  zonaHoraria           String   @map("zona_horaria")
+  estado                String
+  creadoEn              DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoEn         DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+
+  // El índice único parcial del aviso pendiente y el CHECK de estado están en la migración SQL.
+  @@id([clinicaId, id])
+  @@unique([clinicaId, aplicacionId])
+  @@index([clinicaId, estado, fechaEnvio], map: "idx_aviso_vacuna_clinica_estado_fecha_envio")
+  @@map("aviso_vacuna")
+}
+
+// Feature M2-011
+model MascotaInactivada {
+  clinicaId    String   @map("clinica_id") @db.Uuid
+  mascotaId    String   @map("mascota_id") @db.Uuid
+  motivo       String
+  fecha        DateTime @db.Date
+  registradaEn DateTime @map("registrada_en") @db.Timestamptz(6)
+  eventoId     String   @map("evento_id") @db.Uuid
+  procesadoEn  DateTime @map("procesado_en") @db.Timestamptz(6)
+
+  @@id([clinicaId, mascotaId, motivo])
+  @@map("mascota_inactivada")
 }

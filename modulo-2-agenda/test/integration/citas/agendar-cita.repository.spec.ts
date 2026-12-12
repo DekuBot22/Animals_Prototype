@@ -1,4 +1,5 @@
 // Feature M2-005
+// Feature M2-011
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -18,6 +19,7 @@ import { PrismaService } from '../../../src/infrastructure/adapters/out/persiste
 import { TransaccionPrisma } from '../../../src/infrastructure/adapters/out/persistence/transaccion-prisma.adapter';
 import { configurarAplicacion } from '../../../src/infrastructure/config/aplicacion';
 import { RELOJ_HORARIOS } from '../../../src/infrastructure/config/horarios.module';
+import { barrera, esperarBloqueo, pidDe } from '../../support/bloqueos-postgres';
 import { fechaCita, FECHA_CITA, OTRO_VETERINARIO } from '../../support/citas';
 import { DATOS_M0, FRANJA, VET_M0 } from '../../support/horarios';
 import { describeConBaseDeDatos, TEST_DATABASE_URL } from '../../support/integracion';
@@ -211,16 +213,61 @@ describeConBaseDeDatos('Persistencia de M2-005 en PostgreSQL', () => {
   ] as const)(
     '%s: dos inserciones simultáneas dejan una sola cita',
     async (_, veterinario, mascotaId, codigo) => {
-      const resultados = await Promise.allSettled([
-        insertar(citaProgramada(datos(a), inicio, VET_M0, servicio)),
-        insertar(citaProgramada(datos(a, mascotaId, SEDE_2), inicio, veterinario, servicio)),
-      ]);
-      expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-      expect(resultados.find((r) => r.status === 'rejected')).toMatchObject({ reason: { codigo } });
-      expect(await prisma.cita.count({ where: { clinicaId: a } })).toBe(1);
+      const repeticiones = codigo === 'MASCOTA_CON_CITA_EN_ESE_HORARIO' ? 20 : 1;
+      for (let vuelta = 0; vuelta < repeticiones; vuelta += 1) {
+        const resultados = await Promise.allSettled([
+          insertar(citaProgramada(datos(a), inicio, VET_M0, servicio)),
+          insertar(citaProgramada(datos(a, mascotaId, SEDE_2), inicio, veterinario, servicio)),
+        ]);
+        expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+        expect(resultados.find((r) => r.status === 'rejected')).toMatchObject({
+          reason: { codigo },
+        });
+        expect(await prisma.cita.count({ where: { clinicaId: a } })).toBe(1);
+        await prisma.cita.deleteMany({ where: { clinicaId: a } });
+      }
     },
     30_000,
   );
+
+  it('Agendar concurrente espera en advisory antes de que PostgreSQL rechace el espacio para la mascota', async () => {
+    const primeraInsertada = barrera<number>();
+    const confirmar = barrera();
+    const segundaIniciada = barrera<number>();
+    const primera = transaccion.ejecutar(async (tx) => {
+      const id = await citas.insertar(citaProgramada(datos(a), inicio, VET_M0, servicio), tx);
+      primeraInsertada.liberar(await pidDe(tx));
+      await confirmar.continuar;
+      return id;
+    });
+    const segunda = primeraInsertada.continuar.then(() =>
+      transaccion.ejecutar(async (tx) => {
+        segundaIniciada.liberar(await pidDe(tx));
+        return citas.insertar(
+          citaProgramada(datos(a, MASCOTA_ID, SEDE_2), inicio, OTRO_VETERINARIO, servicio),
+          tx,
+        );
+      }),
+    );
+    const resultados = Promise.allSettled([primera, segunda]);
+
+    try {
+      const pidPrimera = await primeraInsertada.continuar;
+      const pidSegunda = await segundaIniciada.continuar;
+      expect(await esperarBloqueo(prisma, pidSegunda, pidPrimera)).toBe('advisory');
+    } finally {
+      confirmar.liberar();
+      await resultados;
+    }
+
+    expect(await resultados).toEqual([
+      { status: 'fulfilled', value: expect.any(String) },
+      {
+        status: 'rejected',
+        reason: expect.objectContaining({ codigo: 'MASCOTA_CON_CITA_EN_ESE_HORARIO' }),
+      },
+    ]);
+  }, 15_000);
 
   it.each([
     ['El mismo espacio y veterinario', VET_M0, OTRA_MASCOTA_ID, HorarioOcupadoError],

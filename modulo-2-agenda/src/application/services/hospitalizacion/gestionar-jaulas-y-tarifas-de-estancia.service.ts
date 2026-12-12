@@ -1,4 +1,5 @@
 // Feature M2-002
+// Feature M2-012
 import {
   NoAutenticadoError,
   SedeNoPermitidaError,
@@ -70,7 +71,7 @@ export class GestionarJaulasYTarifasDeEstanciaService
     const clinicaId = this.contexto.clinicaId();
     const usuarioId = this.usuarioId();
     return this.transaccion.ejecutar(async (tx) => {
-      const actual = await this.buscarJaula(clinicaId, jaulaId, tx);
+      const actual = await this.bloquearJaula(clinicaId, jaulaId, tx);
       actual.verificarNoArchivada();
       const ocupadas = await this.ocupacion.listarOcupadas(
         clinicaId,
@@ -90,7 +91,7 @@ export class GestionarJaulasYTarifasDeEstanciaService
     const clinicaId = this.contexto.clinicaId();
     const usuarioId = this.usuarioId();
     return this.transaccion.ejecutar(async (tx) => {
-      const actual = await this.buscarJaula(clinicaId, jaulaId, tx);
+      const actual = await this.bloquearJaula(clinicaId, jaulaId, tx);
       actual.verificarNoArchivada();
       const ocupadas = await this.ocupacion.listarOcupadas(
         clinicaId,
@@ -155,12 +156,18 @@ export class GestionarJaulasYTarifasDeEstanciaService
       : Promise.resolve(new Set());
   }
 
-  private async buscarJaula(
+  private async buscarJaula(clinicaId: string, jaulaId: string): Promise<Jaula> {
+    const jaula = await this.jaulas.buscar(clinicaId, jaulaId);
+    if (!jaula) throw new JaulaNoEncontradaError();
+    return jaula;
+  }
+
+  private async bloquearJaula(
     clinicaId: string,
     jaulaId: string,
-    tx?: ContextoTransaccion,
+    tx: ContextoTransaccion,
   ): Promise<Jaula> {
-    const jaula = await this.jaulas.buscar(clinicaId, jaulaId, tx);
+    const jaula = await this.jaulas.bloquear(clinicaId, jaulaId, tx);
     if (!jaula) throw new JaulaNoEncontradaError();
     return jaula;
   }

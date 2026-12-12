@@ -1,4 +1,5 @@
 // Feature M2-002
+// Feature M2-012
 import { randomUUID } from 'node:crypto';
 import { GestionarJaulasYTarifasDeEstanciaService } from '../../../src/application/services/hospitalizacion/gestionar-jaulas-y-tarifas-de-estancia.service';
 import { Jaula } from '../../../src/domain/model/hospitalizacion/jaula';
@@ -230,21 +231,20 @@ describeConBaseDeDatos('Persistencia M2-002 en PostgreSQL', () => {
     ]);
   });
 
-  it('Dos operaciones Prisma toman la misma versión y solo una se confirma', async () => {
+  it('Dos ediciones solicitan la misma versión y solo una se confirma tras bloquear la jaula', async () => {
     const servicio = servicioPara(a);
     const { jaulaId } = await servicio.crear(SEDE_1, CAMPOS_JAULA);
-    const buscar = jaulas.buscar.bind(jaulas);
-    let lecturas = 0;
+    const bloquear = jaulas.bloquear.bind(jaulas);
+    let solicitudes = 0;
     let liberar: () => void = () => {};
-    const ambasLeidas = new Promise<void>((resolve) => {
+    const ambasListas = new Promise<void>((resolve) => {
       liberar = resolve;
     });
-    jest.spyOn(jaulas, 'buscar').mockImplementation(async (...args) => {
-      const jaula = await buscar(...args);
-      lecturas += 1;
-      if (lecturas === 2) liberar();
-      await ambasLeidas;
-      return jaula;
+    jest.spyOn(jaulas, 'bloquear').mockImplementation(async (...args) => {
+      solicitudes += 1;
+      if (solicitudes === 2) liberar();
+      await ambasListas;
+      return bloquear(...args);
     });
     const resultados = await Promise.allSettled([
       servicio.editar(jaulaId, 1, { ...CAMPOS_JAULA, tarifaNoche: '91000' }),
@@ -258,4 +258,18 @@ describeConBaseDeDatos('Persistencia M2-002 en PostgreSQL', () => {
     );
     expect(await historial.listarHistorial(a, jaulaId)).toHaveLength(1);
   }, 20_000);
+
+  it('guardar con una versión obsoleta devuelve false y conserva la fila', async () => {
+    const inicial = await jaulas.crear(a, SEDE_1, CAMPOS_JAULA, USUARIO_1);
+    const { jaulaId, version } = inicial.datos;
+    const obsoleta = inicial.editar({ ...CAMPOS_JAULA, tarifaNoche: '92000.00' }, version, false);
+    await servicioPara(a).editar(jaulaId, version, { ...CAMPOS_JAULA, tarifaNoche: '91000.00' });
+
+    const filtro = { where: { clinicaId: a, id: jaulaId } };
+    const vigente = await prisma.jaula.findFirstOrThrow(filtro);
+    await expect(
+      transaccion.ejecutar((tx) => jaulas.guardar(obsoleta, version, USUARIO_1, tx)),
+    ).resolves.toBe(false);
+    await expect(prisma.jaula.findFirstOrThrow(filtro)).resolves.toEqual(vigente);
+  });
 });

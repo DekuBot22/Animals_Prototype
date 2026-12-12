@@ -1,3 +1,4 @@
+<!-- Feature M2-013 -->
 # Implementation Plan: Consultar tablero de hospitalización
 
 **Date**: 2026-11-26  
@@ -100,7 +101,7 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 
 **Roles**: `VETERINARIO`, `RECEPCIONISTA`, `ADMIN_CLINICA` · requiere `X-Sede-Id` · **Historia**: US1
 
-**Respuesta**: 200 `{ areas: [ { area, jaulas: [ { jaulaId, codigo, estado, ocupante: { hospitalizacionId, mascota, alertas, tutorNombre, ingresoEn, noches, infeccioso, veterinario, requiereAlta } | null } ] } ] }`
+**Respuesta**: 200 `{ areas: [ { area, jaulas: [ { jaulaId, codigo, estado, ocupante: { hospitalizacionId, mascota, alertas, tutorNombre, ingresoEn, noches, infeccioso, veterinario, requiereAlta, motivoRequiereAlta, urlEvolucion } | null } ] } ] }`
 
 ### `GET /api/hospitalizaciones/{hospitalizacionId}` — Detalle con tramos
 
@@ -110,7 +111,8 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 
 | HTTP | codigoError | Cuándo |
 |---|---|---|
-| 404 | `HOSPITALIZACION_NO_ENCONTRADA` | La hospitalización no existe en la clínica. |
+| 400 | `DATOS_INVALIDOS` | El identificador no es un UUID válido. |
+| 404 | `HOSPITALIZACION_NO_ENCONTRADA` | La hospitalización no existe en la clínica o su sede queda fuera del token. |
 
 ### `GET /api/hospitalizaciones` — Estancias por estado y fechas
 
@@ -119,8 +121,8 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 | Campo | Tipo | Obligatorio | Regla |
 |---|---|---|---|
 | estado | query | No | `ACTIVA` \| `CERRADA` |
-| desde, hasta | query date | No |  |
-| pagina, tamanoPagina | query | No |  |
+| desde, hasta | query date | No | Fechas locales `YYYY-MM-DD`, con `desde <= hasta`. |
+| pagina, tamanoPagina | query | No | Paginación de la base. |
 
 **Respuesta**: 200 página
 
@@ -136,8 +138,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M2-013-consultar-tablero-de-hospitalizacion` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/hospitalizacion.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M2-013-consultar-tablero-de-hospitalizacion` desde `develop`. Pendiente de Jorge.
+- [x] T002 Registrar en `src/infrastructure/config/hospitalizacion.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -149,10 +151,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T003 [P] Modelo de dominio en `src/domain/model/hospitalizacion/`: `Tablero` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T004 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `HOSPITALIZACION_NO_ENCONTRADA` → 404
-- [ ] T005 Puerto de entrada `ConsultarTableroDeHospitalizacionUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T003 [P] Modelo de dominio en `src/domain/model/hospitalizacion/`: `Tablero` con sus invariantes (sin NestJS ni Prisma)
+- [x] T004 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `HOSPITALIZACION_NO_ENCONTRADA` → 404
+- [x] T005 Puerto de entrada `ConsultarTableroDeHospitalizacionUseCase` y puertos de salida
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. PostgreSQL verificó el aislamiento por clínica y sede.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -166,16 +168,16 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Prueba «Ocupación»: dado 8 jaulas con 3 pacientes, cuando se abre el tablero, entonces se ven las 8 por área, 3 ocupadas con mascota, noches, infeccioso y alertas (`test/e2e/consultar-tablero-de-hospitalizacion.e2e-spec.ts`)
-- [ ] T008 [P] [US1] Prueba «Requiere alta»: dado un paciente cuya mascota fue registrada como fallecida, cuando se abre el tablero, entonces aparece destacado "requiere alta" (`test/e2e/consultar-tablero-de-hospitalizacion.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Evolución»: dado un paciente hospitalizado, cuando el veterinario elige registrar evolución, entonces la app abre en M1 la pantalla de nueva atención, de tipo evolución, para esa mascota y esa hospitalización — técnico: URL `/atenciones/nueva?mascotaId=…&hospitalizacionId=…` (tipo `EVOLUCION`) (`test/e2e/consultar-tablero-de-hospitalizacion.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/hospitalizacion/consultar-tablero-de-hospitalizacion.service.spec.ts`)
+- [x] T007 [P] [US1] Prueba «Ocupación»: dado 8 jaulas con 3 pacientes, cuando se abre el tablero, entonces se ven las 8 por área, 3 ocupadas con mascota, noches, infeccioso y alertas (`test/e2e/consultar-tablero-de-hospitalizacion.e2e-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Requiere alta»: dado un paciente cuya mascota fue registrada como fallecida, el tablero informa `requiereAlta: true`. Pasaron la e2e y la integración de ingreso M2-012 → `MASCOTA_INACTIVADA` M2-011 → tablero M2-013.
+- [ ] T009 [P] [US1] Prueba «Evolución»: dado un paciente hospitalizado, cuando el veterinario elige registrar evolución, entonces la app abre en M1 la pantalla de nueva atención para esa mascota y esa hospitalización. La e2e verificó `<PACIENTES_FRONT_URL>/atenciones?mascotaId=…&hospitalizacionId=…`. Falta una prueba en M1 que verifique que `/atenciones?hospitalizacionId=…` selecciona `EVOLUCION`.
+- [x] T010 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/hospitalizacion/consultar-tablero-de-hospitalizacion.service.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] `GET /api/hospitalizacion/tablero` (Tablero de la sede): controller con `@Roles(VETERINARIO, RECEPCIONISTA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
-- [ ] T012 [US1] `GET /api/hospitalizaciones/{hospitalizacionId}` (Detalle con tramos): controller con `@Roles(VETERINARIO, RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `HOSPITALIZACION_NO_ENCONTRADA`
-- [ ] T013 [US1] Pantalla «Tablero de hospitalización» (`/hospitalizacion`) en `frontend/src/pages/hospitalizacion/ConsultarTableroDeHospitalizacionPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T011 [US1] `GET /api/hospitalizacion/tablero` (Tablero de la sede): controller con `@Roles(VETERINARIO, RECEPCIONISTA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
+- [x] T012 [US1] `GET /api/hospitalizaciones/{hospitalizacionId}` (Detalle con tramos): controller con `@Roles(VETERINARIO, RECEPCIONISTA, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `HOSPITALIZACION_NO_ENCONTRADA`
+- [x] T013 [US1] Pantalla «Tablero de hospitalización» (`/hospitalizacion`) con carga, vacío, `ErrorApi.mensaje`, fechas en la zona de la clínica y cambio de sede. La pantalla solo realiza lecturas. `VERSION_EN_CONFLICTO` corresponde a operaciones de escritura. Verificado por el orquestador el 12-dic-2026: build de Vite y Vitest con 157 de 157.
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -189,11 +191,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T014 [P] [US2] Prueba «Historial»: dado estancias cerradas en noviembre, cuando se consulta noviembre, entonces se listan con ingreso, alta, motivo y noches (`test/e2e/consultar-tablero-de-hospitalizacion.e2e-spec.ts`)
+- [x] T014 [P] [US2] Prueba «Historial»: dado estancias cerradas en noviembre, cuando se consulta noviembre, entonces se listan con ingreso, alta, motivo y noches (`test/e2e/consultar-tablero-de-hospitalizacion.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T015 [US2] `GET /api/hospitalizaciones` (Estancias por estado y fechas): controller con `@Roles(VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T015 [US2] `GET /api/hospitalizaciones` (Estancias por estado y fechas): controller con `@Roles(VETERINARIO, ADMIN_CLINICA)` → caso de uso → acceso a datos
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -203,8 +205,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T016 Cubrir con prueba y código: El tablero se actualiza cada 60 segundos.
-- [ ] T017 Cubrir con prueba y código: Las noches mostradas son las transcurridas hasta ahora (la liquidación final se calcula al alta).
+- [x] T016 El tablero se actualiza cada 60 segundos. Verificado por el orquestador el 12-dic-2026 con Vitest, y con dos rupturas: el intervalo a 120 s y el vaciado del tablero en cada refresco. Las dos fallaron y se restauraron con el mismo SHA-256.
+- [x] T017 Cubrir con prueba y código: Las noches mostradas son las transcurridas hasta ahora (la liquidación final se calcula al alta).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -212,11 +214,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T018 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T019 Verificar NFR-001 — Rendimiento: el tablero se abre con fluidez aun con 60 jaulas. — *técnico*: p95 < 300 ms con 60 jaulas
-- [ ] T020 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-013-consultar-tablero-de-hospitalizacion.md` con `docs/test-case-template.md`
-- [ ] T022 Revisar la marca `// Feature M2-013` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T018 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T019 Verificar NFR-001. PostgreSQL midió p95 de 33,79 ms en 30 consultas con 60 jaulas, 45 ocupadas.
+- [x] T020 Medir SC-001. La integración confirmó que aparecen todas las estancias activas de la sede una sola vez.
+- [x] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-013-consultar-tablero-de-hospitalizacion.md` con `docs/test-case-template.md`
+- [x] T022 Revisar la marca `// Feature M2-013` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -247,6 +249,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Notes
 
+- **Decisión de diseño (por confirmar con el equipo).** Una consulta filtra por clínica y sede activa. Incluye jaulas activas y fuera de servicio. Ordena áreas según el dominio y jaulas por código. El ocupante procede de una estancia activa con un tramo abierto en esa jaula.
+- **Decisión de diseño (por confirmar con el equipo).** El ocupante incluye la estancia, mascota, alertas, tutor, ingreso con offset local, noches, condición infecciosa, veterinario, marca y motivo de alta requerida y enlace de evolución. Una marca `NULL` se proyecta como `false`.
+- **Decisión de diseño (por confirmar con el equipo).** Las noches son días calendario completos entre la fecha local del ingreso y la fecha local de consulta o de alta. El mismo día cuenta cero. M2-015 aplica el mínimo de una noche al liquidar.
+- **Decisión de diseño (por confirmar con el equipo).** El enlace usa la URL configurada de Pacientes y la ruta `/atenciones?mascotaId=…&hospitalizacionId=…`. Solo un veterinario ve «Registrar evolución».
+- **Decisión de diseño (por confirmar con el equipo).** El detalle incluye los datos copiados de la estancia, ingreso, alta, motivo, marca de alta requerida, noches y versión. Devuelve tramos ordenados por inicio con jaula, área, categoría y tarifa decimal. Un UUID inválido da 400 y una estancia fuera de la clínica o de las sedes del token da 404.
+- **Decisión de diseño (por confirmar con el equipo).** El historial pagina por ingreso e ID descendentes. `X-Sede-Id` acota la consulta si identifica una sede válida del token. Si la cabecera está ausente, mal formada o indica una sede ajena al token, el historial responde 200 con las estancias de la clínica y las sedes autorizadas por el token. Aplica el estado y el solapamiento con el rango local de fechas. Cada fila muestra mascota, ingreso, alta, motivo, noches, jaula actual o última y estado.
+- **Decisión de diseño (por confirmar con el equipo).** `/hospitalizacion` se registra con coincidencia exacta para veterinaria, recepción y administración. Muestra carga, vacío, errores, alta requerida con texto y detalle con tramos. La consulta periódica conserva el contenido al refrescar. El cambio de sede reinicia las tres vistas. El historial tiene filtros y paginación para veterinaria y administración. Los botones de traslado y alta corresponden a M2-014 y M2-015.
+- **Decisión de diseño (por confirmar con el equipo).** La integración ingresa a la mascota, procesa `MASCOTA_INACTIVADA` y verifica `requiereAlta: true` en el tablero. Cubre T008 de M2-013 y T012 de M2-011.
+- **Decisión de diseño (por confirmar con el equipo).** NFR-001 se mide con PostgreSQL, 60 jaulas, 45 ocupadas y 30 consultas. El límite es p95 inferior a 300 ms.
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.

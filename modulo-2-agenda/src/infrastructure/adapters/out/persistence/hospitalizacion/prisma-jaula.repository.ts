@@ -1,4 +1,5 @@
 // Feature M2-002
+// Feature M2-012
 import { Injectable } from '@nestjs/common';
 import { Prisma, type Jaula as FilaJaula } from '@prisma/client';
 import { JaulaDuplicadaError } from '../../../../../domain/errors/jaulas.error';
@@ -18,7 +19,21 @@ import type { ContextoTransaccion } from '../../../../../domain/ports/out/transa
 import { PrismaService } from '../prisma.service';
 import { clienteDe } from '../transaccion-prisma.adapter';
 
-function aDominio(fila: FilaJaula): Jaula {
+type DatosDeFila = Pick<
+  FilaJaula,
+  | 'id'
+  | 'clinicaId'
+  | 'sedeId'
+  | 'codigo'
+  | 'area'
+  | 'tamanoMaximo'
+  | 'tarifaNoche'
+  | 'categoriaImpuesto'
+  | 'estado'
+  | 'version'
+>;
+
+function aDominio(fila: DatosDeFila): Jaula {
   return new Jaula({
     jaulaId: fila.id,
     clinicaId: fila.clinicaId,
@@ -82,6 +97,22 @@ export class PrismaJaulaRepository implements JaulaRepositoryPort {
   ): Promise<Jaula | null> {
     const db = tx ? clienteDe(tx) : this.prisma;
     const fila = await db.jaula.findFirst({ where: { clinicaId, id: jaulaId } });
+    return fila ? aDominio(fila) : null;
+  }
+
+  async bloquear(
+    clinicaId: string,
+    jaulaId: string,
+    tx: ContextoTransaccion,
+  ): Promise<Jaula | null> {
+    const [fila] = await clienteDe(tx).$queryRaw<DatosDeFila[]>`
+      SELECT id, clinica_id AS "clinicaId", sede_id AS "sedeId", codigo, area,
+             tamano_maximo AS "tamanoMaximo", tarifa_noche AS "tarifaNoche",
+             categoria_impuesto AS "categoriaImpuesto", estado, version
+      FROM jaula
+      WHERE clinica_id = ${clinicaId}::uuid AND id = ${jaulaId}::uuid
+      FOR UPDATE
+    `;
     return fila ? aDominio(fila) : null;
   }
 

@@ -1,3 +1,4 @@
+<!-- Feature M2-011 -->
 <!-- Feature M2-007 -->
 # Implementación de Reprogramar o cancelar cita
 
@@ -75,3 +76,5 @@ El 10 de diciembre de 2026 el orquestador también comprobó estas rupturas en P
 |---|---|
 | Filtro `clinica_id` del `UPDATE` | Aísla bloqueo, UPDATE, detalle, historial y nombres cuando las clínicas comparten el UUID |
 | `FOR UPDATE` y condición de versión del `UPDATE`, retirados juntos | Dos cambios simultáneos en la misma cita dan exactamente un VERSION_EN_CONFLICTO |
+
+`bloquearDestino` usa el adaptador compartido `prisma-bloqueos-agenda.ts` con las mismas claves y el mismo orden de adquisición.

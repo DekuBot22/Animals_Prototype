@@ -5,6 +5,8 @@
 // Feature M2-002
 // Feature M2-008
 // Feature M2-009
+// Feature M2-012
+// Feature M2-013
 // Roles de la plataforma (plan de plataforma) y las pantallas de M2 que ve cada uno. Cada feature
 // con pantalla agrega la suya a `PANTALLAS`.
 
@@ -49,6 +51,8 @@ export const RUTA_AGENDA = '/agenda';
 export const RUTA_AGENDAR_CITA = '/agenda/nueva';
 export const RUTA_RECEPCION = '/recepcion';
 export const RUTA_SALA_ESPERA = '/sala-espera';
+export const RUTA_TABLERO_HOSPITALIZACION = '/hospitalizacion';
+export const RUTA_INGRESO_HOSPITALIZACION = '/hospitalizacion/ingreso';
 
 export function puedeProgramarCitas(roles: readonly string[]): boolean {
   return roles.includes('RECEPCIONISTA') || roles.includes('ADMIN_CLINICA');
@@ -73,6 +77,17 @@ export const PANTALLAS: PantallaM2[] = [
     ruta: RUTA_SALA_ESPERA,
     titulo: 'Sala de espera',
     roles: ['RECEPCIONISTA', 'ADMIN_CLINICA', 'VETERINARIO'],
+  },
+  {
+    ruta: RUTA_TABLERO_HOSPITALIZACION,
+    titulo: 'Tablero de hospitalización',
+    exacta: true,
+    roles: ['VETERINARIO', 'RECEPCIONISTA', 'ADMIN_CLINICA'],
+  },
+  {
+    ruta: RUTA_INGRESO_HOSPITALIZACION,
+    titulo: 'Ingreso a hospitalización',
+    roles: ['VETERINARIO'],
   },
 ];
 

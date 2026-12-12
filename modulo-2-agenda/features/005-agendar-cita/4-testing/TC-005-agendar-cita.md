@@ -1,4 +1,5 @@
 <!-- Feature M2-005 -->
+<!-- Feature M2-011 -->
 # Especificación de pruebas de Agendar cita
 
 **Caso** TC-005-AgendarCita  
@@ -54,6 +55,7 @@ Las pruebas e2e están en `test/e2e/agendar-cita.e2e-spec.ts`.
 | Errores de M1 y documentación de las tres rutas. | E2e «Conserva los mensajes de mascota inexistente y servicio archivado» y «OpenAPI». Contrato en `test/contract/s-m1-02.client.contract.spec.ts`. | Pasan. |
 | Carga, vacío, mensaje de error, cita, urgencia, zona horaria, roles y recarga por conflicto. | `frontend/src/pages/citas/AgendarCitaPage.test.tsx`. | Pasan 11 pruebas de la pantalla. |
 | Traducción de la exclusión del veterinario y de la mascota, límites semiabiertos y citas inactivas. | `test/unit/citas/prisma-cita.repository.spec.ts` y `test/integration/citas/agendar-cita.repository.spec.ts`. | Pasan las comprobaciones locales de SQL, la traducción simulada de `23P01` y la integración en PostgreSQL. |
+| Corrección posterior M2-011. Pausar A tras el INSERT y arrancar B para la misma mascota con otro veterinario. Repetir veinte pares simultáneos. | «Agendar concurrente espera en advisory» y «Mascota ocupada con veterinarios de sedes distintas». | Pasaron en PostgreSQL 16.15. B esperó en `advisory` y recibió `MASCOTA_CON_CITA_EN_ESE_HORARIO` tras confirmar A. Cada par dejó una sola cita. Sin los bloqueos, PostgreSQL reportó `transactionid` y la aserción falló. |
 
 ## Criterios de éxito
 

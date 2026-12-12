@@ -1,4 +1,5 @@
 // Feature M2-007
+// Feature M2-011
 import { Prisma } from '@prisma/client';
 import type { CambioCita } from '../../../src/domain/model/citas/cambio-cita';
 import type { ActualizacionCita } from '../../../src/domain/ports/out/citas/cita-cambio.repository.port';
@@ -35,7 +36,7 @@ const cancelacion: CambioCita = {
 };
 
 it('Bloqueo y UPDATE filtran por clínica y el UPDATE usa la versión esperada', async () => {
-  const $queryRaw = jest.fn().mockResolvedValue([]);
+  const $queryRaw = jest.fn().mockResolvedValue([{ mascotaId: id }]);
   const $executeRaw = jest.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(0);
   const tx = { $queryRaw, $executeRaw } as unknown as ContextoTransaccion;
   const repo = new PrismaCitaCambioRepository({} as PrismaService);
@@ -61,7 +62,10 @@ it('Bloqueo y UPDATE filtran por clínica y el UPDATE usa la versión esperada',
   expect(sql.join('?')).toContain('version = version + 1');
   expect(claves).toEqual([CLINICA_A, id, 2]);
   expect($queryRaw.mock.calls[1][0].join('?')).toContain('pg_advisory_xact_lock(20701');
-  expect($queryRaw.mock.calls[2][0].join('?')).toContain('pg_advisory_xact_lock(20702');
+  expect($queryRaw.mock.calls[2][0].join('?')).toContain(
+    'WHERE clinica_id = ?::uuid AND id = ?::uuid',
+  );
+  expect($queryRaw.mock.calls[3][0].join('?')).toContain('pg_advisory_xact_lock(20702');
   expect(usuario).toBe(USUARIO_1);
   expect(fecha).toBe(ahora);
   expect(campos.sql).toContain('agendada_en = ?');

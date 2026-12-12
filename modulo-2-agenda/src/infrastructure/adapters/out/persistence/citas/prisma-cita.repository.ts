@@ -2,10 +2,12 @@
 // Feature M2-007
 // Feature M2-006
 // Feature M2-008
+// Feature M2-011
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { traducirErrorEspacioCita } from './error-espacio-cita';
+import { bloqueosAgendaPrisma } from './prisma-bloqueos-agenda';
 import type {
   CitaAgendaGuardada,
   DetalleCitaGuardada,
@@ -122,6 +124,14 @@ export class PrismaCitaRepository implements CitaRepositoryPort, CitasEnRangoPor
       servicio,
     } = cita;
     try {
+      if (cita.tipo === 'PROGRAMADA') {
+        await bloqueosAgendaPrisma.bloquearVeterinario(
+          clinicaId,
+          cita.veterinario.veterinarioId,
+          tx,
+        );
+        await bloqueosAgendaPrisma.bloquearMascota({ clinicaId, mascotaId: mascota.mascotaId }, tx);
+      }
       await clienteDe(tx).$executeRaw`
         INSERT INTO cita (
           clinica_id, id, sede_id, tipo, estado,

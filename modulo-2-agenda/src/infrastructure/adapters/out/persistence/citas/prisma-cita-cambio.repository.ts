@@ -2,6 +2,7 @@
 // Feature M2-008
 // Feature M2-009
 // Feature M2-010
+// Feature M2-011
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -17,6 +18,7 @@ import type { ContextoTransaccion } from '../../../../../domain/ports/out/transa
 import { PrismaService } from '../prisma.service';
 import { clienteDe } from '../transaccion-prisma.adapter';
 import { traducirErrorEspacioCita } from './error-espacio-cita';
+import { bloqueosAgendaPrisma } from './prisma-bloqueos-agenda';
 
 @Injectable()
 export class PrismaCitaCambioRepository implements CitaCambioRepositoryPort {
@@ -65,15 +67,13 @@ export class PrismaCitaCambioRepository implements CitaCambioRepositoryPort {
     veterinarioId: string,
     tx: ContextoTransaccion,
   ) {
-    const cliente = clienteDe(tx);
-    await cliente.$queryRaw`
-      SELECT 1 FROM pg_advisory_xact_lock(20701, hashtext(${clinicaId}::uuid::text || ':' || ${veterinarioId}::uuid::text))
+    await bloqueosAgendaPrisma.bloquearVeterinario(clinicaId, veterinarioId, tx);
+    const [cita] = await clienteDe(tx).$queryRaw<{ mascotaId: string }[]>`
+      SELECT mascota_id AS "mascotaId" FROM cita
+      WHERE clinica_id = ${clinicaId}::uuid AND id = ${citaId}::uuid
     `;
-    await cliente.$queryRaw`
-      SELECT 1 FROM cita
-      CROSS JOIN LATERAL pg_advisory_xact_lock(20702, hashtext(cita.clinica_id::text || ':' || cita.mascota_id::text))
-      WHERE cita.clinica_id = ${clinicaId}::uuid AND cita.id = ${citaId}::uuid
-    `;
+    if (cita)
+      await bloqueosAgendaPrisma.bloquearMascota({ clinicaId, mascotaId: cita.mascotaId }, tx);
   }
 
   async registrar(cambio: CambioCita, tx: ContextoTransaccion) {

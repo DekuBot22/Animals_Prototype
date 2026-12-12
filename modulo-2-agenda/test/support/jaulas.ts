@@ -1,4 +1,5 @@
 // Feature M2-002
+// Feature M2-012
 import { randomUUID } from 'node:crypto';
 import { JaulaDuplicadaError } from '../../src/domain/errors/jaulas.error';
 import type {
@@ -71,6 +72,15 @@ export class JaulasEnMemoria
       this.jaulas.find(({ datos }) => datos.clinicaId === clinicaId && datos.jaulaId === jaulaId) ??
       null
     );
+  }
+
+  async bloquear(
+    clinicaId: string,
+    jaulaId: string,
+    tx: ContextoTransaccion,
+  ): Promise<Jaula | null> {
+    expect(tx).toBe(this.tx);
+    return this.buscar(clinicaId, jaulaId);
   }
 
   async crear(clinicaId: string, sedeId: string, datos: DatosJaula): Promise<Jaula> {

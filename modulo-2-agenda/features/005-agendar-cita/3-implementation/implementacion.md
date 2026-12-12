@@ -1,4 +1,5 @@
 <!-- Feature M2-005 -->
+<!-- Feature M2-011 -->
 # Implementación de Agendar cita
 
 [Especificación](../1-functional/agendar_cita.md) · [Plan](../2-technical/plan.md) · [Casos de prueba](../4-testing/TC-005-agendar-cita.md)
@@ -80,3 +81,11 @@ SHA-256 antes de alterar y después de restaurar los archivos.
 - `src/domain/model/horarios/cita-en-agenda.ts` · `FFBE4A6F8FC575708E42E69364AB59026EA8F56EBE33140F609CE03CA0C7B7E2`
 - `src/domain/model/citas/calculadora-disponibilidad.ts` · `6443EBDBC262ED7FE016514420C6AAC76803631BBC578C35BA805A091A7E4894`
 - `src/infrastructure/adapters/out/persistence/citas/prisma-cita.repository.ts` · `B28171B629B973FA70D0642D19352A71FE45851BE3C327E11BAF536503480F2C`
+
+## Corrección posterior (tramo M2-011)
+
+`PrismaCitaRepository.insertar` serializa las altas `PROGRAMADA` con bloqueos de transacción. Usa el acceso compartido con M2-007 para tomar veterinario (20701) y después mascota (20702), antes del INSERT. Las urgencias conservan su recorrido. PostgreSQL puede devolver `40P01` si dos inserciones concurrentes llegan a las dos restricciones de exclusión sin ese orden.
+
+La integración detuvo la transacción A tras insertar y comprobó en `pg_locks` y `pg_blocking_pids` que B esperaba en `advisory`. Al confirmar A, B devolvió `MASCOTA_CON_CITA_EN_ESE_HORARIO`. Veinte pares simultáneos con veterinarios de sedes distintas dejaron una sola cita por par.
+
+Al quitar los dos bloqueos, el caso determinista obtuvo `transactionid` en lugar de `advisory` y falló. El SHA-256 de `prisma-cita.repository.ts` antes y después de restaurar fue `8AADA1D92B4BBA8CF96E6E8CCF63413C1C85B063C547C2A87FD3CFF898028B34`.

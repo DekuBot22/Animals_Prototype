@@ -5,6 +5,8 @@
 // Feature M2-002
 // Feature M2-008
 // Feature M2-009
+// Feature M2-012
+// Feature M2-013
 import { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
@@ -20,6 +22,8 @@ import {
   RUTA_JAULAS,
   RUTA_RECEPCION,
   RUTA_SALA_ESPERA,
+  RUTA_INGRESO_HOSPITALIZACION,
+  RUTA_TABLERO_HOSPITALIZACION,
 } from './lib/roles';
 import { ConsultarAgendaPage } from './pages/citas/ConsultarAgendaPage';
 import { AgendarCitaPage } from './pages/citas/AgendarCitaPage';
@@ -27,6 +31,8 @@ import { RegistrarLlegadaDelPacientePage } from './pages/citas/RegistrarLlegadaD
 import { ConsultarSalaDeEsperaPage } from './pages/citas/ConsultarSalaDeEsperaPage';
 import { GestionarHorariosDeVeterinariosPage } from './pages/horarios/GestionarHorariosDeVeterinariosPage';
 import { GestionarJaulasYTarifasDeEstanciaPage } from './pages/hospitalizacion/GestionarJaulasYTarifasDeEstanciaPage';
+import { RegistrarIngresoAHospitalizacionPage } from './pages/hospitalizacion/RegistrarIngresoAHospitalizacionPage';
+import { ConsultarTableroDeHospitalizacionPage } from './pages/hospitalizacion/ConsultarTableroDeHospitalizacionPage';
 import { AccesoPage } from './pages/identidad/AccesoPage';
 
 // Sin sesión todo lleva al acceso, que manda al usuario al inicio de sesión único de M0.
@@ -118,6 +124,33 @@ function SalaEspera() {
   );
 }
 
+function IngresoHospitalizacion() {
+  const { sesion } = useAuth();
+  if (!sesion || !puedeVer(sesion.roles, RUTA_INGRESO_HOSPITALIZACION))
+    return <Navigate to="/" replace />;
+  return (
+    <RegistrarIngresoAHospitalizacionPage
+      key={`${sesion.clinicaId}-${sesion.usuarioId}`}
+      zona={sesion.zonaHoraria}
+    />
+  );
+}
+
+function TableroHospitalizacion() {
+  const { sesion } = useAuth();
+  if (!sesion || !puedeVer(sesion.roles, RUTA_TABLERO_HOSPITALIZACION))
+    return <Navigate to="/" replace />;
+  const esVeterinario = sesion.roles.includes('VETERINARIO');
+  return (
+    <ConsultarTableroDeHospitalizacionPage
+      key={sesion.clinicaId + '-' + sesion.usuarioId}
+      zona={sesion.zonaHoraria}
+      esVeterinario={esVeterinario}
+      puedeVerHistorial={esVeterinario || sesion.roles.includes('ADMIN_CLINICA')}
+    />
+  );
+}
+
 export function App() {
   return (
     <Routes>
@@ -135,6 +168,8 @@ export function App() {
         <Route path={RUTA_AGENDA} element={<Agenda />} />
         <Route path={RUTA_RECEPCION} element={<Recepcion />} />
         <Route path={RUTA_SALA_ESPERA} element={<SalaEspera />} />
+        <Route path={RUTA_TABLERO_HOSPITALIZACION} element={<TableroHospitalizacion />} />
+        <Route path={RUTA_INGRESO_HOSPITALIZACION} element={<IngresoHospitalizacion />} />
         <Route path="*" element={<Inicio />} />
       </Route>
     </Routes>

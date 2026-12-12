@@ -1,4 +1,5 @@
 // Feature M2-005
+// Feature M2-011
 import { Prisma } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { citaProgramada } from '../../../src/domain/model/citas/cita';
@@ -43,7 +44,10 @@ it.each([
       message: `ERROR: conflicting key value violates exclusion constraint "${nombre}"`,
     },
   });
-  const tx = { $executeRaw: jest.fn().mockRejectedValue(error) } as unknown as ContextoTransaccion;
+  const tx = {
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    $executeRaw: jest.fn().mockRejectedValue(error),
+  } as unknown as ContextoTransaccion;
   const repo = new PrismaCitaRepository({} as PrismaService);
   await expect(repo.insertar(programada, tx)).rejects.toMatchObject({ codigo, http: 409 });
 });
@@ -79,7 +83,12 @@ it('Aislamiento Prisma: las dos lecturas filtran la clínica aun con veterinario
 it('La escritura copia alertas, contacto y servicio con parámetros y clínica explícitos', async () => {
   const $executeRaw = jest.fn().mockResolvedValue(1);
   const repo = new PrismaCitaRepository({} as PrismaService);
-  await repo.insertar(programada, { $executeRaw } as unknown as ContextoTransaccion);
+  const $queryRaw = jest.fn().mockResolvedValue([]);
+  await repo.insertar(programada, { $executeRaw, $queryRaw } as unknown as ContextoTransaccion);
+  expect($queryRaw.mock.calls.map(([sql]: [TemplateStringsArray]) => sql.join('?'))).toEqual([
+    expect.stringContaining('pg_advisory_xact_lock(20701'),
+    expect.stringContaining('pg_advisory_xact_lock(20702'),
+  ]);
   const [fragmentos, ...valores] = $executeRaw.mock.calls[0] as [
     TemplateStringsArray,
     ...unknown[],

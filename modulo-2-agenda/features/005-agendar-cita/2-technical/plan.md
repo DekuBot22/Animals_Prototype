@@ -392,7 +392,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [M2-003 Consultar paciente y tutor (M1)](../../003-consultar-paciente-y-tutor-m1/1-functional/consultar_paciente_y_tutor_m1.md).
 - [M2-004 Consultar catálogo de servicios (M1)](../../004-consultar-catalogo-de-servicios-m1/1-functional/consultar_catalogo_de_servicios_m1.md).
 
+<!-- Feature M2-011 -->
 ## Notes
+
+- Corrección posterior del tramo M2-011. Agendar una `PROGRAMADA` comparte los bloqueos transaccionales de reprogramación. Adquiere veterinario (20701) y después mascota (20702) antes del INSERT. La integración observa el bloqueo y repite veinte veces el cruce de veterinarios por mascota.
 
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.

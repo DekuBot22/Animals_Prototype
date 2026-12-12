@@ -6,6 +6,7 @@
 // Feature M2-008
 // Feature M2-009
 // Feature M2-010
+// Feature M2-011
 import { Module } from '@nestjs/common';
 import { MarcarCitaComoAtendidaService } from '../../application/services/citas/marcar-cita-como-atendida.service';
 import { MARCAR_CITA_COMO_ATENDIDA } from '../../domain/ports/in/citas/marcar-cita-como-atendida.use-case';
@@ -190,6 +191,6 @@ import { PacientesHttpClient } from '../adapters/out/http/pacientes-http.client'
         new ConsultarCatalogoDeServiciosM1Service(pacientes),
     },
   ],
-  exports: [PACIENTES_PORT, MARCAR_CITA_COMO_ATENDIDA],
+  exports: [PACIENTES_PORT, MARCAR_CITA_COMO_ATENDIDA, CITA_CAMBIO_REPOSITORY],
 })
 export class CitasModule {}

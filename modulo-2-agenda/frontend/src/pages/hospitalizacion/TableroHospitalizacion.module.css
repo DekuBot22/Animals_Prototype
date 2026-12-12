@@ -1,0 +1,38 @@
+/* Feature M2-013 */
+.jaulas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 12px;
+}
+
+.jaula {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.jaula h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.jaula ul {
+  margin: 0;
+  padding-inline-start: 16px;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: auto;
+}
+
+.enlace {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
