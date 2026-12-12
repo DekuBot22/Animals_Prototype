@@ -1,4 +1,7 @@
 // Feature M2-007
+// Feature M2-008
+// Feature M2-009
+// Feature M2-010
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -22,7 +25,9 @@ export class PrismaCitaCambioRepository implements CitaCambioRepositoryPort {
   async bloquear(clinicaId: string, citaId: string, tx: ContextoTransaccion) {
     const [cita] = await clienteDe(tx).$queryRaw<CitaBloqueada[]>`
       SELECT sede_id AS "sedeId", estado, version, inicio, veterinario_id AS "veterinarioId",
-             duracion_min AS "duracionMin", zona_horaria AS "zonaHoraria"
+             duracion_min AS "duracionMin", zona_horaria AS "zonaHoraria",
+             mascota_id AS "mascotaId", atiende_veterinario_id AS "atiendeVeterinarioId",
+             atencion_id AS "atencionId"
       FROM cita
       WHERE clinica_id = ${clinicaId}::uuid AND id = ${citaId}::uuid
       FOR UPDATE
@@ -40,13 +45,7 @@ export class PrismaCitaCambioRepository implements CitaCambioRepositoryPort {
     if (cambio.estado === 'PROGRAMADA') {
       await this.bloquearDestino(clinicaId, citaId, cambio.veterinario.veterinarioId, tx);
     }
-    const campos =
-      cambio.estado === 'PROGRAMADA'
-        ? Prisma.sql`inicio = ${cambio.inicio}, fin = ${cambio.fin}, agendada_en = ${cambio.ahora},
-            veterinario_id = ${cambio.veterinario.veterinarioId}::uuid,
-            veterinario_nombre = ${cambio.veterinario.nombre}`
-        : Prisma.sql`estado = ${cambio.estado}, cancelada_en = ${cambio.ahora},
-            motivo_cancelacion = ${cambio.motivo}`;
+    const campos = camposDe(cambio);
     try {
       const actualizadas = await clienteDe(tx).$executeRaw`
         UPDATE cita SET ${campos}, version = version + 1,
@@ -114,5 +113,32 @@ export class PrismaCitaCambioRepository implements CitaCambioRepositoryPort {
         : null,
       registradoEn: fila.registradoEn,
     }));
+  }
+}
+
+function camposDe(cambio: ActualizacionCita): Prisma.Sql {
+  switch (cambio.estado) {
+    case 'PROGRAMADA':
+      return Prisma.sql`inicio = ${cambio.inicio}, fin = ${cambio.fin}, agendada_en = ${cambio.ahora},
+        veterinario_id = ${cambio.veterinario.veterinarioId}::uuid,
+        veterinario_nombre = ${cambio.veterinario.nombre}`;
+    case 'CANCELADA':
+      return Prisma.sql`estado = ${cambio.estado}, cancelada_en = ${cambio.ahora},
+        motivo_cancelacion = ${cambio.motivo}`;
+    case 'EN_ATENCION':
+      return Prisma.sql`estado = ${cambio.estado}, atencion_iniciada_en = ${cambio.ahora},
+        atiende_veterinario_id = ${cambio.atiende.veterinarioId}::uuid,
+        atiende_veterinario_nombre = ${cambio.atiende.nombre}`;
+    case 'EN_SALA':
+      if (cambio.desdeAtencion) {
+        return Prisma.sql`estado = ${cambio.estado}, atencion_iniciada_en = NULL,
+          atiende_veterinario_id = NULL, atiende_veterinario_nombre = NULL`;
+      }
+      return Prisma.sql`estado = ${cambio.estado}, llegada_en = ${cambio.ahora}`;
+    case 'NO_ASISTIO':
+      return Prisma.sql`estado = ${cambio.estado}`;
+    case 'ATENDIDA':
+      return Prisma.sql`estado = ${cambio.estado}, atencion_id = ${cambio.atencionId}::uuid,
+        atendida_en = ${cambio.atendidaEn}`;
   }
 }

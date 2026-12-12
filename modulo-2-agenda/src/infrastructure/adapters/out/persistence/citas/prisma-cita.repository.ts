@@ -1,6 +1,7 @@
 // Feature M2-005
 // Feature M2-007
 // Feature M2-006
+// Feature M2-008
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -103,8 +104,6 @@ export class PrismaCitaRepository implements CitaRepositoryPort, CitasEnRangoPor
         tutorTelefono: true,
         motivo: true,
         notas: true,
-        llegadaEn: true,
-        version: true,
         zonaHoraria: true,
       },
     });
@@ -167,6 +166,8 @@ const seleccionAgenda = {
   veterinarioNombre: true,
   servicioId: true,
   servicioNombre: true,
+  llegadaEn: true,
+  version: true,
 } satisfies Prisma.CitaSelect;
 
 function citaParaAgenda<T extends Prisma.CitaGetPayload<{ select: typeof seleccionAgenda }>>({

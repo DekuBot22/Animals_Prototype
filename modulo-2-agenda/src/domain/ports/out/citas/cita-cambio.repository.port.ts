@@ -1,4 +1,7 @@
 // Feature M2-007
+// Feature M2-008
+// Feature M2-009
+// Feature M2-010
 import type { EstadoAgenda } from '../../../model/citas/agenda';
 import type {
   CambioCita,
@@ -11,6 +14,9 @@ import type { ContextoTransaccion } from '../transaccion.port';
 export const CITA_CAMBIO_REPOSITORY = Symbol('CITA_CAMBIO_REPOSITORY');
 
 export interface CitaBloqueada {
+  atencionId: string | null;
+  mascotaId: string;
+  atiendeVeterinarioId: string | null;
   sedeId: string;
   estado: EstadoAgenda;
   version: number;
@@ -41,6 +47,10 @@ export interface CambioCitaGuardado {
 export type ActualizacionCita = (
   | (Rango & { estado: 'PROGRAMADA'; veterinario: VeterinarioCambio })
   | { estado: 'CANCELADA'; motivo: MotivoCancelacion }
+  | { estado: 'EN_SALA'; desdeAtencion?: true }
+  | { estado: 'EN_ATENCION'; atiende: VeterinarioCambio }
+  | { estado: 'NO_ASISTIO' }
+  | { estado: 'ATENDIDA'; atencionId: string; atendidaEn: Date }
 ) & { usuarioId: string; ahora: Date };
 
 export interface CitaCambioRepositoryPort {

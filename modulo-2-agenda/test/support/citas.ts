@@ -1,6 +1,7 @@
 // Feature M2-005
 // Feature M2-007
 // Feature M2-006
+// Feature M2-008
 import type { DetalleCitaGuardada, EstadoAgenda } from '../../src/domain/model/citas/agenda';
 import { randomUUID } from 'node:crypto';
 import {
@@ -33,6 +34,8 @@ export const transaccionEnMemoria: TransaccionPort = {
 
 export class CitasEnMemoria implements CitaRepositoryPort, CitasEnRangoPort {
   readonly citas = new Map<string, Cita>();
+  protected readonly versiones = new Map<string, number>();
+  protected readonly llegadas = new Map<string, Date>();
 
   async insertar(cita: Cita) {
     if (cita.tipo === 'PROGRAMADA') {
@@ -131,8 +134,8 @@ export class CitasEnMemoria implements CitaRepositoryPort, CitasEnRangoPort {
       servicioNombre: servicio?.nombre ?? null,
       motivo: cita.motivo ?? null,
       notas: cita.notas ?? null,
-      llegadaEn: cita.llegadaEn,
-      version: 1,
+      llegadaEn: this.llegadas.get(citaId) ?? cita.llegadaEn,
+      version: this.versiones.get(citaId) ?? 1,
       zonaHoraria: cita.zonaHoraria,
     };
   }

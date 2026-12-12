@@ -1,4 +1,7 @@
 # Implementation Plan: Registrar llegada del paciente
+<!-- Feature M2-009 -->
+<!-- Feature M2-008 -->
+<!-- Feature M2-010 -->
 
 **Date**: 2026-11-26  
 **Spec**: [registrar_llegada_del_paciente.md](../1-functional/registrar_llegada_del_paciente.md)  
@@ -143,10 +146,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M2-008-registrar-llegada-del-paciente` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/citas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M2-008-registrar-llegada-del-paciente` desde `develop`. La rama la gestiona Jorge.
+- [x] T002 Registrar en `src/infrastructure/config/citas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
-**Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
+**Checkpoint**: el módulo arranca con el contexto registrado y reutiliza las tablas existentes.
 
 ---
 
@@ -156,10 +159,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T003 [P] Modelo de dominio en `src/domain/model/citas/`: `Llegada` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T004 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `CITA_NO_ES_DE_HOY` → 409. Reutiliza `CITA_NO_ENCONTRADA` (M2-006), `TRANSICION_NO_PERMITIDA` (M2-007)
-- [ ] T005 Puerto de entrada `RegistrarLlegadaDelPacienteUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T003 [P] Modelo de dominio en `src/domain/model/citas/`: `Llegada` con sus invariantes (sin NestJS ni Prisma)
+- [x] T004 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `CITA_NO_ES_DE_HOY` → 409. Reutiliza `CITA_NO_ENCONTRADA` (M2-006), `TRANSICION_NO_PERMITIDA` (M2-007)
+- [x] T005 Puerto de entrada `RegistrarLlegadaDelPacienteUseCase` y puertos de salida
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Adaptador y pruebas unitarias verificadas. Verificado por el orquestador el 10-dic-2026 con `_orquestacion/pruebas-reales.ps1` (integración 59 de 59: aislamiento con UUID compartido, carreras de versión y de llegada contra inasistencia, y reversión de la inasistencia si falla el historial; sin `llegada_en` en el `UPDATE` fallan dos pruebas de PostgreSQL, ruptura restaurada con el mismo SHA-256).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -173,16 +176,16 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Prueba «Llegada»: dada una cita de hoy a las 10:00 `PROGRAMADA`, cuando el tutor llega a las 09:50 y se registra, entonces queda `EN_SALA` con la hora de llegada (`test/e2e/registrar-llegada-del-paciente.e2e-spec.ts`)
-- [ ] T008 [P] [US1] Prueba «Otro día»: dada una cita de mañana, cuando se intenta registrar la llegada, entonces se rechaza con `CITA_NO_ES_DE_HOY` (`test/e2e/registrar-llegada-del-paciente.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Cancelada»: dada una cita `CANCELADA`, cuando se intenta registrar la llegada, entonces se rechaza con `TRANSICION_NO_PERMITIDA` (`test/e2e/registrar-llegada-del-paciente.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/citas/registrar-llegada-del-paciente.service.spec.ts`)
+- [x] T007 [P] [US1] Prueba «Llegada»: dada una cita de hoy a las 10:00 `PROGRAMADA`, cuando el tutor llega a las 09:50 y se registra, entonces queda `EN_SALA` con la hora de llegada (`test/e2e/registrar-llegada-del-paciente.e2e-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Otro día»: dada una cita de mañana, cuando se intenta registrar la llegada, entonces se rechaza con `CITA_NO_ES_DE_HOY` (`test/e2e/registrar-llegada-del-paciente.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Cancelada»: dada una cita `CANCELADA`, cuando se intenta registrar la llegada, entonces se rechaza con `TRANSICION_NO_PERMITIDA` (`test/e2e/registrar-llegada-del-paciente.e2e-spec.ts`)
+- [x] T010 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/citas/registrar-llegada-del-paciente.service.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] `PATCH /api/citas/{citaId}/llegada` (Registra la llegada): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `CITA_NO_ENCONTRADA`, `CITA_NO_ES_DE_HOY`, `TRANSICION_NO_PERMITIDA`, `VERSION_EN_CONFLICTO`
-- [ ] T012 [US1] Transición manual `PROGRAMADA` → `EN_SALA` en la máquina de estados de M2-007: solo si `inicio` cae hoy en la zona horaria de la clínica (`CITA_NO_ES_DE_HOY`) y la cita es de la sede activa; guarda `llegada_en`
-- [ ] T013 [US1] Pantalla «Llegadas del día» (`/recepcion`) en `frontend/src/pages/citas/RegistrarLlegadaDelPacientePage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T011 [US1] `PATCH /api/citas/{citaId}/llegada` (Registra la llegada): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `CITA_NO_ENCONTRADA`, `CITA_NO_ES_DE_HOY`, `TRANSICION_NO_PERMITIDA`, `VERSION_EN_CONFLICTO`
+- [x] T012 [US1] Transición manual `PROGRAMADA` → `EN_SALA` en la máquina de estados de M2-007: solo si `inicio` cae hoy en la zona horaria de la clínica (`CITA_NO_ES_DE_HOY`) y la cita es de la sede activa; guarda `llegada_en`
+- [x] T013 [US1] Pantalla «Llegadas del día» (`/recepcion`) en `frontend/src/pages/citas/RegistrarLlegadaDelPacientePage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -196,13 +199,13 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T014 [P] [US2] Prueba «Inasistencia»: dada una cita de las 10:00 sin llegada a las 10:20, cuando se marca la inasistencia, entonces queda `NO_ASISTIO` y el historial lo registra (`test/e2e/registrar-llegada-del-paciente.e2e-spec.ts`)
-- [ ] T015 [P] [US2] Prueba «Demasiado pronto»: dada una cita de las 10:00 y ahora son las 10:05, cuando se intenta marcar la inasistencia, entonces se rechaza con `TRANSICION_NO_PERMITIDA` (hay 15 minutos de tolerancia) (`test/e2e/registrar-llegada-del-paciente.e2e-spec.ts`)
+- [x] T014 [P] [US2] Prueba «Inasistencia»: dada una cita de las 10:00 sin llegada a las 10:20, cuando se marca la inasistencia, entonces queda `NO_ASISTIO` y el historial lo registra (`test/e2e/registrar-llegada-del-paciente.e2e-spec.ts`)
+- [x] T015 [P] [US2] Prueba «Demasiado pronto»: dada una cita de las 10:00 y ahora son las 10:05, cuando se intenta marcar la inasistencia, entonces se rechaza con `TRANSICION_NO_PERMITIDA` (hay 15 minutos de tolerancia) (`test/e2e/registrar-llegada-del-paciente.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] `PATCH /api/citas/{citaId}/inasistencia` (Marca la inasistencia): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `CITA_NO_ENCONTRADA`, `TRANSICION_NO_PERMITIDA`, `VERSION_EN_CONFLICTO`
-- [ ] T017 [US2] Transición manual `PROGRAMADA` → `NO_ASISTIO` solo con `ahora >= inicio + 15 min`; escribe `cita_cambio` con `tipo = INASISTENCIA`
+- [x] T016 [US2] `PATCH /api/citas/{citaId}/inasistencia` (Marca la inasistencia): controller con `@Roles(RECEPCIONISTA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `CITA_NO_ENCONTRADA`, `TRANSICION_NO_PERMITIDA`, `VERSION_EN_CONFLICTO`
+- [x] T017 [US2] Transición manual `PROGRAMADA` → `NO_ASISTIO` solo con `ahora >= inicio + 15 min`; escribe `cita_cambio` con `tipo = INASISTENCIA`
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -212,9 +215,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T018 Cubrir con prueba y código: La lista del día es la agenda de M2-006 filtrada a hoy; esta feature agrega las acciones.
-- [ ] T019 Cubrir con prueba y código: "Hoy" es la fecha local de la clínica.
-- [ ] T020 Cualquier otra transición manual responde `TRANSICION_NO_PERMITIDA`; el cierre por atención (M2-010) no usa estos métodos sino `registrarAtencion()`, que sí puede cerrar `CANCELADA` o `NO_ASISTIO`
+- [x] T018 Cubrir con prueba y código: La lista del día es la agenda de M2-006 filtrada a hoy; esta feature agrega las acciones.
+- [x] T019 Cubrir con prueba y código: "Hoy" es la fecha local de la clínica.
+- [x] T020 Cualquier otra transición manual responde `TRANSICION_NO_PERMITIDA`; el cierre por atención (M2-010) no usa estos métodos sino `registrarAtencion()`, que sí puede cerrar `CANCELADA` o `NO_ASISTIO`. Llegada, reprogramación y cancelación verificadas desde `NO_ASISTIO`. M2-010 verificó ambos cierres con pruebas de dominio y caso de uso, incluidas rupturas controladas. La integración de M2-010 lo verificó en PostgreSQL y RabbitMQ el 12-dic (76 de 76).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -222,11 +225,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T021 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T022 Verificar NFR-001 — Rendimiento: marcar la llegada o la inasistencia responde de inmediato para la recepción. — *técnico*: p95 < 200 ms
-- [ ] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T024 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-008-registrar-llegada-del-paciente.md` con `docs/test-case-template.md`
-- [ ] T025 Revisar la marca `// Feature M2-008` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T021 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T022 Verificar NFR-001 — Rendimiento: marcar la llegada o la inasistencia responde de inmediato para la recepción. — *técnico*: p95 < 200 ms. Las dos mediciones de p95 están escritas. Verificado por el orquestador el 10-dic-2026 con `_orquestacion/pruebas-reales.ps1` (integración 59 de 59: p95 de llegada e inasistencia por debajo de 200 ms en 30 citas distintas cada uno).
+- [ ] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature. La e2e confirma `EN_SALA` y `llegadaEn` en M2-006. En M2-009, Vitest registra una llegada desde Recepción y verifica que aparece al siguiente refresco de la sala, 29 segundos después del registro simulado. Sin marcar: la spec de M2-009 refresca cada 30 segundos, así que en el peor caso la llegada tarda 30 s más la consulta (PENDIENTES 10).
+- [x] T024 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-008-registrar-llegada-del-paciente.md` con `docs/test-case-template.md`
+- [x] T025 Revisar la marca `// Feature M2-008` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -260,3 +263,13 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+- **Decisión de diseño (por confirmar con el equipo).** Ambos endpoints requieren `X-Sede-Id`. El guard devuelve `SEDE_NO_PERMITIDA` para una sede ausente o ajena al token. Si la cita pertenece a otra sede de la clínica, la operación devuelve 404 `CITA_NO_ENCONTRADA`, aunque esa sede figure en el token.
+- **Decisión de diseño (por confirmar con el equipo).** La transacción bloquea la fila con `FOR UPDATE`. Comprueba clínica y sede activa, versión, transición y reglas restantes en ese orden. Una cita cancelada de mañana devuelve `TRANSICION_NO_PERMITIDA`.
+- **Decisión de diseño (por confirmar con el equipo).** Llegada solo desde `PROGRAMADA` en el día local del token. `rangoDelDia` incluye la medianoche inicial y excluye la siguiente. Permite registrar antes o después de la hora de la cita, dentro de ese intervalo. Guarda `EN_SALA`, hora de llegada, auditoría y versión. Devuelve `{ estado, llegadaEn, version }` con el offset de la clínica. La tabla `cita_cambio` registra las inasistencias de este flujo.
+- **Decisión de diseño (por confirmar con el equipo).** Inasistencia solo desde `PROGRAMADA`, a partir de los 15 minutos exactos tras el inicio. También aplica a citas anteriores al día actual. Devuelve `TRANSICION_NO_PERMITIDA` durante la tolerancia. Guarda estado, auditoría y versión. En la misma transacción registra `INASISTENCIA` con inicio y veterinario anteriores, autor y fecha, con motivo nulo. Devuelve `{ estado, version }`. El historial de M2-007 muestra «Inasistencia» y rotula el inicio como «Hora de la cita».
+- **Decisión de diseño (por confirmar con el equipo).** BR-001 impide volver de `NO_ASISTIO` a `PROGRAMADA` o `EN_SALA` por llegada, reprogramación o cancelación. La atención ocurrida se registra con `registrarAtencion()` en M2-010.
+- **Decisión de diseño (por confirmar con el equipo).** Recepción y administración ven «Llegadas del día» en `/recepcion`. La pantalla consulta la agenda de la sede activa para la fecha local, conserva su orden por inicio y muestra las acciones de citas programadas. Tras una acción exitosa o un conflicto de versión, refresca la lista en segundo plano y conserva la tabla y el aviso de la acción.
+- **Decisión de diseño (por confirmar con el equipo).** El reloj de la pantalla se actualiza cada segundo para mostrar «No asistió» al cumplirse la tolerancia. El backend decide si admite la acción con su propio reloj.
+- **Decisión de diseño (por confirmar con el equipo).** El resumen de `GET /api/citas` incluye `version` para enviar cambios con concurrencia optimista y `llegadaEn` para consultar el instante registrado.
+- **Decisión de diseño (por confirmar con el equipo).** La prueba de SC-001 consulta M2-006 para comprobar `EN_SALA` y `llegadaEn` después del cambio. El límite de 30 segundos se mide con M2-009.
+- **Decisión de diseño (por confirmar con el equipo).** NFR-001 mide por separado el p95 de 30 operaciones de cada caso de uso sobre citas distintas, con umbral de 200 ms. La suite se omite cuando falta `TEST_DATABASE_URL`.

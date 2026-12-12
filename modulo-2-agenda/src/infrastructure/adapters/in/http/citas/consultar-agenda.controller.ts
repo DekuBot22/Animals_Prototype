@@ -1,5 +1,6 @@
 // Feature M2-006
 // Feature M2-007
+// Feature M2-008
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -37,6 +38,8 @@ const EJEMPLO = {
   estado: 'PROGRAMADA',
   inicio: '2026-12-21T10:00:00-05:00',
   fin: '2026-12-21T10:30:00-05:00',
+  llegadaEn: null,
+  version: 1,
   veterinario: VETERINARIO,
   servicio: { servicioId: 'e8ae1af6-5952-42db-9ef7-e60654b9b930', nombre: 'Consulta general' },
 };
@@ -56,8 +59,6 @@ export const EJEMPLO_DETALLE_CITA = {
   },
   motivo: 'Control',
   notas: null,
-  llegadaEn: null,
-  version: 1,
 };
 
 class ConsultaAgendaDto implements ConsultaAgenda {

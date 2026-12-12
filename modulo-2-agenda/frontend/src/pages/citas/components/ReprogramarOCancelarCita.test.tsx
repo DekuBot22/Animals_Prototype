@@ -1,4 +1,5 @@
 // Feature M2-007
+// Feature M2-008
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -30,6 +31,7 @@ const base: CitaAgenda = {
   tutorNombre: 'Lucía Pérez',
   veterinario,
   servicio: { servicioId: 'servicio-1', nombre: 'Consulta general' },
+  version: 1,
 };
 
 const detalle: DetalleCita = {
@@ -245,5 +247,23 @@ it('El veterinario lee el historial con autores, fechas, hora anterior y motivo'
   expect(segundo).toHaveTextContent('Solicitud del tutor');
   expect(llamadas.find((llamada) => llamada.path.endsWith('/cambios'))?.headers).not.toHaveProperty(
     'X-Sede-Id',
+  );
+});
+
+it('La fila de inasistencia muestra el autor, el registro y la hora de la cita', async () => {
+  const inasistencia: CambioCita = {
+    ...reprogramado,
+    tipo: 'INASISTENCIA',
+    inicioNuevo: null,
+    veterinarioNuevo: null,
+    registradoEn: '2026-12-21T10:20:00-05:00',
+  };
+  const { panel } = await abrir('RECEPCIONISTA', 'NO_ASISTIO', {
+    'GET /api/citas/cita-1/cambios': { status: 200, body: { items: [inasistencia] } },
+  });
+  const historial = within(panel.getByRole('region', { name: 'Historial de cambios' }));
+  const fila = await historial.findByRole('listitem');
+  expect(fila).toHaveTextContent(
+    /^InasistenciaAna Pérez · 21 dic 2026 · 10:20Hora de la cita 21 dic 2026 · 10:00$/,
   );
 });

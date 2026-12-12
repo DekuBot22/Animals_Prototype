@@ -1,4 +1,7 @@
 // Feature M2-007
+// Feature M2-008
+// Feature M2-009
+// Feature M2-010
 import { randomUUID } from 'node:crypto';
 import {
   HorarioOcupadoError,
@@ -6,18 +9,23 @@ import {
 } from '../../src/domain/errors/citas.error';
 import { VersionEnConflictoError } from '../../src/domain/errors/error-dominio';
 import type { CambioCita } from '../../src/domain/model/citas/cambio-cita';
+import type { EstadoAgenda } from '../../src/domain/model/citas/agenda';
+import type { CitaEnSalaGuardada } from '../../src/domain/model/citas/sala-espera';
 import { rangosSeCruzan } from '../../src/domain/model/horarios/bloqueo';
 import { esCitaActiva } from '../../src/domain/model/horarios/cita-en-agenda';
 import type {
   ActualizacionCita,
   CitaCambioRepositoryPort,
+  VeterinarioCambio,
 } from '../../src/domain/ports/out/citas/cita-cambio.repository.port';
+import type { SalaEsperaRepositoryPort } from '../../src/domain/ports/out/citas/sala-espera.repository.port';
 import type { HorariosRepositoryPort } from '../../src/domain/ports/out/horarios/horarios.repository.port';
 import { CitasEnMemoria } from './citas';
 
 export class CambiosCitaEnMemoria extends CitasEnMemoria implements CitaCambioRepositoryPort {
-  private readonly versiones = new Map<string, number>();
   readonly historial: (CambioCita & { cambioId: string })[] = [];
+  readonly atenciones = new Map<string, { inicio: Date; atiende: VeterinarioCambio }>();
+  readonly cierres = new Map<string, { atencionId: string; atendidaEn: Date }>();
 
   constructor(private readonly horarios: Pick<HorariosRepositoryPort, 'obtenerAgenda'>) {
     super();
@@ -27,12 +35,10 @@ export class CambiosCitaEnMemoria extends CitasEnMemoria implements CitaCambioRe
     this.citas.clear();
     this.estadosAgenda.clear();
     this.versiones.clear();
+    this.llegadas.clear();
+    this.atenciones.clear();
+    this.cierres.clear();
     this.historial.length = 0;
-  }
-
-  override async obtenerDetalleAgenda(clinicaId: string, citaId: string) {
-    const detalle = await super.obtenerDetalleAgenda(clinicaId, citaId);
-    return detalle && { ...detalle, version: this.versiones.get(citaId) ?? 1 };
   }
 
   async bloquear(clinicaId: string, citaId: string) {
@@ -43,6 +49,8 @@ export class CambiosCitaEnMemoria extends CitasEnMemoria implements CitaCambioRe
           ...detalle,
           duracionMin: cita.servicio?.duracionMin ?? null,
           zonaHoraria: cita.zonaHoraria,
+          atiendeVeterinarioId: this.atenciones.get(citaId)?.atiende.veterinarioId ?? null,
+          atencionId: this.cierres.get(citaId)?.atencionId ?? null,
         }
       : null;
   }
@@ -81,9 +89,43 @@ export class CambiosCitaEnMemoria extends CitasEnMemoria implements CitaCambioRe
         agendadaEn: cambio.ahora,
       });
     }
+    if (cambio.estado === 'EN_SALA') {
+      if (cambio.desdeAtencion) this.atenciones.delete(citaId);
+      else this.llegadas.set(citaId, cambio.ahora);
+    }
+    if (cambio.estado === 'EN_ATENCION') {
+      this.atenciones.set(citaId, { inicio: cambio.ahora, atiende: cambio.atiende });
+    }
+    if (cambio.estado === 'ATENDIDA') {
+      this.cierres.set(citaId, { atencionId: cambio.atencionId, atendidaEn: cambio.atendidaEn });
+    }
     this.estadosAgenda.set(citaId, cambio.estado);
     this.versiones.set(citaId, version + 1);
   }
+
+  fijarEstado(citaId: string, estado: EstadoAgenda, llegada: Date) {
+    this.estadosAgenda.set(citaId, estado);
+    this.llegadas.set(citaId, llegada);
+  }
+
+  readonly sala: SalaEsperaRepositoryPort = {
+    listar: async (clinicaId, sedeId, rango) => {
+      const citas = await this.listarAgenda(clinicaId, sedeId, rango, {});
+      return citas.flatMap((cita): CitaEnSalaGuardada[] => {
+        if (cita.estado !== 'EN_SALA' && cita.estado !== 'EN_ATENCION') return [];
+        const atencion = this.atenciones.get(cita.citaId);
+        return [
+          {
+            ...cita,
+            estado: cita.estado,
+            atencionIniciadaEn: atencion?.inicio ?? null,
+            atiendeVeterinarioId: atencion?.atiende.veterinarioId ?? null,
+            atiendeVeterinarioNombre: atencion?.atiende.nombre ?? null,
+          },
+        ];
+      });
+    },
+  };
 
   async registrar(cambio: CambioCita) {
     this.historial.push({ ...cambio, cambioId: randomUUID() });

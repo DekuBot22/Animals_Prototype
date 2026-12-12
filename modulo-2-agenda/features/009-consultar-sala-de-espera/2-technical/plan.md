@@ -1,3 +1,4 @@
+<!-- Feature M2-009 -->
 # Implementation Plan: Consultar sala de espera
 
 **Date**: 2026-11-26  
@@ -68,7 +69,9 @@ src/
     │           └── citas/
     │               └── consultar-sala-de-espera.controller.ts
     └── config/
-        └── citas.module.ts   # se agrega el wiring de esta feature
+        ├── citas.module.ts   # registra el caso de uso y sus adaptadores
+        ├── entorno.ts        # valida la URL del frontend de M1
+        └── modulo.config.ts  # valor local de la URL
 
 test/
 ├── unit/
@@ -157,7 +160,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M2-009-consultar-sala-de-espera` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/citas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T002 Registrar en `src/infrastructure/config/citas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -169,10 +172,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T003 [P] Modelo de dominio en `src/domain/model/citas/`: `SalaEspera` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T004 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `NO_ES_QUIEN_ATIENDE` → 403. Reutiliza `CITA_NO_ENCONTRADA` (M2-006), `TRANSICION_NO_PERMITIDA` (M2-007)
-- [ ] T005 Puerto de entrada `ConsultarSalaDeEsperaUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T003 [P] Modelo de dominio en `src/domain/model/citas/`: `SalaEspera` con sus invariantes (sin NestJS ni Prisma)
+- [x] T004 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `NO_ES_QUIEN_ATIENDE` → 403. Reutiliza `CITA_NO_ENCONTRADA` (M2-006), `TRANSICION_NO_PERMITIDA` (M2-007)
+- [x] T005 Puerto de entrada `ConsultarSalaDeEsperaUseCase` y puertos de salida
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Pasan las pruebas unitarias de los filtros. Verificado en PostgreSQL el 12-dic (64 de 64): aislamiento con UUID compartido, dos tomas simultáneas, devolver contra tomar y tomar contra cancelar.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -186,16 +189,16 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Prueba «Orden»: dada una urgencia que llegó a las 10:05 y una cita de las 10:00 que llegó a las 09:50, cuando se abre la sala de espera, entonces la urgencia aparece primero (`test/e2e/consultar-sala-de-espera.e2e-spec.ts`)
-- [ ] T008 [P] [US1] Prueba «Atender»: dada una cita `EN_SALA`, cuando el veterinario la toma, entonces queda `EN_ATENCION` con su nombre y la app abre en M1 la pantalla de nueva atención para esa mascota y esa cita — técnico: URL `/atenciones/nueva?mascotaId=…&citaId=…` (`test/e2e/consultar-sala-de-espera.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Ya tomada»: dado que otro veterinario la tomó un segundo antes, cuando se intenta tomar, entonces se rechaza con `TRANSICION_NO_PERMITIDA` (`test/e2e/consultar-sala-de-espera.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/citas/consultar-sala-de-espera.service.spec.ts`)
+- [x] T007 [P] [US1] Prueba «Orden»: dada una urgencia que llegó a las 10:05 y una cita de las 10:00 que llegó a las 09:50, cuando se abre la sala de espera, entonces la urgencia aparece primero (`test/e2e/consultar-sala-de-espera.e2e-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Atender»: dada una cita `EN_SALA`, cuando el veterinario la toma, entonces queda `EN_ATENCION` con su nombre y devuelve `/atenciones?mascotaId=…&citaId=…` del frontend de M1. E2e verifica el enlace y Vitest verifica la navegación. Ver T023 para la apertura real de M1.
+- [x] T009 [P] [US1] Prueba «Ya tomada»: dado que otro veterinario la tomó un segundo antes, cuando se intenta tomar, entonces se rechaza con `TRANSICION_NO_PERMITIDA` (`test/e2e/consultar-sala-de-espera.e2e-spec.ts`)
+- [x] T010 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/citas/consultar-sala-de-espera.service.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] `GET /api/sala-espera` (Pacientes en espera y en atención): controller con `@Roles(VETERINARIO, RECEPCIONISTA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
-- [ ] T012 [US1] `PATCH /api/citas/{citaId}/atender` (Toma la cita): controller con `@Roles(VETERINARIO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `CITA_NO_ENCONTRADA`, `TRANSICION_NO_PERMITIDA`, `VERSION_EN_CONFLICTO`
-- [ ] T013 [US1] Pantalla «Sala de espera» (`/sala-espera`) en `frontend/src/pages/citas/ConsultarSalaDeEsperaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T011 [US1] `GET /api/sala-espera` (Pacientes en espera y en atención): controller con `@Roles(VETERINARIO, RECEPCIONISTA, ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos
+- [x] T012 [US1] `PATCH /api/citas/{citaId}/atender` (Toma la cita): controller con `@Roles(VETERINARIO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `CITA_NO_ENCONTRADA`, `TRANSICION_NO_PERMITIDA`, `VERSION_EN_CONFLICTO`
+- [x] T013 [US1] Pantalla «Sala de espera» (`/sala-espera`) en `frontend/src/pages/citas/ConsultarSalaDeEsperaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -209,12 +212,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T014 [P] [US2] Prueba «Devolver»: dada una cita `EN_ATENCION` tomada por mí, cuando la devuelvo, entonces vuelve a `EN_SALA` conservando su hora de llegada (`test/e2e/consultar-sala-de-espera.e2e-spec.ts`)
-- [ ] T015 [P] [US2] Prueba «De otro»: dada una cita tomada por otro veterinario, cuando intento devolverla, entonces se rechaza con `NO_ES_QUIEN_ATIENDE` (`test/e2e/consultar-sala-de-espera.e2e-spec.ts`)
+- [x] T014 [P] [US2] Prueba «Devolver»: dada una cita `EN_ATENCION` tomada por mí, cuando la devuelvo, entonces vuelve a `EN_SALA` conservando su hora de llegada (`test/e2e/consultar-sala-de-espera.e2e-spec.ts`)
+- [x] T015 [P] [US2] Prueba «De otro»: dada una cita tomada por otro veterinario, cuando intento devolverla, entonces se rechaza con `NO_ES_QUIEN_ATIENDE` (`test/e2e/consultar-sala-de-espera.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] `PATCH /api/citas/{citaId}/devolver-a-sala` (Devuelve la cita a la sala): controller con `@Roles(VETERINARIO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `CITA_NO_ENCONTRADA`, `TRANSICION_NO_PERMITIDA`, `NO_ES_QUIEN_ATIENDE`, `VERSION_EN_CONFLICTO`
+- [x] T016 [US2] `PATCH /api/citas/{citaId}/devolver-a-sala` (Devuelve la cita a la sala): controller con `@Roles(VETERINARIO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `CITA_NO_ENCONTRADA`, `TRANSICION_NO_PERMITIDA`, `NO_ES_QUIEN_ATIENDE`, `VERSION_EN_CONFLICTO`
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -224,10 +227,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T017 Cubrir con prueba y código: La lista se actualiza cada 30 segundos.
-- [ ] T018 Cubrir con prueba y código: Cualquier veterinario de la sede puede tomar una cita asignada a otro; queda registrado quién la atiende.
-- [ ] T019 Cubrir con prueba y código: Una cita `EN_ATENCION` sigue así hasta que llega `ATENCION_FINALIZADA` (M2-010) o se devuelve a la sala.
-- [ ] T020 Cubrir con prueba y código: Las alertas que se muestran son las copiadas al agendar; la atención en M1 muestra las vigentes.
+- [x] T017 Cubrir con prueba y código: La lista se actualiza cada 30 segundos.
+- [x] T018 Cubrir con prueba y código: Cualquier veterinario de la sede puede tomar una cita asignada a otro; queda registrado quién la atiende.
+- [x] T019 Cubrir con prueba y código: Una cita `EN_ATENCION` sigue así hasta que llega `ATENCION_FINALIZADA` (M2-010) o se devuelve a la sala. Verificadas la permanencia en la lista, la devolución y las restricciones a otras acciones manuales. El cierre por evento lo verificó la integración «Cierre» de M2-010 en PostgreSQL y RabbitMQ el 12-dic.
+- [ ] T020 Cubrir con prueba y código: Las alertas que se muestran son las copiadas al agendar; la atención en M1 muestra las vigentes. La copia en M2 está verificada en la API y en pantalla. La comprobación de las alertas vigentes en la aplicación M1 requiere abrirla.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -235,11 +238,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T021 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T022 Verificar NFR-001 — Rendimiento: la sala de espera y la toma de una cita responden de inmediato. — *técnico*: p95 < 200 ms
-- [ ] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T024 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-009-consultar-sala-de-espera.md` con `docs/test-case-template.md`
-- [ ] T025 Revisar la marca `// Feature M2-009` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T021 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T022 Verificar NFR-001 — Rendimiento: la sala de espera y la toma de una cita responden de inmediato. — *técnico*: p95 < 200 ms. Verificado en PostgreSQL el 12-dic para 30 listas de 50 citas y 30 tomas sobre citas distintas.
+- [ ] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature. La e2e verifica `mascotaId` y `citaId` de la cita y Vitest verifica la navegación a `urlAtencion`. Queda pendiente abrir M1 en un entorno con ambas aplicaciones.
+- [x] T024 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-009-consultar-sala-de-espera.md` con `docs/test-case-template.md`
+- [x] T025 Revisar la marca `// Feature M2-009` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -273,3 +276,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+- **Decisión de diseño (por confirmar con el equipo).** Con la fila bloqueada, ambas escrituras comprueban clínica y sede activa, transición, autor si se devuelve y versión, en ese orden. M2-007 y M2-008 validan la versión antes de la transición. En la sala el segundo veterinario recibe `TRANSICION_NO_PERMITIDA` aunque también lleve una versión anterior.
+- **Decisión de diseño (por confirmar con el equipo).** La lista incluye `EN_SALA` y `EN_ATENCION` cuyo inicio cae en el día local, con medianoche inicial inclusiva y siguiente medianoche exclusiva. Filtra por clínica y sede. Ordena urgencias por llegada y programadas por inicio, con desempate por `citaId`, en una sola lista.
+- **Decisión de diseño (por confirmar con el equipo).** Una cita cuyo `inicio` es de ayer deja de verse a medianoche local aunque siga `EN_ATENCION`. El aviso de atención finalizada de M2-010 cierra la cita.
+- **Decisión de diseño (por confirmar con el equipo).** La proyección usa las copias de mascota, tutor, servicio, alertas y veterinario asignado. Devuelve también quién atiende, la llegada con el offset de la clínica, la versión y los minutos enteros redondeados hacia abajo, con mínimo de cero. El tiempo en espera se congela al iniciar la atención. Si una fila previa carece de uno de los instantes, la espera se devuelve como cero y una llegada ausente queda como nula.
+- **Decisión de diseño (por confirmar con el equipo).** Cualquier veterinario autorizado en la sede puede tomar una cita programada o urgente en sala, aunque esté asignada a otro. Se guardan su identificador y nombre del token, hora de inicio de atención, auditoría y versión.
+- **Decisión de diseño (por confirmar con el equipo).** El enlace usa `PACIENTES_FRONT_URL`, con valor local por defecto, y `/atenciones?mascotaId=…&citaId=…`. Se quitan las barras finales de la base. La ruta `/atenciones/:atencionId` de M1 interpretaría «nueva» como el identificador de una atención.
+- **Decisión de diseño (por confirmar con el equipo).** La fábrica de la sala lee `PACIENTES_FRONT_URL` con una función aparte en `entorno.ts`, como M4-012. `parsearEntorno` conserva la parte común de los cinco módulos. Si la variable falta o está en blanco se usa `PACIENTES_FRONT_URL_LOCAL` de `modulo.config.ts` (`http://localhost:5171`). En producción se debe definir `PACIENTES_FRONT_URL`.
+- **Decisión de diseño (por confirmar con el equipo).** Solo el veterinario que tomó una cita puede devolverla. La actualización conserva la llegada y limpia los tres campos de atención. Tomar y devolver escriben en `cita`. Los tipos de historial de `cita_cambio` siguen siendo los ya definidos.
+- **Decisión de diseño (por confirmar con el equipo).** Las e2e y unitarias verifican que `EN_ATENCION` permanece visible y rechaza llegada, inasistencia, reprogramación, cancelación y nueva toma. El consumidor de `ATENCION_FINALIZADA` corresponde a M2-010.
+- **Decisión de diseño (por confirmar con el equipo).** La pantalla está disponible para veterinaria, recepción y administración. Refresca cada 30 segundos y al cambiar de sede. Muestra mensajes de transición, versión y autor, y recarga ante esos conflictos. Solo el veterinario puede tomar y solo el responsable puede devolver. Al tomar, navega en la misma pestaña.
+- **Decisión de diseño (por confirmar con el equipo).** Vitest comprueba SC-001 de M2-008 con una llegada desde Recepción y un refresco de la sala antes de que transcurran 30 segundos desde el registro simulado. Para SC-001 de M2-009 la e2e comprueba el enlace, Vitest comprueba la navegación, y la apertura real de M1 queda pendiente.
+- **Decisión de diseño (por confirmar con el equipo).** NFR-001 mide listas y tomas por separado con las tablas e índices existentes. La suite de PostgreSQL siembra 50 citas del día en la sede activa y añade citas de otra sede y otra clínica. Mide 30 listas y 30 tomas distintas.

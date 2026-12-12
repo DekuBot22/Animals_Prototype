@@ -1,4 +1,5 @@
 // Feature M2-007
+// Feature M2-008
 import { DatosInvalidosError } from '../../errors/error-dominio';
 
 export const MOTIVOS_CANCELACION_MANUAL = ['SOLICITUD_TUTOR', 'DECISION_CLINICA', 'OTRO'] as const;
@@ -38,9 +39,9 @@ export type DatosCambioCita = {
     }
   | {
       tipo: 'INASISTENCIA';
-      inicioAnterior: null;
+      inicioAnterior: Date;
       inicioNuevo: null;
-      veterinarioAnteriorId: null;
+      veterinarioAnteriorId: string | null;
       veterinarioNuevoId: null;
       motivo: null;
     }

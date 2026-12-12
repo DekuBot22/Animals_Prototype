@@ -1,7 +1,10 @@
 // Feature BASE
+// Feature M2-009
 // Única fuente de lo que cambia por módulo: código, servicio, puerto, eventos publicados,
 // colas consumidas, clientes REST y tablas base. El resto del código es común a los cinco servicios.
 import type { ConfiguracionModulo } from './modulo.config.tipos';
+
+export const PACIENTES_FRONT_URL_LOCAL = 'http://localhost:5171';
 
 export const MODULO: ConfiguracionModulo = {
   codigo: 'M2',

@@ -1,4 +1,5 @@
 // Feature M2-006
+// Feature M2-008
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -19,6 +20,7 @@ const luna: CitaAgenda = {
   tutorNombre: 'Ana Pérez',
   servicio: { servicioId: 's-1', nombre: 'Consulta general' },
   veterinario: ana,
+  version: 1,
 };
 const rio: CitaAgenda = {
   ...luna,

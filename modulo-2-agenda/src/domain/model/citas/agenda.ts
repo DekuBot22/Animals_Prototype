@@ -1,5 +1,6 @@
 // Feature M2-006
 // Feature M2-007
+// Feature M2-008
 import { CitaNoEncontradaError } from '../../errors/cita-no-encontrada.error';
 import { DatosInvalidosError } from '../../errors/error-dominio';
 import type { Rango } from '../horarios/bloqueo';
@@ -62,6 +63,8 @@ export interface CitaAgendaGuardada extends CitaEnAgenda {
   veterinarioNombre: string | null;
   servicioId: string | null;
   servicioNombre: string | null;
+  llegadaEn: Date | null;
+  version: number;
 }
 
 export interface DetalleCitaGuardada extends CitaAgendaGuardada {
@@ -72,8 +75,6 @@ export interface DetalleCitaGuardada extends CitaAgendaGuardada {
   tutorTelefono: string | null;
   motivo: string | null;
   notas: string | null;
-  llegadaEn: Date | null;
-  version: number;
   zonaHoraria?: string;
 }
 
@@ -92,6 +93,8 @@ export function proyectarCita(cita: CitaAgendaGuardada, zona: string, activo: bo
     estado: cita.estado,
     inicio: fechaConOffset(cita.inicio, zona),
     fin: fechaConOffset(cita.fin, zona),
+    llegadaEn: cita.llegadaEn ? fechaConOffset(cita.llegadaEn, zona) : null,
+    version: cita.version,
     mascota: { mascotaId: cita.mascotaId, nombre: cita.mascotaNombre },
     tutorNombre: cita.tutorNombre,
     servicio:
@@ -118,7 +121,5 @@ export function proyectarDetalle(cita: DetalleCitaGuardada, zona: string, activo
     },
     motivo: cita.motivo,
     notas: cita.notas,
-    llegadaEn: cita.llegadaEn ? fechaConOffset(cita.llegadaEn, zona) : null,
-    version: cita.version,
   };
 }

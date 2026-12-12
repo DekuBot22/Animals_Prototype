@@ -1,4 +1,5 @@
 # Implementation Plan: Marcar cita como atendida
+<!-- Feature M2-010 -->
 
 **Date**: 2026-11-26  
 **Spec**: [marcar_cita_como_atendida.md](../1-functional/marcar_cita_como_atendida.md)  
@@ -69,7 +70,8 @@ src/
     │           └── citas/
     │               └── atencion-finalizada.consumer.ts
     └── config/
-        └── citas.module.ts   # se agrega el wiring de esta feature
+        ├── citas.module.ts
+        └── citas-eventos.module.ts
 
 test/
 ├── unit/
@@ -79,7 +81,7 @@ test/
 │   └── citas/
 │       └── marcar-cita-como-atendida.consumer.spec.ts
 └── contract/
-    └── atencion-finalizada.consumo.contract-spec.ts
+    └── atencion-finalizada.consumo.contract.spec.ts
 ```
 
 **Structure Decision**: Reacción a evento: consumidor en `infrastructure/adapters/in/messaging` que solo traduce el sobre y llama al caso de uso; toda la lógica y la idempotencia están en `application/` y la base de datos. Todo archivo nuevo empieza con `// Feature M2-010`.
@@ -119,11 +121,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M2-010-marcar-cita-como-atendida` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/citas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T003 Declarar en la topología la cola `agenda.atencion-finalizada`, `agenda.atencion-finalizada.retry.30s` y `agenda.atencion-finalizada.dlq`, enlazada a `pacientes.atencion.finalizada`
+- [ ] T001 Crear la rama `feature/M2-010-marcar-cita-como-atendida` desde `develop`. Rama a cargo de Jorge.
+- [x] T002 Registrar en `src/infrastructure/config/citas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T003 Declarar en la topología la cola `agenda.atencion-finalizada`, `agenda.atencion-finalizada.retry.30s` y `agenda.atencion-finalizada.dlq`, enlazada a `pacientes.atencion.finalizada`
 
-**Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
+**Checkpoint**: se verifican la topología existente y el registro del caso de uso en el módulo de citas.
 
 ---
 
@@ -133,11 +135,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/citas/`: `CitaAtendida` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Reutiliza los errores de dominio `CITA_NO_ENCONTRADA` (M2-006); no crea errores nuevos
-- [ ] T006 Puerto de entrada `MarcarCitaComoAtendidaUseCase` y puertos de salida
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T008 Consumidor `AtencionFinalizadaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería)
+- [x] T004 [P] Modelo de dominio en `src/domain/model/citas/`: `CitaAtendida` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Reutiliza los errores de dominio `CITA_NO_ENCONTRADA` (M2-006); no crea errores nuevos
+- [x] T006 Puerto de entrada `MarcarCitaComoAtendidaUseCase` y puertos de salida
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. SQL verificado con dobles. Aislamiento físico verificado en PostgreSQL y RabbitMQ el 12-dic (76 de 76).
+- [x] T008 Consumidor `AtencionFinalizadaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería). `CitasEventosModule` está conectado en `AppModule`. La prueba de contrato comprueba que Agenda resuelve el consumidor desde `AppModule` con RabbitMQ desactivado. El consumo real verificado en PostgreSQL y RabbitMQ el 12-dic (76 de 76).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -151,18 +153,18 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Prueba «Cierre»: dada una cita `EN_ATENCION`, cuando llega `ATENCION_FINALIZADA` con su `citaId`, entonces queda `ATENDIDA` con la referencia a la atención y la hora en que finalizó — técnico: `atencionId` y `atendidaEn` = `finalizadaEn` (`test/integration/citas/marcar-cita-como-atendida.consumer.spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Sin cita»: dada una evolución sin cita, cuando llega el evento, entonces se registra como procesado sin efecto — técnico: `citaId` nulo (`test/integration/citas/marcar-cita-como-atendida.consumer.spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Reenvío»: dado un evento ya procesado, cuando llega otra vez, entonces no cambia nada (`test/integration/citas/marcar-cita-como-atendida.consumer.spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Cita cancelada»: dada una cita cancelada mientras se atendía, cuando llega el evento, entonces queda `ATENDIDA`: el hecho ocurrió (`test/integration/citas/marcar-cita-como-atendida.consumer.spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Cita que no asistió»: dada una cita `NO_ASISTIO` cuyo paciente llegó tarde y se atendió igual, cuando llega el evento, entonces queda `ATENDIDA`: el hecho ocurrió (`test/integration/citas/marcar-cita-como-atendida.consumer.spec.ts`)
-- [ ] T014 [P] [US1] Prueba «Cita inexistente»: dado un `citaId` que no existe en la clínica, cuando llega el evento, entonces el aviso queda para revisión manual porque la cita no existe en la clínica — técnico: va a la DLQ como `REVISION_MANUAL` con `CITA_NO_ENCONTRADA` (`test/integration/citas/marcar-cita-como-atendida.consumer.spec.ts`)
-- [ ] T015 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/citas/marcar-cita-como-atendida.service.spec.ts`)
-- [ ] T016 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `ATENCION_FINALIZADA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/atencion-finalizada.consumo.contract-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Cierre»: dada una cita `EN_ATENCION`, cuando llega `ATENCION_FINALIZADA` con su `citaId`, entonces queda `ATENDIDA` con la referencia a la atención y la hora en que finalizó — técnico: `atencionId` y `atendidaEn` = `finalizadaEn` (`test/integration/citas/marcar-cita-como-atendida.consumer.spec.ts`). Prueba escrita. Verificado en PostgreSQL y RabbitMQ el 12-dic (76 de 76).
+- [x] T010 [P] [US1] Prueba «Sin cita»: dada una evolución sin cita, cuando llega el evento, entonces se registra como procesado sin efecto — técnico: `citaId` nulo (`test/integration/citas/marcar-cita-como-atendida.consumer.spec.ts`). Prueba escrita. Verificado en PostgreSQL y RabbitMQ el 12-dic (76 de 76).
+- [x] T011 [P] [US1] Prueba «Reenvío»: dado un evento ya procesado, cuando llega otra vez, entonces no cambia nada (`test/integration/citas/marcar-cita-como-atendida.consumer.spec.ts`). Prueba escrita. Verificado en PostgreSQL y RabbitMQ el 12-dic (76 de 76).
+- [x] T012 [P] [US1] Prueba «Cita cancelada»: dada una cita cancelada mientras se atendía, cuando llega el evento, entonces queda `ATENDIDA`: el hecho ocurrió (`test/integration/citas/marcar-cita-como-atendida.consumer.spec.ts`). Prueba escrita, incluye el espacio ya ocupado. Verificado en PostgreSQL y RabbitMQ el 12-dic (76 de 76).
+- [x] T013 [P] [US1] Prueba «Cita que no asistió»: dada una cita `NO_ASISTIO` cuyo paciente llegó tarde y se atendió igual, cuando llega el evento, entonces queda `ATENDIDA`: el hecho ocurrió (`test/integration/citas/marcar-cita-como-atendida.consumer.spec.ts`). Prueba escrita. Verificado en PostgreSQL y RabbitMQ el 12-dic (76 de 76).
+- [x] T014 [P] [US1] Prueba «Cita inexistente»: dado un `citaId` que no existe en la clínica, cuando llega el evento, entonces el aviso queda para revisión manual porque la cita no existe en la clínica — técnico: va a la DLQ como `REVISION_MANUAL` con `CITA_NO_ENCONTRADA` (`test/integration/citas/marcar-cita-como-atendida.consumer.spec.ts`). Prueba escrita, incluye el UUID existente en otra clínica. Verificado en PostgreSQL y RabbitMQ el 12-dic (76 de 76).
+- [x] T015 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/citas/marcar-cita-como-atendida.service.spec.ts`)
+- [x] T016 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `ATENCION_FINALIZADA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/atencion-finalizada.consumo.contract.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T017 [US1] Caso de uso `MarcarCitaComoAtendidaService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
+- [x] T017 [US1] Caso de uso `MarcarCitaComoAtendidaService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -172,8 +174,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T018 Cubrir con prueba y código: Una cita ya `ATENDIDA` con la misma atención se ignora; si llega con otra atención, el aviso queda para revisión manual. — *técnico*: con otro `atencionId` va a `REVISION_MANUAL`
-- [ ] T019 Cubrir con prueba y código: A diferencia de los cambios manuales de M2-008 (que rechazan las demás transiciones), este aviso registra un hecho: por eso puede cerrar una cita `CANCELADA` o `NO_ASISTIO`.
+- [x] T018 Cubrir con prueba y código: Una cita ya `ATENDIDA` con la misma atención se ignora; si llega con otra atención, el aviso queda para revisión manual. — *técnico*: con otro `atencionId` va a `REVISION_MANUAL`
+- [x] T019 Cubrir con prueba y código: A diferencia de los cambios manuales de M2-008 (que rechazan las demás transiciones), este aviso registra un hecho: por eso puede cerrar una cita `CANCELADA` o `NO_ASISTIO`.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -181,10 +183,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T020 Verificar NFR-001 — El aviso se atiende en pocos segundos en condiciones normales. — *técnico*: menos de 5 s
-- [ ] T021 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-010-marcar-cita-como-atendida.md` con `docs/test-case-template.md`
-- [ ] T023 Revisar la marca `// Feature M2-010` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T020 Verificar NFR-001 — El aviso se atiende en pocos segundos en condiciones normales. — *técnico*: menos de 5 s. Medición escrita desde la publicación hasta observar la cita atendida. Verificado en PostgreSQL y RabbitMQ el 12-dic (76 de 76). El cierre tardó menos de 5 s.
+- [x] T021 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature. Cierre e idempotencia verificados con dobles. Verificado en PostgreSQL y RabbitMQ el 12-dic (76 de 76). Pasaron «Cierre» (SC-001) y «Reenvío» (SC-002).
+- [x] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-010-marcar-cita-como-atendida.md` con `docs/test-case-template.md`
+- [x] T023 Revisar la marca `// Feature M2-010` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -221,3 +223,14 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+- **Decisión de diseño (por confirmar con el equipo)**. `registrarAtencion()` acepta `PROGRAMADA`, `EN_SALA`, `EN_ATENCION`, `CANCELADA` y `NO_ASISTIO`. Una cita atendida con el mismo UUID de atención queda intacta. Otra atención produce `TRANSICION_NO_PERMITIDA` y revisión manual. La comparación usa el UUID sin distinguir mayúsculas.
+- **Decisión de diseño (por confirmar con el equipo)**. Con `citaId` nulo o ausente, el aviso se registra como procesado sin consultar la agenda. Con cita, se toma un `FOR UPDATE` por clínica e ID en la transacción del inbox. `CITA_NO_ENCONTRADA` deja el aviso en revisión manual.
+- **Decisión de diseño (por confirmar con el equipo)**. `atendida_en` toma `finalizadaEn`. `actualizado_por` toma `veterinario.usuarioId` y `actualizado_en` toma el reloj de la agenda.
+- **Decisión de diseño (por confirmar con el equipo)**. La sede y la mascota del aviso pueden diferir de las de la cita. La búsqueda se acota a la clínica del sobre.
+- **Decisión de diseño (por confirmar con el equipo)**. El cierre conserva llegada, asignación de atención y cancelación. `cita_cambio` sigue registrando las acciones manuales definidas en M2-007 y M2-008.
+- **Decisión de diseño (por confirmar con el equipo)**. `ATENDIDA` está fuera del predicado de las exclusiones de veterinario y mascota. La prueba de integración prepara otra cita en el mismo espacio antes de publicar el cierre.
+- **Decisión de diseño (por confirmar con el equipo)**. El cierre y las acciones manuales se serializan en la fila. Si la acción manual ocurre primero, el aviso aplica sobre el estado que dejó. Con el cierre primero, cancelar comprueba la versión antes de la transición y devolver comprueba primero la transición. La prueba cubre `VERSION_EN_CONFLICTO` al cancelar con la versión anterior y `TRANSICION_NO_PERMITIDA` al intentar cancelar con la versión vigente.
+- **Decisión de diseño (por confirmar con el equipo). Versión del aviso.** Agenda envía a la DLQ sin reintentos los avisos cuyo origen es distinto de Pacientes o cuya versión es distinta de 1. `docs/contratos-integracion.md` establece que un cambio incompatible publica una versión nueva en paralelo. Agenda admite los campos de otros consumidores y procesa el ejemplo común completo. Los datos inválidos se rechazan y se publican directamente en la DLQ.
+- **Decisión de diseño (por confirmar con el equipo). Procesador.** El procesador de revisión manual de M2 construye su propio `ProcesarEventoService` y traduce `RECHAZADO` a `REVISION_MANUAL` antes de persistir y publicar en la DLQ. M2 escribe el estado definitivo en una sola operación. M4 escribe `RECHAZADO` y después lo sobrescribe. El procesador usa el mismo `esErrorPermanentePrisma` que la fábrica de `mensajeria.module.ts`. Cualquier cambio en esa fábrica debe reflejarse en este procesador.
+- **Decisión de diseño (por confirmar con el equipo)**. La prueba del contrato usa `.consumo.contract.spec.ts` para ajustarse al `testRegex` de Jest, que exige el sufijo `.spec.ts`.
+- **Decisión de diseño (por confirmar con el equipo)**. La nota de T020 en M2-008 registra la verificación con dobles de `registrarAtencion()`. La marca de esa tarea corresponde al orquestador.

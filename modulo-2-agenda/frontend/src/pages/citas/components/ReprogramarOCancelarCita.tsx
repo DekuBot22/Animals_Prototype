@@ -1,4 +1,5 @@
 // Feature M2-007
+// Feature M2-008
 import { useEffect, useState, type FormEvent } from 'react';
 import type { DetalleCita } from '../../../api/agenda';
 import {
@@ -395,7 +396,10 @@ function Historial({ citaId, version, zona }: { citaId: string; version: number;
                   </time>
                 </div>
                 {cambio.inicioAnterior && (
-                  <div>Hora anterior {formatearFechaHora(cambio.inicioAnterior, zona)}</div>
+                  <div>
+                    {cambio.tipo === 'INASISTENCIA' ? 'Hora de la cita' : 'Hora anterior'}{' '}
+                    {formatearFechaHora(cambio.inicioAnterior, zona)}
+                  </div>
                 )}
                 {cambio.inicioNuevo && (
                   <div>Nueva hora {formatearFechaHora(cambio.inicioNuevo, zona)}</div>

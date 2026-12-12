@@ -3,7 +3,24 @@
 // Feature M2-006
 // Feature M2-005
 // Feature M2-004
+// Feature M2-008
+// Feature M2-009
+// Feature M2-010
 import { Module } from '@nestjs/common';
+import { MarcarCitaComoAtendidaService } from '../../application/services/citas/marcar-cita-como-atendida.service';
+import { MARCAR_CITA_COMO_ATENDIDA } from '../../domain/ports/in/citas/marcar-cita-como-atendida.use-case';
+import { ConsultarSalaDeEsperaService } from '../../application/services/citas/consultar-sala-de-espera.service';
+import { CONSULTAR_SALA_DE_ESPERA } from '../../domain/ports/in/citas/consultar-sala-de-espera.use-case';
+import {
+  SALA_ESPERA_REPOSITORY,
+  type SalaEsperaRepositoryPort,
+} from '../../domain/ports/out/citas/sala-espera.repository.port';
+import { ConsultarSalaDeEsperaController } from '../adapters/in/http/citas/consultar-sala-de-espera.controller';
+import { PrismaSalaEsperaRepository } from '../adapters/out/persistence/citas/prisma-sala-espera.repository';
+import { configurarPacientesFrontUrl } from './entorno';
+import { RegistrarLlegadaDelPacienteService } from '../../application/services/citas/registrar-llegada-del-paciente.service';
+import { REGISTRAR_LLEGADA_DEL_PACIENTE } from '../../domain/ports/in/citas/registrar-llegada-del-paciente.use-case';
+import { RegistrarLlegadaDelPacienteController } from '../adapters/in/http/citas/registrar-llegada-del-paciente.controller';
 import { ReprogramarOCancelarCitaService } from '../../application/services/citas/reprogramar-o-cancelar-cita.service';
 import { REPROGRAMAR_O_CANCELAR_CITA } from '../../domain/ports/in/citas/reprogramar-o-cancelar-cita.use-case';
 import {
@@ -52,10 +69,54 @@ import { PacientesHttpClient } from '../adapters/out/http/pacientes-http.client'
     AgendarCitaController,
     ConsultarAgendaController,
     ReprogramarOCancelarCitaController,
+    RegistrarLlegadaDelPacienteController,
+    ConsultarSalaDeEsperaController,
   ],
   providers: [
     { provide: CITA_REPOSITORY, useExisting: PrismaCitaRepository },
     { provide: CITA_CAMBIO_REPOSITORY, useClass: PrismaCitaCambioRepository },
+    { provide: SALA_ESPERA_REPOSITORY, useClass: PrismaSalaEsperaRepository },
+    {
+      provide: MARCAR_CITA_COMO_ATENDIDA,
+      inject: [CITA_CAMBIO_REPOSITORY, RELOJ_HORARIOS],
+      useFactory: (citas: CitaCambioRepositoryPort, ahora: () => Date) =>
+        new MarcarCitaComoAtendidaService(citas, ahora),
+    },
+    {
+      provide: CONSULTAR_SALA_DE_ESPERA,
+      inject: [
+        CONTEXTO_PETICION_PORT,
+        SALA_ESPERA_REPOSITORY,
+        CITA_CAMBIO_REPOSITORY,
+        TRANSACCION_PORT,
+        RELOJ_HORARIOS,
+      ],
+      useFactory: (
+        contexto: ContextoPeticionPort,
+        sala: SalaEsperaRepositoryPort,
+        cambios: CitaCambioRepositoryPort,
+        transaccion: TransaccionPort,
+        ahora: () => Date,
+      ) =>
+        new ConsultarSalaDeEsperaService(
+          contexto,
+          sala,
+          cambios,
+          transaccion,
+          ahora,
+          configurarPacientesFrontUrl(),
+        ),
+    },
+    {
+      provide: REGISTRAR_LLEGADA_DEL_PACIENTE,
+      inject: [CONTEXTO_PETICION_PORT, CITA_CAMBIO_REPOSITORY, TRANSACCION_PORT, RELOJ_HORARIOS],
+      useFactory: (
+        contexto: ContextoPeticionPort,
+        cambios: CitaCambioRepositoryPort,
+        transaccion: TransaccionPort,
+        ahora: () => Date,
+      ) => new RegistrarLlegadaDelPacienteService(contexto, cambios, transaccion, ahora),
+    },
     {
       provide: REPROGRAMAR_O_CANCELAR_CITA,
       inject: [
@@ -129,6 +190,6 @@ import { PacientesHttpClient } from '../adapters/out/http/pacientes-http.client'
         new ConsultarCatalogoDeServiciosM1Service(pacientes),
     },
   ],
-  exports: [PACIENTES_PORT],
+  exports: [PACIENTES_PORT, MARCAR_CITA_COMO_ATENDIDA],
 })
 export class CitasModule {}

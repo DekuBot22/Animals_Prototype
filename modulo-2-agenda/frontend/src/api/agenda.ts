@@ -1,4 +1,5 @@
 // Feature M2-006
+// Feature M2-008
 import type { VeterinarioCita } from './citas';
 import { peticion } from './http';
 
@@ -32,6 +33,8 @@ export interface CitaAgenda {
   tutorNombre: string;
   servicio: { servicioId: string; nombre: string } | null;
   veterinario: VeterinarioAgenda | null;
+  llegadaEn?: string | null;
+  version: number;
 }
 
 export interface DetalleCita extends Omit<CitaAgenda, 'mascota' | 'tutorNombre'> {
@@ -40,7 +43,6 @@ export interface DetalleCita extends Omit<CitaAgenda, 'mascota' | 'tutorNombre'>
   motivo: string | null;
   notas: string | null;
   llegadaEn: string | null;
-  version: number;
 }
 
 export interface FranjaAgenda {

@@ -3,9 +3,11 @@
 // Feature M2-002
 // Feature M2-003
 // Feature M2-004
+// Feature M2-010
 import { Module } from '@nestjs/common';
 import { AuthModule } from './infrastructure/config/auth.module';
 import { ClientesHttpModule } from './infrastructure/config/clientes-http.module';
+import { CitasEventosModule } from './infrastructure/config/citas-eventos.module';
 import { CitasModule } from './infrastructure/config/citas.module';
 import { ConfiguracionModule } from './infrastructure/config/configuracion.module';
 import { HorariosModule } from './infrastructure/config/horarios.module';
@@ -28,6 +30,7 @@ import { SaludModule } from './infrastructure/config/salud.module';
     HorariosModule,
     HospitalizacionModule,
     CitasModule,
+    CitasEventosModule,
   ],
 })
 export class AppModule {}
