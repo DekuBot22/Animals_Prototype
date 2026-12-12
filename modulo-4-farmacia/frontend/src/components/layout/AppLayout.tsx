@@ -98,6 +98,7 @@ export function AppLayout() {
                 <NavLink
                   key={pantalla.ruta}
                   to={pantalla.ruta}
+                  end={pantalla.exacta}
                   className={({ isActive }) =>
                     `${styles.enlace} ${isActive ? styles.activo : ''} ${pantalla.ruta === RUTA_DE_ALERTAS ? styles.conIndicador : ''}`
                   }

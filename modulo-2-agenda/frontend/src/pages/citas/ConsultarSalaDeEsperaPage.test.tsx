@@ -80,7 +80,7 @@ it('Conserva el orden, con urgencia, alertas, minutos de espera y quién atiende
   expect(segunda).toHaveTextContent('En sala');
 });
 
-it('Recarga a los 30 segundos y muestra una llegada registrada en Recepción', async () => {
+it('SC-001 de M2-008: muestra a los 25 segundos una llegada registrada justo después de cargar', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
   vi.setSystemTime(new Date(llegadaEn));
   const programada: CitaAgenda = {
@@ -92,16 +92,18 @@ it('Recarga a los 30 segundos y muestra una llegada registrada en Recepción', a
     llegadaEn: null,
     veterinario: null,
   };
-  let registrada = false;
-  const consultar = vi.fn(() => (registrada ? lista(cita) : lista()));
+  let registroEn: number | null = null;
+  const consultar = vi.fn(() => (registroEn === null ? lista() : lista(cita)));
   const llamadas = abrir({
     [ruta]: consultar,
     'GET /api/citas': () =>
       citasDelDia(
-        registrada ? { ...programada, estado: 'EN_SALA', llegadaEn, version: 2 } : programada,
+        registroEn === null
+          ? programada
+          : { ...programada, estado: 'EN_SALA', llegadaEn, version: 2 },
       ),
     'PATCH /api/citas/cita-1/llegada': () => {
-      registrada = true;
+      registroEn = Date.now();
       return { status: 200, body: { estado: 'EN_SALA', llegadaEn, version: 2 } };
     },
   });
@@ -110,17 +112,22 @@ it('Recarga a los 30 segundos y muestra una llegada registrada en Recepción', a
   expect(
     await screen.findByText('No hay pacientes en la sala de espera de esta sede.'),
   ).toBeInTheDocument();
-  await act(() => vi.advanceTimersByTimeAsync(1_000));
+  const cargaEn = Date.now();
   fireEvent.click(await screen.findByRole('button', { name: 'Registrar llegada de Luna, 10:05' }));
   expect(await screen.findByText('Llegada registrada.')).toBeInTheDocument();
+  expect(registroEn).toBe(cargaEn);
   expect(llamadas.find((l) => l.method === 'PATCH')).toMatchObject({ body: { version: 1 } });
-  await act(() => vi.advanceTimersByTimeAsync(28_999));
+  await act(() => vi.advanceTimersByTimeAsync(24_999));
   expect(consultar).toHaveBeenCalledTimes(1);
+  expect(
+    screen.queryByRole('table', { name: 'Pacientes en sala de espera' }),
+  ).not.toBeInTheDocument();
   await act(() => vi.advanceTimersByTimeAsync(1));
   expect(consultar).toHaveBeenCalledTimes(2);
   expect(
     within(screen.getByRole('table', { name: 'Pacientes en sala de espera' })).getByText('Luna'),
   ).toBeInTheDocument();
+  expect(Date.now() - cargaEn).toBeLessThan(30_000);
 });
 
 it('Al desmontar limpia el intervalo y deja de consultar la sala', async () => {
@@ -133,13 +140,13 @@ it('Al desmontar limpia el intervalo y deja de consultar la sala', async () => {
 
   unmount();
   expect(vi.getTimerCount()).toBe(temporizadoresIniciales);
-  await act(() => vi.advanceTimersByTimeAsync(30_000));
+  await act(() => vi.advanceTimersByTimeAsync(25_000));
 
   expect(llamadas).toHaveLength(1);
 });
 
 it.each([
-  ['automática de 30 segundos', false],
+  ['automática de 25 segundos', false],
   ['después de devolver una cita', true],
 ] as const)('Conserva la tabla durante la recarga %s', async (_descripcion, devolver) => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
@@ -166,7 +173,7 @@ it.each([
       );
     });
   } else {
-    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
   }
 
   expect(fetchSimulado).toHaveBeenCalledTimes(devolver ? 3 : 2);

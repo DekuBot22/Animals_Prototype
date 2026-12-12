@@ -35,6 +35,8 @@ export function etiquetaRol(rol: string): string {
 export interface PantallaM2 {
   ruta: string;
   titulo: string;
+  /** Solo se resalta en su ruta exacta. */
+  exacta?: boolean;
   /** Con alguno de estos roles se ve la pantalla. */
   roles: Rol[];
 }
@@ -60,7 +62,12 @@ export const PANTALLAS: PantallaM2[] = [
     titulo: 'Agendar cita',
     roles: ['RECEPCIONISTA', 'ADMIN_CLINICA', 'VETERINARIO'],
   },
-  { ruta: RUTA_AGENDA, titulo: 'Agenda', roles: ['RECEPCIONISTA', 'ADMIN_CLINICA', 'VETERINARIO'] },
+  {
+    ruta: RUTA_AGENDA,
+    titulo: 'Agenda',
+    exacta: true,
+    roles: ['RECEPCIONISTA', 'ADMIN_CLINICA', 'VETERINARIO'],
+  },
   { ruta: RUTA_RECEPCION, titulo: 'Llegadas del día', roles: ['RECEPCIONISTA', 'ADMIN_CLINICA'] },
   {
     ruta: RUTA_SALA_ESPERA,

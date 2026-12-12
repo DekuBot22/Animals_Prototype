@@ -198,6 +198,8 @@ Quien consume registra cada `eventoId` en `evento_procesado` (`evento_id` PK, `t
 }
 ```
 
+Un código puede llevar campos adicionales propios. Por ejemplo, `CITAS_EN_BLOQUEO` de M2 lleva `citas` con las citas que hay que reprogramar. Cada uno va definido en el plan de su feature, nunca reemplaza un campo de esta lista, y un cliente que no lo conoce lo puede ignorar.
+
 | HTTP | Cuándo | Códigos comunes |
 |---|---|---|
 | 400 | Datos inválidos o faltantes | `DATOS_INVALIDOS` (con `detalles`) y los específicos de cada feature |

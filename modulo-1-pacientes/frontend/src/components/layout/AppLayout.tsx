@@ -1,9 +1,18 @@
 // Feature BASE
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { consultarClinicaActual, consultarSedesActivas, type SedePlataforma } from '../../api/plataforma';
+import {
+  consultarClinicaActual,
+  consultarSedesActivas,
+  type SedePlataforma,
+} from '../../api/plataforma';
 import { useAuth } from '../../auth/AuthContext';
-import { guardarSedeActiva, leerSedeActiva, sedeInicial, sedesElegibles } from '../../auth/sedeActiva';
+import {
+  guardarSedeActiva,
+  leerSedeActiva,
+  sedeInicial,
+  sedesElegibles,
+} from '../../auth/sedeActiva';
 import { formatearHora } from '../../lib/fechas';
 import { etiquetaRol, pantallasDe } from '../../lib/roles';
 import styles from './AppLayout.module.css';
@@ -83,6 +92,7 @@ export function AppLayout() {
                 <NavLink
                   key={pantalla.ruta}
                   to={pantalla.ruta}
+                  end={pantalla.exacta}
                   className={({ isActive }) => `${styles.enlace} ${isActive ? styles.activo : ''}`}
                 >
                   {pantalla.titulo}
@@ -96,7 +106,8 @@ export function AppLayout() {
           <p className={styles.usuarioNombre}>{sesion.nombre}</p>
           <p className={styles.usuarioRol}>{sesion.roles.map(etiquetaRol).join(', ')}</p>
           <p className={styles.usuarioRol}>
-            Sesión hasta las {formatearHora(sesion.expiraEn, sesion.zonaHoraria)} ({sesion.zonaHoraria})
+            Sesión hasta las {formatearHora(sesion.expiraEn, sesion.zonaHoraria)} (
+            {sesion.zonaHoraria})
           </p>
           <button type="button" className={styles.accion} onClick={() => void cerrarSesion()}>
             Cerrar sesión

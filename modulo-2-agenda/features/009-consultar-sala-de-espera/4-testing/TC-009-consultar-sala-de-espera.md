@@ -29,7 +29,7 @@ Verificar la consulta del día local, el orden, los datos de cada paciente y las
 
 | Caso | Prueba y resultado |
 |---|---|
-| Refresco y SC-001 de M2-008 | Pasa Vitest «Recarga a los 30 segundos y muestra una llegada registrada en Recepción». El registro simulado ocurre un segundo después de la primera consulta. La cita aparece 29 segundos después de registrarla, al cumplirse el intervalo de 30 segundos. También pasa «Al cambiar de sede pide la lista nueva y muestra solo sus pacientes». |
+| Refresco y SC-001 de M2-008 | Pasa «SC-001 de M2-008: muestra a los 25 segundos una llegada registrada justo después de cargar». La prueba registra la llegada sin avanzar el reloj. A los 24.999 ms sigue pendiente el segundo GET. A los 25.000 ms el GET se realiza y Luna aparece antes del límite de 30.000 ms. También pasa «Al cambiar de sede pide la lista nueva y muestra solo sus pacientes». |
 | Cita asignada a otro | La e2e «Atender» y la unitaria de toma verifican que se conserva el asignado y se usa el veterinario del token para la atención. Pasan. |
 | Cita en atención | Pasa «En atención permanece visible y rechaza llegada, inasistencia, reprogramación, cancelación y otra toma». Pasan las unitarias «Una cita en atención rechaza %s» y las matrices de seis estados en Jest y e2e. El cierre por evento corresponde a M2-010. |
 | Alertas copiadas y espera | Pasan «Alertas copiadas: se muestran las de la cita aunque cambie la ficha», la unitaria «Pide solo hoy local de la sede activa y proyecta alertas y minutos de espera» y la prueba Vitest del contenido de la tabla. Se verifican los minutos enteros y la espera congelada al iniciar atención. Pendiente comprobar las alertas vigentes en M1. |
@@ -38,7 +38,7 @@ Verificar la consulta del día local, el orden, los datos de cada paciente y las
 | Conflictos y estados de pantalla | Vitest verifica los mensajes y el refresco por estado, versión y autor. Pasan carga, vacío, error legible y reintento. |
 | Versión enorme | Las e2e «Rechaza la versión enorme %s sin cambiar la cita» envían `1e20` y `9007199254740993` como números JSON a atender y devolver. Los cuatro casos devuelven HTTP 409 con `VERSION_EN_CONFLICTO` y conservan el estado y la versión. |
 | Desmontaje | Vitest «Al desmontar limpia el intervalo y deja de consultar la sala» verifica que cesan las consultas automáticas. |
-| Recarga sin parpadeo | Vitest «Conserva la tabla durante la recarga %s» verifica que la tabla sigue visible hasta recibir la lista, tanto al refrescar cada 30 segundos como después de devolver. |
+| Recarga sin parpadeo | Vitest «Conserva la tabla durante la recarga %s» verifica que la tabla sigue visible hasta recibir la lista, tanto al refrescar cada 25 segundos como después de devolver. |
 | Dos mascotas llamadas Luna | Vitest «%s distingue en cada fila a dos mascotas llamadas Luna por su hora local» verifica los nombres accesibles de los botones de tomar y devolver. |
 | Minutos no negativos | La unitaria «La espera es cero si la llegada es posterior al reloj de la consulta» fija el reloj antes de la llegada y espera cero minutos. |
 | URL de Pacientes | La unitaria «Valida PACIENTES_FRONT_URL y aplica el valor de desarrollo si falta» cubre la ausencia y el valor en blanco, una URL HTTPS con barra final y el rechazo de FTP, consulta y fragmento. |
@@ -53,11 +53,12 @@ Verificar la consulta del día local, el orden, los datos de cada paciente y las
 
 ## Resultado de la corrida
 
+- En el tramo de pendientes pasaron las 21 pruebas de pantalla de M2-009. La corrida completa de Vitest mediante su API aprobó 132 pruebas en 15 archivos.
 - En la vuelta 2 pasaron las 21 pruebas del archivo unitario del servicio, la suite e2e de la feature y las 21 pruebas de pantalla de M2-009. Sus cinco casos de PostgreSQL se omitieron sin `TEST_DATABASE_URL`.
 - Jest aprobó 458 pruebas en 44 suites y omitió 65 pruebas en 10 suites. Jest e2e aprobó las 310 pruebas en 11 suites.
 - Vitest aprobó 131 pruebas en 14 archivos vía su API, con la configuración del proyecto y dos trabajadores como máximo. La CLI de Vitest recibió un error de acceso de esbuild al cargar `vite.config.ts`.
 - Orquestación registró 63 de 63 pruebas de integración aprobadas en la corrida previa, incluidos los cuatro casos de M2-009 registrados arriba. El 12-dic pasaron 64 de 64, incluida la carrera nueva entre tomar y cancelar.
-- La tabla documenta 15 reglas cuyas rupturas controladas hicieron fallar las pruebas señaladas. En la vuelta 2 se repitió la ruptura de orden y se agregó la de zona clínica en los botones. Cada archivo se restauró con el mismo SHA-256. Orquestación también registró una ruptura en PostgreSQL que hizo fallar la prueba de dos tomas simultáneas. [Rupturas controladas](../3-implementation/implementacion.md#rupturas-controladas)
+- La tabla documenta las reglas cuyas rupturas controladas hicieron fallar las pruebas señaladas. En la vuelta 2 se repitió la ruptura de orden y se agregó la de zona clínica en los botones. En el tramo de pendientes se volvió a 30 segundos y falló la prueba de SC-001 de M2-008. Cada archivo se restauró con el mismo SHA-256. Orquestación también registró una ruptura en PostgreSQL que hizo fallar la prueba de dos tomas simultáneas. [Rupturas controladas](../3-implementation/implementacion.md#rupturas-controladas)
 
 ## Comprobación manual
 

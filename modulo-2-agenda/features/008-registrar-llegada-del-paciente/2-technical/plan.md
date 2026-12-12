@@ -227,7 +227,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T021 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
 - [x] T022 Verificar NFR-001 — Rendimiento: marcar la llegada o la inasistencia responde de inmediato para la recepción. — *técnico*: p95 < 200 ms. Las dos mediciones de p95 están escritas. Verificado por el orquestador el 10-dic-2026 con `_orquestacion/pruebas-reales.ps1` (integración 59 de 59: p95 de llegada e inasistencia por debajo de 200 ms en 30 citas distintas cada uno).
-- [ ] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature. La e2e confirma `EN_SALA` y `llegadaEn` en M2-006. En M2-009, Vitest registra una llegada desde Recepción y verifica que aparece al siguiente refresco de la sala, 29 segundos después del registro simulado. Sin marcar: la spec de M2-009 refresca cada 30 segundos, así que en el peor caso la llegada tarda 30 s más la consulta (PENDIENTES 10).
+- [x] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature. La e2e confirma `EN_SALA` y `llegadaEn` en M2-006. La prueba de Vitest de M2-009 registra la llegada inmediatamente después de cargar la sala. En ese caso, el siguiente refresco y la aparición de la llegada en la sala simulada se comprueban a los 25 segundos del registro, antes del límite de 30 segundos (PENDIENTES 10). Verificado por el orquestador el 12-dic-2026: Vitest de M2, 132 de 132.
 - [x] T024 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-008-registrar-llegada-del-paciente.md` con `docs/test-case-template.md`
 - [x] T025 Revisar la marca `// Feature M2-008` en todos los archivos y que `npm test` y `npm run lint` pasen
 

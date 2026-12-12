@@ -35,6 +35,8 @@ export function etiquetaRol(rol: string): string {
 export interface PantallaM1 {
   ruta: string;
   titulo: string;
+  /** Solo se resalta en su ruta exacta. */
+  exacta?: boolean;
   /** Con alguno de estos roles se ve la pantalla. */
   roles: Rol[];
 }

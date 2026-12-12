@@ -23,7 +23,7 @@ Rutas relativas a `modulo-2-agenda/`.
 | Pantalla | `frontend/src/api/agenda.ts`, `frontend/src/pages/citas/{ConsultarAgendaPage.tsx,ConsultarAgendaPage.module.css,calendario-agenda.ts}`, `frontend/src/{App.tsx,lib/roles.ts,components/layout/AppLayout.tsx}` | US1 y US2. Filtros, fondo, horario local, permisos, consulta de detalle y menú con coincidencia exacta de ruta. |
 | Pruebas | `test/unit/citas/consultar-agenda.{service,repository}.spec.ts`, `test/unit/citas/agendar-cita.service.spec.ts`, `test/e2e/{consultar-agenda,agendar-cita}.e2e-spec.ts`, `test/integration/citas/consultar-agenda.repository.spec.ts`, `test/support/{citas,horarios}.ts`, `frontend/src/pages/citas/ConsultarAgendaPage.test.tsx` | Casos de la spec, fechas extremas, sedes del token, actividad sin citas, zona horaria de Tokio, filtros, fronteras y p95. |
 
-La implementación original amplió los archivos `// Feature BASE` `frontend/src/App.tsx`, `frontend/src/lib/roles.ts` y `frontend/src/components/layout/AppLayout.tsx`. La ruta y la entrada de menú son específicas de M2. Con la coincidencia exacta, la entrada «Agenda» solo se resalta en `/agenda`.
+La implementación original amplió los archivos `// Feature BASE` `frontend/src/App.tsx`, `frontend/src/lib/roles.ts` y `frontend/src/components/layout/AppLayout.tsx`. La ruta y la entrada de menú son específicas de M2. La opción `exacta` de la base hace que «Agenda» solo se resalte en `/agenda`.
 
 ## Decisiones y contrato
 

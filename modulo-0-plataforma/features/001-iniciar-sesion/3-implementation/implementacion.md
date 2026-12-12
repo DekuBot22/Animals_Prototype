@@ -141,6 +141,8 @@ El recorrido de la validación en otro módulo es más corto: el módulo descarg
 
 Los apoyos de las pruebas están en [identidad-memoria.ts](../../../test/support/identidad-memoria.ts) y [app-identidad.ts](../../../test/support/app-identidad.ts).
 
+En Windows, Jest omite la comprobación de permisos Unix de la clave privada. La reutilización del par se prueba en todos los sistemas.
+
 Resultado de la última corrida (cifras de la salida de Jest y Vitest):
 
 | Comando | Resultado |

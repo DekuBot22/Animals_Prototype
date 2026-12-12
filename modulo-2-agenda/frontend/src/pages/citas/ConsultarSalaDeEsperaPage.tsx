@@ -52,7 +52,7 @@ function SalaDeSede({ sede, zona, veterinarioId }: SalaProps & { sede: string })
 
   useEffect(() => {
     montada.current = true;
-    const intervalo = window.setInterval(() => cambiarRefresco((actual) => actual + 1), 30_000);
+    const intervalo = window.setInterval(() => cambiarRefresco((actual) => actual + 1), 25_000);
     return () => {
       montada.current = false;
       window.clearInterval(intervalo);

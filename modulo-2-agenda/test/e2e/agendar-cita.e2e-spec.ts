@@ -550,6 +550,20 @@ it.each([
   expect(pacientes.obtenerFicha).not.toHaveBeenCalled();
 });
 
+it('Rechaza el carácter nulo en las notas antes de agendar la cita', async () => {
+  await reservar({ ...solicitud, notas: 'Revisar\u0000 al paciente' })
+    .expect(400)
+    .expect(({ body }) => {
+      expect(body).toMatchObject({
+        ...invalido,
+        detalles: [{ campo: 'notas', problema: 'No puede contener el carácter nulo.' }],
+      });
+    });
+  expect(pacientes.obtenerFicha).not.toHaveBeenCalled();
+  expect(pacientes.obtenerServicio).not.toHaveBeenCalled();
+  expect(citas.citas.size).toBe(0);
+});
+
 it('Rechaza un veterinarioId vacío en la consulta de disponibilidad', async () => {
   await disponibilidad({ ...consulta, veterinarioId: '' })
     .expect(400)

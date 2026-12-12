@@ -28,13 +28,20 @@ describe('scripts/generar-claves', () => {
     expect(lineas).toMatch(/^PLATAFORMA_PUBLIC_KEY_PEM="-----BEGIN PUBLIC KEY-----\\n/m);
   });
 
-  it('reutiliza el par existente y la clave privada queda solo para el dueño', () => {
+  it('reutiliza el par existente', () => {
     const primero = cargarOCrearClaves(carpeta);
     expect(cargarOCrearClaves(carpeta)).toEqual(primero);
     expect(createPrivateKey(primero.privadaPem).asymmetricKeyType).toBe('rsa');
-    expect(statSync(join(carpeta, 'privada.pem')).mode & 0o077).toBe(0);
     expect(readFileSync(join(carpeta, 'publica.pem'), 'utf8')).toBe(primero.publicaPem);
   });
+
+  (process.platform === 'win32' ? it.skip : it)(
+    'la clave privada queda solo para el dueño (no aplica en Windows)',
+    () => {
+      cargarOCrearClaves(carpeta);
+      expect(statSync(join(carpeta, 'privada.pem')).mode & 0o077).toBe(0);
+    },
+  );
 });
 
 describe('scripts/sembrar-superadmin', () => {

@@ -20,7 +20,7 @@ La sala reúne las citas en espera y en atención de hoy de la sede activa. Los 
 1. El guard verifica rol y sede activa. La consulta calcula el intervalo local de hoy con el reloj inyectado y selecciona las citas de esa clínica y sede en `EN_SALA` o `EN_ATENCION` cuyo inicio cae en ese intervalo. Ordena urgencias por llegada y programadas por inicio, con desempate por comparación de texto de `citaId`. La espera se redondea hacia abajo, tiene un mínimo de cero y se congela al iniciar la atención.
 2. El controlador de las escrituras valida cuerpo, consulta y UUID. La transacción bloquea la fila y valida clínica y sede, transición, autor si se devuelve y versión. A diferencia de estas escrituras, M2-007 y M2-008 comprueban la versión antes de la transición.
 3. Atender guarda la hora con el identificador y el nombre del veterinario del token, aun cuando la cita esté asignada a otro. Devuelve la versión y el enlace con `mascotaId` y `citaId`. Devolver vuelve a `EN_SALA`, limpia los datos de atención y conserva la llegada. Ambas escrituras actualizan auditoría y versión. El historial de `cita_cambio` sigue usando sus tipos actuales.
-4. `/sala-espera` conserva el orden recibido y cambia de lista al cambiar la sede. Refresca cada 30 segundos y limpia el intervalo al desmontarse. Conserva la tabla durante la recarga automática o posterior a una acción. Los mensajes de conflicto de estado, versión o autor siguen visibles al recargar. Atender abre la URL recibida en la misma pestaña.
+4. `/sala-espera` conserva el orden recibido y cambia de lista al cambiar la sede. Refresca cada 25 segundos y limpia el intervalo al desmontarse. Conserva la tabla durante la recarga automática o posterior a una acción. Los mensajes de conflicto de estado, versión o autor siguen visibles al recargar. Atender abre la URL recibida en la misma pestaña.
 
 ## Decisiones de implementación por confirmar
 
@@ -42,6 +42,8 @@ En `frontend/`, ejecutar `npm run build` y `npm test -- --maxWorkers=2 --minWork
 - Jest verifica el valor local de `PACIENTES_FRONT_URL`, la aceptación de una barra final, el rechazo de `ftp:`, consulta y fragmento, la espera de cero cuando la llegada es posterior al reloj y el orden existente.
 - Las e2e envían `1e20` y `9007199254740993` como números en el JSON para atender y devolver. Los cuatro casos reciben HTTP 409 con `VERSION_EN_CONFLICTO` y conservan el estado y la versión de la cita.
 - Vitest distingue las acciones de dos mascotas llamadas Luna por la hora local. Comprueba que se limpia el intervalo al desmontar y que la tabla sigue visible hasta que responda la recarga automática o posterior a devolver.
+
+La prueba de SC-001 de M2-008 registra la llegada inmediatamente después de cargar la sala. Comprueba que a los 24.999 ms sigue pendiente el refresco y que a los 25.000 ms Luna aparece con la respuesta simulada, antes de 30.000 ms. Pasó mediante la API de Vitest.
 
 ### PostgreSQL
 
@@ -68,6 +70,7 @@ Cada cambio temporal hizo fallar la prueba indicada. Se restauraron los bytes or
 | Clínica en la lista | El acceso a la sala acota clínica, sede, hoy local y los dos estados | `a20ec72b1abc25f7c30f488fa6fc7617acabc06ad1d217d540989c9ac7dabc1a` |
 | Clínica en el bloqueo | Bloqueo y UPDATE filtran por clínica y el UPDATE usa la versión esperada | `c647299ceb21e6c442557346f5ae3580f8a12fe4d7f2aaff760327c0ed25c07e` |
 | Clínica en el UPDATE | Bloqueo y UPDATE filtran por clínica y el UPDATE usa la versión esperada | `c647299ceb21e6c442557346f5ae3580f8a12fe4d7f2aaff760327c0ed25c07e` |
+| Refresco a 25 segundos | SC-001 de M2-008 falló con 30 segundos. A los 25.000 ms solo se había consultado la carga inicial. | `c2e0f9a2e42bce07e0a24e609469b7dba1428de4fcbdacfd10a4d78f3cdbc1bf` |
 | Mínimo de cero para los minutos de espera | La espera es cero si la llegada es posterior al reloj de la consulta. Sin el recorte recibió −1. | `5bf95a4e8e7e1e2aafa4209b5a67227bfed1e4ccae1e1a1d84f3dee2ed4f54b9` |
 | Zona clínica en el nombre accesible de los botones | La llegada usa la zona de la clínica y puede caer el día siguiente | `ffbab7a70e1f1ac69cc34462e3731c073330973cafd60221ce3ab3a56e362361` |
 

@@ -36,6 +36,8 @@ export function etiquetaRol(rol: string): string {
 export interface PantallaM4 {
   ruta: string;
   titulo: string;
+  /** Solo se resalta en su ruta exacta. */
+  exacta?: boolean;
   /** Con alguno de estos roles se ve la pantalla. */
   roles: Rol[];
 }
@@ -56,6 +58,7 @@ export const PANTALLAS: PantallaM4[] = [
   {
     ruta: '/inventario',
     titulo: 'Existencias y kardex',
+    exacta: true,
     roles: ['AUX_FARMACIA', 'ADMIN_CLINICA'],
   },
   // Feature M4-009: solo el auxiliar de farmacia dispensa (el administrador consulta por la API).

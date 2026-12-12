@@ -64,7 +64,7 @@ Como veterinario, quiero devolver a la sala un paciente que tomé por error, par
 
 ### Casos límite
 
-- La lista se actualiza cada 30 segundos.
+- La lista se actualiza cada 25 segundos.
 - Cualquier veterinario de la sede puede tomar una cita asignada a otro; queda registrado quién la atiende.
 - Una cita «En atención» sigue así hasta que llega el aviso de atención finalizada (M2-010) o se devuelve a la sala.
 - Las alertas que se muestran son las copiadas al agendar; la atención en M1 muestra las vigentes.

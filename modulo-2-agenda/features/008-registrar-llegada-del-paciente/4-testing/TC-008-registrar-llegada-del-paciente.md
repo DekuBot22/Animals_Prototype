@@ -40,7 +40,7 @@ Verificar las dos acciones manuales de recepción, su efecto en la agenda y el h
 | Historial de inasistencia | Pasa Vitest «La fila de inasistencia muestra el autor, el registro y la hora de la cita». Comprueba el texto completo con la etiqueta, el autor, el momento del registro y «Hora de la cita». |
 | Concurrencia y transacción | La suite de PostgreSQL incluye dos llegadas simultáneas, una llegada contra una inasistencia y reversión ante fallo en historial con reintento. Pasa en PostgreSQL (orquestador, 59 de 59). |
 | NFR-001 | La suite de PostgreSQL mide por separado el p95 de llegada e inasistencia sobre 30 citas distintas por acción. Umbral de 200 ms. Pasa en PostgreSQL (orquestador, 59 de 59). |
-| SC-001 | Pasa la lectura de `EN_SALA` con `llegadaEn` en M2-006. El plazo de 30 segundos en sala de espera queda pendiente de M2-009. |
+| SC-001 | Pasa la lectura de `EN_SALA` con `llegadaEn` en M2-006. En M2-009 pasó la prueba del peor caso de espera hasta el refresco. La llegada se registra inmediatamente después de cargar la sala y aparece a los 25 segundos, antes del límite de 30 segundos. |
 
 ## Resultado de la corrida
 

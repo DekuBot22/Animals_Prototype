@@ -212,6 +212,11 @@ Las columnas de cada tabla están en el plan de la feature que la crea. Las tabl
 
 Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y los datos están en el plan de plataforma; aquí no se repiten.
 
+Recurso de una sede que el usuario no puede ver (decidido el 12-dic-2026, aplicado en M2-006 a M2-009):
+- Si la operación exige `X-Sede-Id`, una sede ausente o que no está en el token da `403 SEDE_NO_PERMITIDA` (guard común).
+- Si la operación trabaja sobre la sede activa (por ejemplo, registrar la llegada o tomar un paciente de la sala), una cita u hospitalización de otra sede responde `404 <RECURSO>_NO_ENCONTRADA`, como si no existiera, aunque esa otra sede esté en el token. Así no se revela qué hay en sedes ajenas.
+- Si la operación no lleva sede activa (por ejemplo, consultar el detalle de una cita, reprogramarla o cancelarla), se busca por clínica. Un recurso de cualquier sede del token se atiende, y uno cuya sede no está en el token da 404.
+
 ## Estrategia de Testing Base
 
 - `test/unit`: dominio y casos de uso con puertos simulados.
