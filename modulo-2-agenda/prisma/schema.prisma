@@ -6,6 +6,7 @@
 // Feature M2-012
 // Feature M2-016
 // Feature M2-011
+// Feature M2-017
 generator client {
   provider = "prisma-client-js"
 }
@@ -328,4 +329,24 @@ model MascotaInactivada {
 
   @@id([clinicaId, mascotaId, motivo])
   @@map("mascota_inactivada")
+}
+
+// Feature M2-017
+model EnvioRecordatorio {
+  clinicaId      String    @map("clinica_id") @db.Uuid
+  id             String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tipo           String
+  referenciaId   String    @map("referencia_id") @db.Uuid
+  programadoPara DateTime  @map("programado_para") @db.Timestamptz(6)
+  canal          String    @default("EMAIL")
+  destino        String?
+  estado         String    @default("PENDIENTE")
+  intentos       Int       @default(0)
+  ultimoError    String?   @map("ultimo_error") @db.VarChar(500)
+  enviadoEn      DateTime? @map("enviado_en") @db.Timestamptz(6)
+  creadoEn       DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  @@id([clinicaId, id])
+  @@unique([clinicaId, tipo, referenciaId, programadoPara], map: "envio_recordatorio_clave")
+  @@map("envio_recordatorio")
 }

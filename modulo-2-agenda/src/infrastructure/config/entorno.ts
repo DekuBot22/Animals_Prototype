@@ -1,7 +1,8 @@
 // Feature BASE
 // Feature M2-009
+// Feature M2-017
 // Variables de entorno: se validan al arrancar (el servicio no sube con una configuración rota).
-import { MODULO, PACIENTES_FRONT_URL_LOCAL } from './modulo.config';
+import { MODULO, PACIENTES_FRONT_URL_LOCAL, SMTP_URL_LOCAL } from './modulo.config';
 import type { ConfiguracionModulo } from './modulo.config.tipos';
 
 export interface EntornoCliente {
@@ -34,6 +35,38 @@ type Variables = Record<string, string | undefined>;
 
 function texto(env: Variables, nombre: string): string {
   return (env[nombre] ?? '').trim();
+}
+
+export interface ConfiguracionRecordatorios {
+  smtpUrl: URL;
+  remitente: string;
+  activos: boolean;
+}
+
+export function configurarRecordatorios(env: Variables = process.env): ConfiguracionRecordatorios {
+  const remitente = texto(env, 'SMTP_REMITENTE') || 'agenda@example.test';
+  const activos = texto(env, 'RECORDATORIOS_ACTIVOS') || 'true';
+  if (activos !== 'true' && activos !== 'false') {
+    throw new EntornoInvalidoError(['RECORDATORIOS_ACTIVOS debe ser true o false']);
+  }
+  try {
+    const smtpUrl = new URL(texto(env, 'SMTP_URL') || SMTP_URL_LOCAL);
+    const puerto = Number(smtpUrl.port || (smtpUrl.protocol === 'smtps:' ? '465' : '25'));
+    if (
+      !['smtp:', 'smtps:'].includes(smtpUrl.protocol) ||
+      !smtpUrl.hostname ||
+      !Number.isInteger(puerto) ||
+      puerto < 1 ||
+      puerto > 65535
+    )
+      throw new Error();
+    // Validar escapes sin incluir credenciales en el error de entorno.
+    decodeURIComponent(smtpUrl.username);
+    decodeURIComponent(smtpUrl.password);
+    return { smtpUrl, remitente, activos: activos === 'true' };
+  } catch {
+    throw new EntornoInvalidoError(['SMTP_URL debe ser una URL smtp:// o smtps:// válida']);
+  }
 }
 
 function esUrlHttp(valor: string): boolean {

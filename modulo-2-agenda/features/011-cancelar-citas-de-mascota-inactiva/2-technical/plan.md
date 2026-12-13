@@ -142,7 +142,8 @@ test/
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Citas futuras»: dadas dos citas `PROGRAMADA` de Luna, cuando llega el evento, entonces ambas quedan `CANCELADA` con motivo «mascota inactivada» y no se envían recordatorios — técnico: `motivo = MASCOTA_INACTIVADA` (`test/integration/citas/cancelar-citas-de-mascota-inactiva.consumer.spec.ts`). La cancelación y el historial pasaron con PostgreSQL y RabbitMQ. Falta verificar el envío real con M2-017.
+<!-- Feature M2-017 -->
+- [x] T008 [P] [US1] Prueba «Citas futuras»: dadas dos citas `PROGRAMADA` de Luna, cuando llega el evento, entonces ambas quedan `CANCELADA` con motivo «mascota inactivada» y no se envían recordatorios — técnico: `motivo = MASCOTA_INACTIVADA` (`test/integration/citas/cancelar-citas-de-mascota-inactiva.consumer.spec.ts`). La cancelación y el historial pasaron con PostgreSQL y RabbitMQ. M2-017 comprobó que omite los envíos incluso con el origen vigente en PostgreSQL en `test/integration/recordatorios/enviar-recordatorios.job.spec.ts`.
 - [x] T009 [P] [US1] Prueba «Cita en sala»: dada una cita `EN_SALA` de Luna, cuando llega el evento, entonces queda `CANCELADA` con motivo `MASCOTA_INACTIVADA`. La integración con PostgreSQL y RabbitMQ verificó también una cita `URGENCIA` en sala y su fila en `cita_cambio` (`test/integration/citas/cancelar-citas-de-mascota-inactiva.consumer.spec.ts`).
 - [x] T010 [P] [US1] Prueba «Avisos»: dado un aviso de vacuna `PROGRAMADO`, cuando llega el evento, entonces queda `CANCELADO` (`test/integration/citas/cancelar-citas-de-mascota-inactiva.consumer.spec.ts`)
 - [x] T011 [P] [US1] Prueba «Aviso sin autorización»: dado un aviso de vacuna `SIN_AUTORIZACION`, cuando llega el evento, entonces queda `CANCELADO` (`test/integration/citas/cancelar-citas-de-mascota-inactiva.consumer.spec.ts`)
@@ -164,7 +165,8 @@ test/
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
 - [x] T017 Cubrir con prueba y código: Se cancelan citas `PROGRAMADA` y `EN_SALA`; una `EN_ATENCION` se deja para que la atención en curso (por ejemplo, una eutanasia) se finalice.
-- [ ] T018 Verificar el alta hospitalaria por el veterinario (M2-015). PostgreSQL verificó que la estancia conserva `ACTIVA` y queda marcada. Falta comprobar su alta y cobro cuando M2-015 esté disponible.
+<!-- Feature M2-015 -->
+- [x] T018 Verificar el alta hospitalaria por el veterinario (M2-015). La integración de M2-015 comprobó en PostgreSQL que `MASCOTA_INACTIVADA` marca la estancia activa y que el alta por `FALLECIMIENTO` cierra la estancia y el tramo, y guarda `ALTA_REGISTRADA` en el outbox.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -173,7 +175,8 @@ test/
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 - [x] T019 Verificar NFR-001 — El aviso se atiende en pocos segundos. — *técnico*: menos de 5 s
-- [ ] T020 Medir SC-001. La integración confirmó la cancelación de citas y avisos y el bloqueo de avisos tardíos. Falta medir el envío efectivo con M2-017.
+<!-- Feature M2-017 -->
+- [x] T020 Medir SC-001. La integración confirmó la cancelación de citas y avisos y el bloqueo de avisos tardíos. M2-017 verificó cero envíos para una cita y un aviso aún vigentes con constancia de fallecimiento en PostgreSQL en `test/integration/recordatorios/enviar-recordatorios.job.spec.ts`. «omite %s si registra el fallecimiento entre la lectura y el envío», para `CITA` y `VACUNA`, también confirma la constancia después de la selección y comprueba cero correos y cero filas de envío para cada origen.
 - [x] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-011-cancelar-citas-de-mascota-inactiva.md` con `docs/test-case-template.md`
 - [x] T022 Revisar la marca `// Feature M2-011` en todos los archivos y que `npm test` y `npm run lint` pasen
 
@@ -218,6 +221,7 @@ test/
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
 - **Decisión de diseño (por confirmar con el equipo)**. Cancela `PROGRAMADA` y `EN_SALA` de cualquier fecha. Usa el reloj para la cancelación, la actualización y el historial. Incrementa la versión, conserva `actualizado_por` y registra un cambio del sistema con motivo `MASCOTA_INACTIVADA`, sin observación ni autor.
 - **Decisión de diseño (por confirmar con el equipo)**. Cancela los avisos `PROGRAMADO` y `SIN_AUTORIZACION` y actualiza su marca de tiempo.
+- Después de bloquear las citas por id y tomar el bloqueo de mascota, `cancelarAvisos` bloquea los avisos por id con `ORDER BY id FOR UPDATE` antes de cancelarlos. <!-- Feature M2-018 -->
 - **Decisión de diseño (por confirmar con el equipo)**. En la hospitalización `ACTIVA`, la primera marca de alta guarda `FALLECIMIENTO` e incrementa la versión. Conserva el autor previo y el estado `ACTIVA` para el alta de M2-015.
 - **Decisión de diseño (por confirmar con el equipo)**. Inserta la primera constancia por clínica, mascota y motivo con `ON CONFLICT DO NOTHING`. Otro ID de evento aplica de nuevo las transiciones elegibles. M2-017 podrá consultar la constancia al enviar.
 - **Decisión de diseño (por confirmar con el equipo)**. M2-016 conserva el reemplazo de pendientes según sus reglas y registra `PROCESADO` sin insertar aviso si existe constancia.

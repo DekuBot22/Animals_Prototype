@@ -423,7 +423,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 3
 
-- [ ] T033 [P] [US3] Prueba «Sincronización»: dado que la clínica cambió su nombre comercial en M0, cuando el administrador abre la pantalla de horarios, entonces M2 actualiza su copia y los siguientes recordatorios usan el nombre nuevo (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`) **Pendiente.** Copia y sincronización verificadas. Falta comprobar el envío del recordatorio en M2-017.
+<!-- Feature M2-017 -->
+- [x] T033 [P] [US3] Prueba «Sincronización»: dado que la clínica cambió su nombre comercial en M0, cuando el administrador abre la pantalla de horarios, entonces M2 actualiza su copia y los siguientes recordatorios usan el nombre nuevo (`test/e2e/gestionar-horarios-de-veterinarios.e2e-spec.ts`). Copia y sincronización verificadas. M2-017 verificó en PostgreSQL el uso del nombre actualizado en `test/integration/recordatorios/enviar-recordatorios.job.spec.ts`.
 
 ### Implementation for User Story 3
 

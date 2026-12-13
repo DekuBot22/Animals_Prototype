@@ -1,4 +1,5 @@
 // Feature M2-011
+// Feature M2-018
 import { Prisma } from '@prisma/client';
 import {
   ESTADOS_CITA_CANCELABLE_POR_INACTIVACION,
@@ -50,8 +51,18 @@ export class PrismaMascotaInactivadaRepository implements MascotaInactivadaRepos
     ahora: Date,
     tx: ContextoTransaccion,
   ) {
-    await clienteDe(tx).avisoVacuna.updateMany({
-      where: { clinicaId, mascotaId, estado: { in: [...ESTADOS_AVISO_PENDIENTE] } },
+    const cliente = clienteDe(tx);
+    const avisos = await cliente.$queryRaw<{ id: string }[]>`
+      SELECT id
+      FROM aviso_vacuna
+      WHERE clinica_id = ${clinicaId}::uuid AND mascota_id = ${mascotaId}::uuid
+        AND estado IN (${Prisma.join(ESTADOS_AVISO_PENDIENTE)})
+      ORDER BY id
+      FOR UPDATE
+    `;
+    if (avisos.length === 0) return;
+    await cliente.avisoVacuna.updateMany({
+      where: { clinicaId, id: { in: avisos.map(({ id }) => id) } },
       data: { estado: 'CANCELADO', actualizadoEn: ahora },
     });
   }

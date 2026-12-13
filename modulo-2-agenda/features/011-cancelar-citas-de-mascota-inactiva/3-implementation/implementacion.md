@@ -41,6 +41,8 @@ La suite purga sus colas en el host virtual de prueba y borra solo las filas de 
 
 Las rupturas de integración se ejecutaron con PostgreSQL 16.15 y RabbitMQ 3.13.7. Las dos unitarias de M2-016 se comprobaron con Jest. Cada corrida devolvió código 1 y falló en la aserción prevista. La restauración de los bytes conservó el SHA-256.
 
+M2-018 cambió `cancelarAvisos` para bloquear los avisos por id antes de cancelarlos. El comportamiento de la cancelación se conserva. La ruptura de `cancelarAvisos` registrada aquí se hizo sobre la versión anterior del archivo. <!-- Feature M2-018 -->
+
 | Regla alterada | Prueba y fallo observado | Archivo | SHA-256 antes y después |
 |---|---|---|---|
 | Incluir `EN_ATENCION` en los estados cancelables | «Conserva una cita EN_ATENCION». Recibió `CANCELADA` y versión 4 donde esperaba `EN_ATENCION` y versión 3. | `src/domain/model/citas/cancelacion-inactivacion.ts` | `180C9C32D4C959D11C170C9231D6E8F559C2254E47779E466FF0AF63BCF6B02A` |

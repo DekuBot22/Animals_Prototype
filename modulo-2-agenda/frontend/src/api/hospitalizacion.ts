@@ -1,11 +1,14 @@
 // Feature M2-012
 // Feature M2-013
+// Feature M2-014
+// Feature M2-015
 import type { MascotaEncontrada } from './citas';
 import { peticion } from './http';
-import type { AreaJaula, DatosJaula } from './jaulas';
+import type { AreaJaula, DatosJaula, TamanoJaula } from './jaulas';
 
 export interface FichaDeIngreso {
   mascota: Omit<MascotaEncontrada, 'tutor'> & {
+    tamano: TamanoJaula | 'NO_APLICA';
     alertas: { tipo: 'ALERGIA' | 'CONDICION_CRONICA' | 'COMPORTAMIENTO'; texto: string }[];
   };
   tutor: { nombre: string; tipoDocumento: string; numeroDocumento: string };
@@ -41,6 +44,17 @@ export function registrarIngreso(
     ingresoEn: string;
     version: number;
   }>('/api/hospitalizaciones', { method: 'POST', sedeId, body });
+}
+
+export function registrarTraslado(
+  sedeId: string,
+  hospitalizacionId: string,
+  body: { jaulaId: string; motivo: string; infeccioso: boolean; version: number },
+) {
+  return peticion<{ tramoId: string; desde: string; version: number }>(
+    '/api/hospitalizaciones/' + encodeURIComponent(hospitalizacionId) + '/traslados',
+    { method: 'POST', sedeId, body },
+  );
 }
 
 export interface MascotaHospitalizada {
@@ -134,6 +148,43 @@ export function consultarDetalleHospitalizacion(hospitalizacionId: string) {
   return peticion<DetalleHospitalizacion>(
     '/api/hospitalizaciones/' + encodeURIComponent(hospitalizacionId),
   );
+}
+
+export type MotivoAlta = 'MEJORIA' | 'REMISION' | 'VOLUNTARIA' | 'FALLECIMIENTO';
+
+export interface NocheCobrada {
+  fecha: string;
+  jaulaCodigo: string;
+  area: AreaJaula;
+  tarifaNoche: string;
+}
+
+export interface LiquidacionPrevia {
+  noches: NocheCobrada[];
+  totalBase: string;
+}
+
+export interface AltaRegistrada {
+  altaEn: string;
+  noches: NocheCobrada[];
+}
+
+export function consultarLiquidacionPrevia(id: string) {
+  return peticion<LiquidacionPrevia>(
+    '/api/hospitalizaciones/' + encodeURIComponent(id) + '/liquidacion-previa',
+  );
+}
+
+export function registrarAlta(
+  sedeId: string,
+  id: string,
+  body: { motivoAlta: MotivoAlta; indicaciones?: string; version: number },
+) {
+  return peticion<AltaRegistrada>('/api/hospitalizaciones/' + encodeURIComponent(id) + '/alta', {
+    method: 'POST',
+    sedeId,
+    body,
+  });
 }
 
 export function consultarHistorialHospitalizaciones(consulta: ConsultaHistorial, sedeId?: string) {

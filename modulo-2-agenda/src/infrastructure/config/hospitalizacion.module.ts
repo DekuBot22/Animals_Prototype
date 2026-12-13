@@ -1,6 +1,25 @@
 // Feature M2-002
 // Feature M2-012
 // Feature M2-013
+// Feature M2-014
+// Feature M2-015
+import { RegistrarAltaHospitalariaService } from '../../application/services/hospitalizacion/registrar-alta-hospitalaria.service';
+import { REGISTRAR_ALTA_HOSPITALARIA } from '../../domain/ports/in/hospitalizacion/registrar-alta-hospitalaria.use-case';
+import {
+  ALTA_REPOSITORY,
+  type AltaRepositoryPort,
+} from '../../domain/ports/out/hospitalizacion/alta.repository.port';
+import { OUTBOX_PORT, type OutboxPort } from '../../domain/ports/out/outbox.port';
+import { RegistrarAltaHospitalariaController } from '../adapters/in/http/hospitalizacion/registrar-alta-hospitalaria.controller';
+import { PrismaAltaRepository } from '../adapters/out/persistence/hospitalizacion/prisma-alta.repository';
+import { TrasladarDeJaulaService } from '../../application/services/hospitalizacion/trasladar-de-jaula.service';
+import { TRASLADAR_DE_JAULA } from '../../domain/ports/in/hospitalizacion/trasladar-de-jaula.use-case';
+import {
+  TRASLADO_REPOSITORY,
+  type TrasladoRepositoryPort,
+} from '../../domain/ports/out/hospitalizacion/traslado.repository.port';
+import { TrasladarDeJaulaController } from '../adapters/in/http/hospitalizacion/trasladar-de-jaula.controller';
+import { PrismaTrasladoRepository } from '../adapters/out/persistence/hospitalizacion/prisma-traslado.repository';
 import { Module } from '@nestjs/common';
 import { ConsultarTableroDeHospitalizacionService } from '../../application/services/hospitalizacion/consultar-tablero-de-hospitalizacion.service';
 import { CONSULTAR_TABLERO_DE_HOSPITALIZACION } from '../../domain/ports/in/hospitalizacion/consultar-tablero-de-hospitalizacion.use-case';
@@ -58,8 +77,75 @@ import { HorariosModule, RELOJ_HORARIOS } from './horarios.module';
     GestionarJaulasYTarifasDeEstanciaController,
     RegistrarIngresoAHospitalizacionController,
     ConsultarTableroDeHospitalizacionController,
+    TrasladarDeJaulaController,
+    RegistrarAltaHospitalariaController,
   ],
   providers: [
+    { provide: ALTA_REPOSITORY, useClass: PrismaAltaRepository },
+    {
+      provide: REGISTRAR_ALTA_HOSPITALARIA,
+      useFactory: (
+        contexto: ContextoPeticionPort,
+        altas: AltaRepositoryPort,
+        traslados: TrasladoRepositoryPort,
+        consultas: ConsultaHospitalizacionRepositoryPort,
+        outbox: OutboxPort,
+        transaccion: TransaccionPort,
+        ahora: () => Date,
+      ) =>
+        new RegistrarAltaHospitalariaService(
+          contexto,
+          altas,
+          traslados,
+          consultas,
+          outbox,
+          transaccion,
+          ahora,
+        ),
+      inject: [
+        CONTEXTO_PETICION_PORT,
+        ALTA_REPOSITORY,
+        TRASLADO_REPOSITORY,
+        CONSULTA_HOSPITALIZACION_REPOSITORY,
+        OUTBOX_PORT,
+        TRANSACCION_PORT,
+        RELOJ_HORARIOS,
+      ],
+    },
+    { provide: TRASLADO_REPOSITORY, useClass: PrismaTrasladoRepository },
+    {
+      provide: TRASLADAR_DE_JAULA,
+      useFactory: (
+        contexto: ContextoPeticionPort,
+        pacientes: PacientesPort,
+        jaulas: JaulaRepositoryPort,
+        traslados: TrasladoRepositoryPort,
+        tramos: TramoHospitalizacionRepositoryPort,
+        ocupacion: OcupacionJaulasPort,
+        transaccion: TransaccionPort,
+        ahora: () => Date,
+      ) =>
+        new TrasladarDeJaulaService(
+          contexto,
+          pacientes,
+          jaulas,
+          traslados,
+          tramos,
+          ocupacion,
+          transaccion,
+          ahora,
+        ),
+      inject: [
+        CONTEXTO_PETICION_PORT,
+        PACIENTES_PORT,
+        JAULA_REPOSITORY,
+        TRASLADO_REPOSITORY,
+        TRAMO_HOSPITALIZACION_REPOSITORY,
+        OCUPACION_JAULAS_PORT,
+        TRANSACCION_PORT,
+        RELOJ_HORARIOS,
+      ],
+    },
     {
       provide: CONSULTA_HOSPITALIZACION_REPOSITORY,
       useClass: PrismaConsultaHospitalizacionRepository,

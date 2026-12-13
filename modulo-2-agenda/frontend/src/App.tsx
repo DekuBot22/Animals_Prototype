@@ -7,8 +7,9 @@
 // Feature M2-009
 // Feature M2-012
 // Feature M2-013
+// Feature M2-015
 import { ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { Notice } from './components/ui/Notice';
@@ -33,6 +34,10 @@ import { GestionarHorariosDeVeterinariosPage } from './pages/horarios/GestionarH
 import { GestionarJaulasYTarifasDeEstanciaPage } from './pages/hospitalizacion/GestionarJaulasYTarifasDeEstanciaPage';
 import { RegistrarIngresoAHospitalizacionPage } from './pages/hospitalizacion/RegistrarIngresoAHospitalizacionPage';
 import { ConsultarTableroDeHospitalizacionPage } from './pages/hospitalizacion/ConsultarTableroDeHospitalizacionPage';
+import {
+  puedeConsultarAlta,
+  RegistrarAltaHospitalariaPage,
+} from './pages/hospitalizacion/RegistrarAltaHospitalariaPage';
 import { AccesoPage } from './pages/identidad/AccesoPage';
 
 // Sin sesión todo lleva al acceso, que manda al usuario al inicio de sesión único de M0.
@@ -147,6 +152,21 @@ function TableroHospitalizacion() {
       zona={sesion.zonaHoraria}
       esVeterinario={esVeterinario}
       puedeVerHistorial={esVeterinario || sesion.roles.includes('ADMIN_CLINICA')}
+      puedeVerAlta={puedeConsultarAlta(sesion.roles)}
+    />
+  );
+}
+
+function AltaHospitalaria() {
+  const { sesion } = useAuth();
+  const { id } = useParams();
+  if (!sesion || !id || !puedeConsultarAlta(sesion.roles)) return <Navigate to="/" replace />;
+  return (
+    <RegistrarAltaHospitalariaPage
+      key={`${sesion.clinicaId}-${sesion.usuarioId}-${id}`}
+      id={id}
+      zona={sesion.zonaHoraria}
+      esVeterinario={sesion.roles.includes('VETERINARIO')}
     />
   );
 }
@@ -170,6 +190,7 @@ export function App() {
         <Route path={RUTA_SALA_ESPERA} element={<SalaEspera />} />
         <Route path={RUTA_TABLERO_HOSPITALIZACION} element={<TableroHospitalizacion />} />
         <Route path={RUTA_INGRESO_HOSPITALIZACION} element={<IngresoHospitalizacion />} />
+        <Route path={RUTA_TABLERO_HOSPITALIZACION + '/:id/alta'} element={<AltaHospitalaria />} />
         <Route path="*" element={<Inicio />} />
       </Route>
     </Routes>

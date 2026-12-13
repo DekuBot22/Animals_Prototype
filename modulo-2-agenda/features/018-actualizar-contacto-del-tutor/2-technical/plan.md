@@ -1,3 +1,4 @@
+<!-- Feature M2-018 -->
 # Implementation Plan: Actualizar contacto del tutor
 
 **Date**: 2026-11-26  
@@ -78,7 +79,7 @@ test/
 │   └── recordatorios/
 │       └── actualizar-contacto-del-tutor.consumer.spec.ts
 └── contract/
-    └── tutor-actualizado.consumo.contract-spec.ts
+    └── tutor-actualizado.consumo.contract.spec.ts
 ```
 
 **Structure Decision**: Reacción a evento: consumidor en `infrastructure/adapters/in/messaging` que solo traduce el sobre y llama al caso de uso; toda la lógica y la idempotencia están en `application/` y la base de datos. Todo archivo nuevo empieza con `// Feature M2-018`.
@@ -94,7 +95,7 @@ test/
 | Situación | Resultado en `evento_procesado` | Mensaje |
 |---|---|---|
 | Procesado o ya procesado | `PROCESADO` | ack |
-| Falla transitoria (base de datos, red) | — | a `.retry.30s` hasta 5 veces; luego DLQ |
+| Falla transitoria (base de datos, red) | Se conserva el estado previo durante los reintentos. Al agotarse, `REVISION_MANUAL` con `REINTENTOS_AGOTADOS` | A `.retry.30s` hasta 5 veces. La entrega agotada va a la DLQ y se puede reprocesar |
 | Sobre o datos inválidos | `RECHAZADO` con el motivo | DLQ sin reintentos |
 | Referencia desconocida o estado imposible | `REVISION_MANUAL` con el `codigoError` | DLQ sin reintentos |
 
@@ -109,9 +110,9 @@ test/
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M2-018-actualizar-contacto-del-tutor` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/recordatorios.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T003 Declarar en la topología la cola `agenda.tutor-actualizado`, `agenda.tutor-actualizado.retry.30s` y `agenda.tutor-actualizado.dlq`, enlazada a `pacientes.tutor.actualizado`
+- [ ] T001 Crear la rama `feature/M2-018-actualizar-contacto-del-tutor` desde `develop`. Pendiente de Jorge.
+- [x] T002 Registrar en `src/infrastructure/config/recordatorios.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T003 Declarar en la topología la cola `agenda.tutor-actualizado`, `agenda.tutor-actualizado.retry.30s` y `agenda.tutor-actualizado.dlq`, enlazada a `pacientes.tutor.actualizado`. Se verificó la declaración existente con la prueba de contrato.
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -123,10 +124,10 @@ test/
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/recordatorios/`: `ContactoCopiado` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 Puerto de entrada `ActualizarContactoDelTutorUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T007 Consumidor `TutorActualizadoConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería)
+- [x] T004 [P] Modelo de dominio en `src/domain/model/recordatorios/`: `ContactoCopiado` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 Puerto de entrada `ActualizarContactoDelTutorUseCase` y puertos de salida
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T007 Consumidor `TutorActualizadoConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -140,18 +141,18 @@ test/
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Retiro de autorización»: dado un tutor con una cita futura y un aviso `PROGRAMADO`, cuando llega el evento con `aceptaRecordatorios = false`, entonces la cita queda sin recordatorio y el aviso pasa a `SIN_AUTORIZACION` (`test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Nueva autorización»: dado un aviso `SIN_AUTORIZACION` con fecha futura, cuando llega el evento con `aceptaRecordatorios = true`, entonces el aviso pasa a `PROGRAMADO` (`test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Cambio de correo»: dadas dos citas futuras del tutor, cuando llega el evento con un correo nuevo, entonces ambas citas guardan el correo nuevo (`test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Cambio de tutor»: dado Luna con una cita futura y un aviso del tutor Ana, cuando llega el evento `CAMBIO_DE_TUTOR` de Luna con el tutor Carlos, entonces la cita y el aviso de Luna quedan con los datos de Carlos (`test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Evento viejo»: dado copias actualizadas con un evento de las 10:00, cuando llega un evento de las 09:00, entonces se ignora (`test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Reenvío»: dado un aviso de tutor actualizado ya procesado, cuando llega otra vez, entonces no cambia nada (`test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`)
-- [ ] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/recordatorios/actualizar-contacto-del-tutor.service.spec.ts`)
-- [ ] T015 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `TUTOR_ACTUALIZADO` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/tutor-actualizado.consumo.contract-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Retiro de autorización»: dado un tutor con una cita futura y un aviso `PROGRAMADO`, cuando llega el evento con `aceptaRecordatorios = false`, entonces la cita queda sin recordatorio y el aviso pasa a `SIN_AUTORIZACION` (`test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`)
+- [x] T009 [P] [US1] Prueba «Nueva autorización»: dado un aviso `SIN_AUTORIZACION` con fecha futura, cuando llega el evento con `aceptaRecordatorios = true`, entonces el aviso pasa a `PROGRAMADO` (`test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`)
+- [x] T010 [P] [US1] Prueba «Cambio de correo»: dadas dos citas futuras del tutor, cuando llega el evento con un correo nuevo, entonces ambas citas guardan el correo nuevo (`test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`)
+- [x] T011 [P] [US1] Prueba «Cambio de tutor»: dada Luna con una cita futura y un aviso futuro `SIN_AUTORIZACION` del tutor anterior, cuando llega `CAMBIO_DE_TUTOR` con el tutor Carlos y su autorización, la cita y el aviso de Luna quedan con los datos de Carlos y el aviso pasa a `PROGRAMADO` (`test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`)
+- [x] T012 [P] [US1] Prueba «Evento viejo»: dado copias actualizadas con un evento de las 10:00, cuando llega un evento de las 09:00, entonces se ignora (`test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`)
+- [x] T013 [P] [US1] Prueba «Reenvío»: dado un aviso de tutor actualizado ya procesado, cuando llega otra vez, entonces no cambia nada (`test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`)
+- [x] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/recordatorios/actualizar-contacto-del-tutor.service.spec.ts`)
+- [x] T015 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `TUTOR_ACTUALIZADO` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/tutor-actualizado.consumo.contract.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] Caso de uso `ActualizarContactoDelTutorService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
+- [x] T016 [US1] Caso de uso `ActualizarContactoDelTutorService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -161,9 +162,9 @@ test/
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T017 Cubrir con prueba y código: No cambia citas pasadas, atendidas o canceladas ni avisos enviados, reemplazados o cancelados.
-- [ ] T018 Cubrir con prueba y código: No cambia la estancia en curso: se cobra al tutor que la ingresó (M2-012).
-- [ ] T019 Cubrir con prueba y código: Dos avisos distintos pueden llegar en un orden diferente al que se generaron: si un aviso de vacuna aplicada generado antes del cambio se atiende después de este aviso, su aviso de vacuna queda con el contacto anterior hasta el siguiente cambio. La ventana es de segundos y se acepta en la versión 1. — *técnico*: las colas no garantizan orden entre eventos distintos
+- [x] T017 Cubrir con prueba y código: No cambia citas pasadas, atendidas o canceladas ni avisos enviados, reemplazados o cancelados.
+- [x] T018 Cubrir con prueba y código: No cambia la estancia en curso: se cobra al tutor que la ingresó (M2-012).
+- [x] T019 Cubrir con prueba y código: Dos avisos distintos pueden llegar en un orden diferente al que se generaron: si un aviso de vacuna aplicada generado antes del cambio se atiende después de este aviso, su aviso de vacuna queda con el contacto anterior hasta el siguiente cambio. La ventana es de segundos y se acepta en la versión 1. — *técnico*: las colas no garantizan orden entre eventos distintos
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -171,10 +172,10 @@ test/
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T020 Verificar NFR-001 — El aviso se atiende en pocos segundos. — *técnico*: menos de 5 s
-- [ ] T021 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-018-actualizar-contacto-del-tutor.md` con `docs/test-case-template.md`
-- [ ] T023 Revisar la marca `// Feature M2-018` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T020 Verificar NFR-001 — El aviso se atiende en pocos segundos. — *técnico*: menos de 5 s
+- [x] T021 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-018-actualizar-contacto-del-tutor.md` con `docs/test-case-template.md`
+- [x] T023 Revisar la marca `// Feature M2-018` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -211,3 +212,14 @@ test/
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+- **Decisión de diseño (por confirmar con el equipo)**. Se actualizan citas `PROGRAMADA` con `inicio > ahora` (reloj de proceso) y avisos `PROGRAMADO` o `SIN_AUTORIZACION`. Se filtra por tutor en `DATOS_DE_CONTACTO` y por mascota en `CAMBIO_DE_TUTOR`, que también sustituye el tutor. La estancia conserva el tutor del ingreso.
+- **Decisión de diseño (por confirmar con el equipo)**. Una copia cambia si `contacto_actualizado_en` es nulo o anterior a `datos.actualizadoEn`. La misma hora o una anterior dejan intacta la copia aunque cambie el `eventoId`.
+- **Decisión de diseño (por confirmar con el equipo)**. Retirar autorización suspende los avisos programados. Darla reactiva los suspendidos desde hoy, calculado por aviso con su `zona_horaria`. Los avisos suspendidos de fecha pasada conservan el estado y reciben el contacto y la autorización vigentes. M2-017 relee el origen y respeta el valor guardado en las citas.
+- **Decisión de diseño (por confirmar con el equipo)**. Se bloquean las citas y después los avisos con `ORDER BY id FOR UPDATE`, antes de escribir y en la transacción de `evento_procesado`. M2-007 toma una cita y luego el bloqueo consultivo de mascota. M2-018 no toma ese bloqueo ni vuelve a pedir citas después de bloquear avisos. M2-011 toma citas por id, el bloqueo consultivo de mascota y avisos por id. Se hizo explícito el orden de los avisos en M2-011, ya que su actualización masiva no lo garantizaba. M2-016 toma el bloqueo consultivo y como máximo un aviso pendiente por mascota y dosis, con unicidad parcial. M2-017 toma un envío y luego una cita (`FOR SHARE`) o un aviso (`FOR UPDATE`). M2-018 no solicita filas de envío. Entre estos recorridos se comparte el mismo orden de filas o se comparte un solo nivel de bloqueo, sin una dependencia de vuelta. Los errores `40P01` y `40001` siguen el flujo transitorio del inbox común. Tras cinco reintentos el inbox registra `REVISION_MANUAL` con `REINTENTOS_AGOTADOS` y el mensaje va a la DLQ. Una entrega posterior del mismo evento puede reprocesarlo.
+- **Decisión de diseño (por confirmar con el equipo)**. Un campo obligatorio ausente, un motivo inválido, una combinación de motivo y mascota incompatible, una fecha sin offset o un canal de tipo distinto de texto o nulo causan `RECHAZADO` y DLQ directa. `email` y `telefono` se recortan. Los valores vacíos quedan nulos.
+- **Decisión de diseño (por confirmar con el equipo)**. M2 valida `tutor.tipoDocumento` y `tutor.numeroDocumento` como texto no vacío. Para `tipoDocumento` esto es más tolerante que el enum del contrato (`CC`, `CE`, `NIT`, `PASAPORTE`, `PPT`), a propósito. Las copias solo usan el contacto. Así un tipo que incorpore M1 permite aplicar el retiro de autorización requerido por SC-001.
+- **Decisión de diseño (por confirmar con el equipo)**. FR-005 usa una sola marca `contacto_actualizado_en` por copia. Si un `DATOS_DE_CONTACTO` del tutor anterior con fecha mayor se aplica antes de que llegue un `CAMBIO_DE_TUTOR` retrasado por reintentos, se descarta el cambio de tutor en esa copia. Las citas nuevas empiezan sin marca y aceptan el primer evento.
+- **Decisión de diseño (por confirmar con el equipo)**. Un tutor o una mascota sin copias queda `PROCESADO` sin escrituras de contacto.
+- **Decisión de diseño (por confirmar con el equipo)**. El evento aporta todos los datos del contacto y no hay llamadas a otros módulos.
+- El plan inicial proponía `.contract-spec.ts`. Se usa `.contract.spec.ts` porque Jest recoge `.spec.ts`.
+- Las colas de tutor y vacuna son independientes. Si se crea el aviso de vacuna después de procesar el cambio de tutor, se acepta el contacto anterior hasta el siguiente cambio.

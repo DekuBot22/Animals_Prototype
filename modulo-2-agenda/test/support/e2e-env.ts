@@ -1,7 +1,9 @@
 // Feature BASE
+// Feature M2-017
 // Setup de `npm run test:e2e`: igual que jest-env.ts.
 process.env.RABBITMQ_URL = '';
 process.env.VERIFICAR_FILTRO_CLINICA = 'false';
+process.env.RECORDATORIOS_ACTIVOS = 'false';
 
 // Silencia los logs de Nest durante las pruebas (TEST_LOGS=1 los activa).
 import { Logger } from '@nestjs/common';

@@ -212,7 +212,8 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 - [x] T022 Verificar NFR-001 — El aviso se atiende en pocos segundos. — *técnico*: menos de 5 s
-- [ ] T023 Medir los criterios de éxito SC-001, SC-002. La suite de esta feature verifica la programación y el estado `SIN_AUTORIZACION`. La verificación de que el envío omite esos avisos corresponde a M2-017.
+<!-- Feature M2-017 -->
+- [x] T023 Medir los criterios de éxito SC-001, SC-002. La suite de esta feature verifica la programación y el estado `SIN_AUTORIZACION`. M2-017 comprobó que se omiten `SIN_AUTORIZACION` y `CANCELADO` en PostgreSQL en `test/integration/recordatorios/enviar-recordatorios.job.spec.ts`.
 - [x] T024 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-016-programar-aviso-de-proxima-vacuna.md` con `docs/test-case-template.md`
 - [x] T025 Revisar la marca `// Feature M2-016` en todos los archivos y que `npm test` y `npm run lint` pasen
 

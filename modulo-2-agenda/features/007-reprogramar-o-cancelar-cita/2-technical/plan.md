@@ -267,7 +267,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T018 [P] [US2] Prueba «Cancelar»: dada una cita `PROGRAMADA`, cuando se cancela por solicitud del tutor, entonces queda `CANCELADA`, el espacio se libera y no se envía recordatorio (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`). La e2e confirma que se libera, se excluye de las activas y se puede agendar otra cita. Falta comprobar el envío con M2-017.
+<!-- Feature M2-017 -->
+- [x] T018 [P] [US2] Prueba «Cancelar»: dada una cita `PROGRAMADA`, cuando se cancela por solicitud del tutor, entonces queda `CANCELADA`, el espacio se libera y no se envía recordatorio (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`). La e2e confirma que se libera, se excluye de las activas y se puede agendar otra cita. M2-017 comprobó que omite el envío en PostgreSQL en `test/integration/recordatorios/enviar-recordatorios.job.spec.ts`.
 - [x] T019 [P] [US2] Prueba «Atendida»: dada una cita `ATENDIDA`, cuando se intenta cancelar, entonces se rechaza con `TRANSICION_NO_PERMITIDA` (`test/e2e/reprogramar-o-cancelar-cita.e2e-spec.ts`)
 
 ### Implementation for User Story 2
@@ -284,7 +285,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
 - [x] T022 Cubrir con prueba y código: Solo se reprograma una cita `PROGRAMADA`; se cancela una `PROGRAMADA` o `EN_SALA`.
-- [ ] T023 Cubrir con prueba y código: Si ya se había enviado el recordatorio y la cita se reprograma, M2-017 envía uno nuevo para la nueva hora. El cambio de `agendada_en` pasó en e2e. El envío depende de M2-017.
+<!-- Feature M2-017 -->
+- [x] T023 Cubrir con prueba y código: Si ya se había enviado el recordatorio y la cita se reprograma, M2-017 envía uno nuevo para la nueva hora. El cambio de `agendada_en` pasó en e2e. La clave y el correo nuevos se comprobaron en PostgreSQL en `test/integration/recordatorios/enviar-recordatorios.job.spec.ts`.
 - [x] T024 Cubrir con prueba y código: Quien cancela a mano elige entre solicitud del tutor, decisión de la clínica u otro (con una observación). El motivo «mascota inactivada» lo pone solo el sistema cuando cancela por el fallecimiento de la mascota (M2-011) y no se puede elegir aquí.
 - [x] T025 Cubrir con prueba y código: Estos son cambios manuales: reprogramar solo desde `PROGRAMADA` y cancelar solo desde `PROGRAMADA` o `EN_SALA`. Cerrar una cita porque la atención ya ocurrió es otra cosa (M2-010).
 

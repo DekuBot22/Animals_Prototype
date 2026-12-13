@@ -1,5 +1,8 @@
 // Feature M2-013
+// Feature M2-014
+// Feature M2-015
 import { Fragment, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   consultarTablero,
   consultarDetalleHospitalizacion,
@@ -16,14 +19,17 @@ import estilos from '../../components/ui/Pantalla.module.css';
 import { Pill } from '../../components/ui/Pill';
 import tabla from '../../components/ui/Tabla.module.css';
 import { formatearFechaHora } from '../../lib/fechas';
+import { RUTA_TABLERO_HOSPITALIZACION } from '../../lib/roles';
 import { AREAS, CATEGORIAS, ESTADOS } from './etiquetas-jaulas';
 import { HistorialHospitalizaciones } from './HistorialHospitalizaciones';
 import estilosTablero from './TableroHospitalizacion.module.css';
+import { TrasladarDeJaula } from './components/TrasladarDeJaula';
 
 interface Props {
   zona: string;
   esVeterinario: boolean;
   puedeVerHistorial: boolean;
+  puedeVerAlta?: boolean;
 }
 
 const REFRESCO_MS = 60_000;
@@ -32,6 +38,7 @@ export function ConsultarTableroDeHospitalizacionPage({
   zona,
   esVeterinario,
   puedeVerHistorial,
+  puedeVerAlta,
 }: Props) {
   const sede = useSedeActiva();
   return (
@@ -39,7 +46,12 @@ export function ConsultarTableroDeHospitalizacionPage({
       <h1 className={estilos.titulo}>Tablero de hospitalización</h1>
       <Fragment key={sede ?? ''}>
         {sede ? (
-          <TableroDeSede sede={sede} zona={zona} esVeterinario={esVeterinario} />
+          <TableroDeSede
+            sede={sede}
+            zona={zona}
+            esVeterinario={esVeterinario}
+            puedeVerAlta={puedeVerAlta}
+          />
         ) : (
           <Vacio titulo="Seleccione una sede para consultar el tablero." />
         )}
@@ -55,11 +67,17 @@ function TableroDeSede({
   sede,
   zona,
   esVeterinario,
-}: Pick<Props, 'zona' | 'esVeterinario'> & { sede: string }) {
+  puedeVerAlta,
+}: Pick<Props, 'zona' | 'esVeterinario' | 'puedeVerAlta'> & { sede: string }) {
   const [tablero, setTablero] = useState<TableroHospitalizacion>();
   const [error, setError] = useState<string>();
   const [recarga, setRecarga] = useState(0);
   const [seleccion, setSeleccion] = useState<{ id: string; nombre: string }>();
+  const [traslado, setTraslado] = useState<NonNullable<JaulaDelTablero['ocupante']>>();
+
+  function recargarTablero() {
+    setRecarga((actual) => actual + 1);
+  }
 
   useEffect(() => {
     let vigente = true;
@@ -109,14 +127,26 @@ function TableroDeSede({
                 jaula={jaula}
                 zona={zona}
                 esVeterinario={esVeterinario}
+                puedeVerAlta={puedeVerAlta}
                 onDetalle={({ hospitalizacionId, mascota }) =>
                   setSeleccion({ id: hospitalizacionId, nombre: mascota.nombre })
                 }
+                onTrasladar={setTraslado}
               />
             ))}
           </div>
         </section>
       ))}
+      {traslado && esVeterinario ? (
+        <TrasladarDeJaula
+          key={traslado.hospitalizacionId}
+          sede={sede}
+          hospitalizacionId={traslado.hospitalizacionId}
+          mascota={traslado.mascota}
+          onCerrar={() => setTraslado(undefined)}
+          onRecargar={recargarTablero}
+        />
+      ) : null}
       {seleccion ? (
         <Detalle
           key={seleccion.id}
@@ -133,12 +163,16 @@ function Jaula({
   jaula: { codigo, estado, ocupante },
   zona,
   esVeterinario,
+  puedeVerAlta,
   onDetalle,
+  onTrasladar,
 }: {
   jaula: JaulaDelTablero;
   zona: string;
   esVeterinario: boolean;
+  puedeVerAlta?: boolean;
   onDetalle(ocupante: NonNullable<JaulaDelTablero['ocupante']>): void;
+  onTrasladar(ocupante: NonNullable<JaulaDelTablero['ocupante']>): void;
 }) {
   return (
     <article className={estilosTablero.jaula}>
@@ -192,9 +226,22 @@ function Jaula({
               Ver estancia
             </Button>
             {esVeterinario ? (
+              <Button variant="secondary" onClick={() => onTrasladar(ocupante)}>
+                Trasladar
+              </Button>
+            ) : null}
+            {esVeterinario ? (
               <a href={ocupante.urlEvolucion} className={estilosTablero.enlace}>
                 Registrar evolución
               </a>
+            ) : null}
+            {puedeVerAlta ? (
+              <Link
+                to={RUTA_TABLERO_HOSPITALIZACION + '/' + ocupante.hospitalizacionId + '/alta'}
+                className={estilosTablero.enlace}
+              >
+                Alta
+              </Link>
             ) : null}
           </div>
         </>

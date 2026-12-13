@@ -1,4 +1,5 @@
 // Feature M2-012
+// Feature M2-014
 import type { AreaJaula, CategoriaImpuesto, Jaula } from './jaula';
 import { TarifaNoche } from './tarifa-noche';
 
@@ -12,6 +13,7 @@ export interface Tramo {
   readonly categoriaImpuesto: CategoriaImpuesto;
   readonly desde: Date;
   readonly hasta: Date | null;
+  readonly motivoTraslado?: string | null;
 }
 
 export function abrirTramo(hospitalizacionId: string, jaula: Jaula, desde: Date): Tramo {
