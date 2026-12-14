@@ -36,9 +36,13 @@ export interface CuerpoSede {
 
 export const obtenerClinica = () => peticion<DatosEditablesClinica>('/admin/clinica');
 
-export const actualizarClinica = (datos: Omit<DatosEditablesClinica, 'telefono' | 'direccion' | 'ciudad'> & {
-  telefono?: string; direccion?: string; ciudad?: string;
-}) => peticion<unknown>('/admin/clinica', { method: 'PUT', body: datos });
+export const actualizarClinica = (
+  datos: Omit<DatosEditablesClinica, 'telefono' | 'direccion' | 'ciudad'> & {
+    telefono?: string;
+    direccion?: string;
+    ciudad?: string;
+  },
+) => peticion<unknown>('/admin/clinica', { method: 'PUT', body: datos });
 
 export const listarSedes = () => peticion<{ items: Sede[] }>('/admin/sedes');
 

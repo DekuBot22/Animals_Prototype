@@ -27,7 +27,12 @@ import tabla from '../../components/ui/Tabla.module.css';
 import { erroresPorCampo } from '../../lib/errores';
 import { formatearFechaHora } from '../../lib/fechas';
 import { ETIQUETA_PLAN, etiquetaPlan, Plan, PLANES } from '../../lib/planes';
-import { aTextoOpcional, esCorreoValido, esZonaHorariaValida, zonasHorarias } from '../../lib/validaciones';
+import {
+  aTextoOpcional,
+  esCorreoValido,
+  esZonaHorariaValida,
+  zonasHorarias,
+} from '../../lib/validaciones';
 
 const TAMANO = 20;
 
@@ -93,12 +98,23 @@ export function RegistrarClinicaYSuscripcionPage() {
       <form className={pantalla.filtros} onSubmit={buscar} role="search">
         <Campo etiqueta="Buscar">
           {(p) => (
-            <input {...p} className="control" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre o NIT" />
+            <input
+              {...p}
+              className="control"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Nombre o NIT"
+            />
           )}
         </Campo>
         <Campo etiqueta="Estado">
           {(p) => (
-            <select {...p} className="control" value={estado} onChange={(e) => setEstado(e.target.value)}>
+            <select
+              {...p}
+              className="control"
+              value={estado}
+              onChange={(e) => setEstado(e.target.value)}
+            >
               <option value="">Todas</option>
               <option value="ACTIVA">Activa</option>
               <option value="SUSPENDIDA">Suspendida</option>
@@ -115,7 +131,11 @@ export function RegistrarClinicaYSuscripcionPage() {
       {!cargando && !error && datos && datos.items.length === 0 && (
         <Vacio
           titulo="No hay clínicas para mostrar"
-          descripcion={filtro.q || filtro.estado ? 'Ninguna clínica coincide con la búsqueda.' : 'Registre la primera clínica suscrita.'}
+          descripcion={
+            filtro.q || filtro.estado
+              ? 'Ninguna clínica coincide con la búsqueda.'
+              : 'Registre la primera clínica suscrita.'
+          }
         />
       )}
       {!cargando && !error && datos && datos.items.length > 0 && (
@@ -140,12 +160,19 @@ export function RegistrarClinicaYSuscripcionPage() {
                     <td>{c.nit}</td>
                     <td>{etiquetaPlan(c.plan)}</td>
                     <td>
-                      <Pill label={c.estado === 'ACTIVA' ? 'Activa' : 'Suspendida'} variant={c.estado === 'ACTIVA' ? 'success' : 'warning'} />
+                      <Pill
+                        label={c.estado === 'ACTIVA' ? 'Activa' : 'Suspendida'}
+                        variant={c.estado === 'ACTIVA' ? 'success' : 'warning'}
+                      />
                     </td>
                     <td>{c.sedes}</td>
                     <td>{c.usuariosActivos}</td>
                     <td>
-                      <Button variant="secondary" aria-label={`Gestionar ${c.nombreComercial}`} onClick={() => setDetalleId(c.clinicaId)}>
+                      <Button
+                        variant="secondary"
+                        aria-label={`Gestionar ${c.nombreComercial}`}
+                        onClick={() => setDetalleId(c.clinicaId)}
+                      >
                         Gestionar
                       </Button>
                     </td>
@@ -188,13 +215,23 @@ function FormularioRegistro({
   onRegistrada(r: ClinicaRegistrada): void;
 }) {
   const [v, setV] = useState({
-    razonSocial: '', nombreComercial: '', nit: '', zonaHoraria: '', plan: 'BASICO' as Plan,
-    sedeNombre: '', sedeDireccion: '', sedeCiudad: '', sedeTelefono: '', adminNombre: '', adminEmail: '',
+    razonSocial: '',
+    nombreComercial: '',
+    nit: '',
+    zonaHoraria: '',
+    plan: 'BASICO' as Plan,
+    sedeNombre: '',
+    sedeDireccion: '',
+    sedeCiudad: '',
+    sedeTelefono: '',
+    adminNombre: '',
+    adminEmail: '',
   });
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const cambia = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
+  const cambia = (k: keyof typeof v) => (e: { target: { value: string } }) =>
+    setV({ ...v, [k]: e.target.value });
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -203,7 +240,8 @@ function FormularioRegistro({
     if (!v.razonSocial.trim()) l.razonSocial = 'Escriba la razón social.';
     if (!v.nombreComercial.trim()) l.nombreComercial = 'Escriba el nombre comercial.';
     if (!v.nit.trim()) l.nit = 'Escriba el NIT.';
-    if (v.zonaHoraria.trim() && !esZonaHorariaValida(v.zonaHoraria)) l.zonaHoraria = 'La zona horaria no es una zona IANA válida.';
+    if (v.zonaHoraria.trim() && !esZonaHorariaValida(v.zonaHoraria))
+      l.zonaHoraria = 'La zona horaria no es una zona IANA válida.';
     if (!v.sedeNombre.trim()) l['primeraSede.nombre'] = 'Escriba el nombre de la primera sede.';
     if (!v.adminNombre.trim()) l['administrador.nombre'] = 'Escriba el nombre del administrador.';
     if (!esCorreoValido(v.adminEmail)) l['administrador.email'] = 'Escriba un correo válido.';
@@ -235,14 +273,31 @@ function FormularioRegistro({
     }
   }
 
-  const texto = (k: keyof typeof v, etiqueta: string, campo: string, extra: { obligatorio?: boolean; ayuda?: string; lista?: string } = {}) => (
-    <Campo etiqueta={etiqueta} error={errores[campo]} obligatorio={extra.obligatorio} ayuda={extra.ayuda}>
-      {(p) => <input {...p} className="control" value={v[k]} onChange={cambia(k)} list={extra.lista} />}
+  const texto = (
+    k: keyof typeof v,
+    etiqueta: string,
+    campo: string,
+    extra: { obligatorio?: boolean; ayuda?: string; lista?: string } = {},
+  ) => (
+    <Campo
+      etiqueta={etiqueta}
+      error={errores[campo]}
+      obligatorio={extra.obligatorio}
+      ayuda={extra.ayuda}
+    >
+      {(p) => (
+        <input {...p} className="control" value={v[k]} onChange={cambia(k)} list={extra.lista} />
+      )}
     </Campo>
   );
 
   return (
-    <Modal titulo="Registrar clínica" descripcion="Se crean la clínica, su primera sede y su administrador a la vez." ancho="ancho" onCerrar={onCerrar}>
+    <Modal
+      titulo="Registrar clínica"
+      descripcion="Se crean la clínica, su primera sede y su administrador a la vez."
+      ancho="ancho"
+      onCerrar={onCerrar}
+    >
       <form className={pantalla.formulario} onSubmit={enviar} noValidate>
         <div className={pantalla.rejilla}>
           {texto('razonSocial', 'Razón social', 'razonSocial', { obligatorio: true })}
@@ -252,14 +307,23 @@ function FormularioRegistro({
             {(p) => (
               <select {...p} className="control" value={v.plan} onChange={cambia('plan')}>
                 {PLANES.map((x) => (
-                  <option key={x} value={x}>{ETIQUETA_PLAN[x]}</option>
+                  <option key={x} value={x}>
+                    {ETIQUETA_PLAN[x]}
+                  </option>
                 ))}
               </select>
             )}
           </Campo>
-          {texto('zonaHoraria', 'Zona horaria', 'zonaHoraria', { ayuda: 'Opcional. Si se deja vacía: America/Bogota.', lista: 'zonas-iana' })}
+          {texto('zonaHoraria', 'Zona horaria', 'zonaHoraria', {
+            ayuda: 'Opcional. Si se deja vacía: America/Bogota.',
+            lista: 'zonas-iana',
+          })}
         </div>
-        <datalist id="zonas-iana">{zonasHorarias().map((z) => <option key={z} value={z} />)}</datalist>
+        <datalist id="zonas-iana">
+          {zonasHorarias().map((z) => (
+            <option key={z} value={z} />
+          ))}
+        </datalist>
         <fieldset className={pantalla.grupo}>
           <legend>Primera sede</legend>
           <div className={pantalla.rejilla}>
@@ -272,21 +336,39 @@ function FormularioRegistro({
         <fieldset className={pantalla.grupo}>
           <legend>Primer administrador</legend>
           <div className={pantalla.rejilla}>
-            {texto('adminNombre', 'Nombre del administrador', 'administrador.nombre', { obligatorio: true })}
-            {texto('adminEmail', 'Correo del administrador', 'administrador.email', { obligatorio: true })}
+            {texto('adminNombre', 'Nombre del administrador', 'administrador.nombre', {
+              obligatorio: true,
+            })}
+            {texto('adminEmail', 'Correo del administrador', 'administrador.email', {
+              obligatorio: true,
+            })}
           </div>
         </fieldset>
-        {error && <Notice variant="danger" title="No se pudo registrar la clínica" description={error} />}
+        {error && (
+          <Notice variant="danger" title="No se pudo registrar la clínica" description={error} />
+        )}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <Button variant="secondary" onClick={onCerrar}>Cancelar</Button>
-          <Button type="submit" disabled={enviando}>{enviando ? 'Registrando…' : 'Registrar'}</Button>
+          <Button variant="secondary" onClick={onCerrar}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={enviando}>
+            {enviando ? 'Registrando…' : 'Registrar'}
+          </Button>
         </div>
       </form>
     </Modal>
   );
 }
 
-function DetalleModal({ id, onCerrar, onCambio }: { id: string; onCerrar(): void; onCambio(): void }) {
+function DetalleModal({
+  id,
+  onCerrar,
+  onCambio,
+}: {
+  id: string;
+  onCerrar(): void;
+  onCambio(): void;
+}) {
   const [detalle, setDetalle] = useState<DetalleClinica | null>(null);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
@@ -345,44 +427,127 @@ function DetalleModal({ id, onCerrar, onCambio }: { id: string; onCerrar(): void
       return;
     }
     setErrorMotivo(undefined);
-    void ejecutar(() => cambiarEstadoClinica(id, { estado: 'SUSPENDIDA', motivo: motivo.trim(), version: detalle!.version }), 'Clínica suspendida.');
+    void ejecutar(
+      () =>
+        cambiarEstadoClinica(id, {
+          estado: 'SUSPENDIDA',
+          motivo: motivo.trim(),
+          version: detalle!.version,
+        }),
+      'Clínica suspendida.',
+    );
   }
 
   return (
-    <Modal titulo={detalle?.nombreComercial ?? 'Clínica'} descripcion="Detalle y suscripción de la clínica." ancho="ancho" onCerrar={onCerrar}
-      acciones={<Button variant="secondary" onClick={onCerrar}>Cerrar</Button>}>
+    <Modal
+      titulo={detalle?.nombreComercial ?? 'Clínica'}
+      descripcion="Detalle y suscripción de la clínica."
+      ancho="ancho"
+      onCerrar={onCerrar}
+      acciones={
+        <Button variant="secondary" onClick={onCerrar}>
+          Cerrar
+        </Button>
+      }
+    >
       {cargando && <Cargando texto="Cargando detalle…" />}
-      {!cargando && errorCarga && <ErrorDeCarga mensaje={errorCarga} onReintentar={() => setIntento((n) => n + 1)} />}
+      {!cargando && errorCarga && (
+        <ErrorDeCarga mensaje={errorCarga} onReintentar={() => setIntento((n) => n + 1)} />
+      )}
       {!cargando && detalle && (
         <>
           <dl className={pantalla.datos}>
-            {detalle.razonSocial && (<><dt>Razón social</dt><dd>{detalle.razonSocial}</dd></>)}
-            {detalle.nit && (<><dt>NIT</dt><dd>{detalle.nit}</dd></>)}
-            {detalle.zonaHoraria && (<><dt>Zona horaria</dt><dd>{detalle.zonaHoraria}</dd></>)}
-            {detalle.plan && (<><dt>Plan</dt><dd>{etiquetaPlan(detalle.plan)}</dd></>)}
-            {detalle.estado && (<><dt>Estado</dt><dd>{suspendida ? 'Suspendida' : 'Activa'}</dd></>)}
-            {detalle.motivoSuspension && (<><dt>Motivo de suspensión</dt><dd>{detalle.motivoSuspension}</dd></>)}
-            {detalle.creadoEn && (<><dt>Registrada</dt><dd>{formatearFechaHora(detalle.creadoEn, detalle.zonaHoraria)}</dd></>)}
-            {detalle.actualizadoEn && (<><dt>Última modificación</dt><dd>{formatearFechaHora(detalle.actualizadoEn, detalle.zonaHoraria)}</dd></>)}
+            {detalle.razonSocial && (
+              <>
+                <dt>Razón social</dt>
+                <dd>{detalle.razonSocial}</dd>
+              </>
+            )}
+            {detalle.nit && (
+              <>
+                <dt>NIT</dt>
+                <dd>{detalle.nit}</dd>
+              </>
+            )}
+            {detalle.zonaHoraria && (
+              <>
+                <dt>Zona horaria</dt>
+                <dd>{detalle.zonaHoraria}</dd>
+              </>
+            )}
+            {detalle.plan && (
+              <>
+                <dt>Plan</dt>
+                <dd>{etiquetaPlan(detalle.plan)}</dd>
+              </>
+            )}
+            {detalle.estado && (
+              <>
+                <dt>Estado</dt>
+                <dd>{suspendida ? 'Suspendida' : 'Activa'}</dd>
+              </>
+            )}
+            {detalle.motivoSuspension && (
+              <>
+                <dt>Motivo de suspensión</dt>
+                <dd>{detalle.motivoSuspension}</dd>
+              </>
+            )}
+            {detalle.creadoEn && (
+              <>
+                <dt>Registrada</dt>
+                <dd>{formatearFechaHora(detalle.creadoEn, detalle.zonaHoraria)}</dd>
+              </>
+            )}
+            {detalle.actualizadoEn && (
+              <>
+                <dt>Última modificación</dt>
+                <dd>{formatearFechaHora(detalle.actualizadoEn, detalle.zonaHoraria)}</dd>
+              </>
+            )}
           </dl>
           {ok && <Notice variant="success" title={ok} />}
-          {error && <Notice variant="danger" title="No se pudo completar la operación" description={error} />}
+          {error && (
+            <Notice
+              variant="danger"
+              title="No se pudo completar la operación"
+              description={error}
+            />
+          )}
 
           <div className={pantalla.bloque}>
             <h3 className={pantalla.subtitulo}>Suscripción</h3>
             {suspendida ? (
               <div>
-                <Button disabled={ocupado} onClick={() => void ejecutar(() => cambiarEstadoClinica(id, { estado: 'ACTIVA', version: detalle.version }), 'Clínica reactivada.')}>
+                <Button
+                  disabled={ocupado}
+                  onClick={() =>
+                    void ejecutar(
+                      () =>
+                        cambiarEstadoClinica(id, { estado: 'ACTIVA', version: detalle.version }),
+                      'Clínica reactivada.',
+                    )
+                  }
+                >
                   Reactivar clínica
                 </Button>
               </div>
             ) : (
               <>
                 <Campo etiqueta="Motivo de la suspensión" error={errorMotivo}>
-                  {(p) => <input {...p} className="control" value={motivo} onChange={(e) => setMotivo(e.target.value)} />}
+                  {(p) => (
+                    <input
+                      {...p}
+                      className="control"
+                      value={motivo}
+                      onChange={(e) => setMotivo(e.target.value)}
+                    />
+                  )}
                 </Campo>
                 <div>
-                  <Button variant="danger" disabled={ocupado} onClick={suspender}>Suspender clínica</Button>
+                  <Button variant="danger" disabled={ocupado} onClick={suspender}>
+                    Suspender clínica
+                  </Button>
                 </div>
               </>
             )}
@@ -392,14 +557,31 @@ function DetalleModal({ id, onCerrar, onCambio }: { id: string; onCerrar(): void
             <h3 className={pantalla.subtitulo}>Plan</h3>
             <Campo etiqueta="Plan de la clínica">
               {(p) => (
-                <select {...p} className="control" value={plan} onChange={(e) => setPlan(e.target.value as Plan)}>
-                  {PLANES.map((x) => <option key={x} value={x}>{ETIQUETA_PLAN[x]}</option>)}
+                <select
+                  {...p}
+                  className="control"
+                  value={plan}
+                  onChange={(e) => setPlan(e.target.value as Plan)}
+                >
+                  {PLANES.map((x) => (
+                    <option key={x} value={x}>
+                      {ETIQUETA_PLAN[x]}
+                    </option>
+                  ))}
                 </select>
               )}
             </Campo>
             <div>
-              <Button variant="secondary" disabled={ocupado || plan === detalle.plan}
-                onClick={() => void ejecutar(() => cambiarPlanClinica(id, { plan, version: detalle.version }), 'Plan actualizado.')}>
+              <Button
+                variant="secondary"
+                disabled={ocupado || plan === detalle.plan}
+                onClick={() =>
+                  void ejecutar(
+                    () => cambiarPlanClinica(id, { plan, version: detalle.version }),
+                    'Plan actualizado.',
+                  )
+                }
+              >
                 Cambiar plan
               </Button>
             </div>

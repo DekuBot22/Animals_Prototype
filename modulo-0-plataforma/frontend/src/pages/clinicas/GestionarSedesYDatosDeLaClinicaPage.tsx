@@ -80,7 +80,9 @@ export function GestionarSedesYDatosDeLaClinicaPage() {
 
       {clinica && (
         <Card aria-labelledby="titulo-datos">
-          <h2 id="titulo-datos" className={pantalla.subtitulo}>Datos de la clínica</h2>
+          <h2 id="titulo-datos" className={pantalla.subtitulo}>
+            Datos de la clínica
+          </h2>
           {clinica.actualizadoEn && (
             <p className={tabla.secundario}>
               Última modificación: {formatearFechaHora(clinica.actualizadoEn, clinica.zonaHoraria)}
@@ -89,7 +91,9 @@ export function GestionarSedesYDatosDeLaClinicaPage() {
           <FormularioClinica
             clinica={clinica}
             onGuardada={async () => {
-              setAviso('Datos guardados. El cambio de zona horaria aplica desde su siguiente sesión.');
+              setAviso(
+                'Datos guardados. El cambio de zona horaria aplica desde su siguiente sesión.',
+              );
               await cargar();
             }}
             onConflicto={cargar}
@@ -101,17 +105,26 @@ export function GestionarSedesYDatosDeLaClinicaPage() {
         <Card aria-labelledby="titulo-sedes">
           <div className={pantalla.cabecera}>
             <div>
-              <h2 id="titulo-sedes" className={pantalla.subtitulo}>Sedes</h2>
+              <h2 id="titulo-sedes" className={pantalla.subtitulo}>
+                Sedes
+              </h2>
               {plan && (
                 <p className={tabla.secundario}>
-                  Plan {etiquetaPlan(plan)}: {activas}{limite !== null ? ` de ${limite}` : ''} sedes activas
+                  Plan {etiquetaPlan(plan)}: {activas}
+                  {limite !== null ? ` de ${limite}` : ''} sedes activas
                 </p>
               )}
             </div>
             <Button onClick={() => setFormSede({ sede: null })}>Nueva sede</Button>
           </div>
           {aviso && <Notice variant="success" title={aviso} />}
-          {errorSede && <Notice variant="danger" title="No se pudo completar la operación" description={errorSede} />}
+          {errorSede && (
+            <Notice
+              variant="danger"
+              title="No se pudo completar la operación"
+              description={errorSede}
+            />
+          )}
           {sedes.length === 0 ? (
             <Vacio titulo="Aún no hay sedes" descripcion="Cree la primera sede de la clínica." />
           ) : (
@@ -135,15 +148,42 @@ export function GestionarSedesYDatosDeLaClinicaPage() {
                       <td>{s.direccion || '—'}</td>
                       <td>{s.ciudad || '—'}</td>
                       <td>{s.telefono || '—'}</td>
-                      <td><Pill label={s.activa ? 'Activa' : 'Inactiva'} variant={s.activa ? 'success' : 'neutral'} /></td>
-                      <td>{s.actualizadoEn ? formatearFechaHora(s.actualizadoEn, clinica?.zonaHoraria) : '—'}</td>
+                      <td>
+                        <Pill
+                          label={s.activa ? 'Activa' : 'Inactiva'}
+                          variant={s.activa ? 'success' : 'neutral'}
+                        />
+                      </td>
+                      <td>
+                        {s.actualizadoEn
+                          ? formatearFechaHora(s.actualizadoEn, clinica?.zonaHoraria)
+                          : '—'}
+                      </td>
                       <td>
                         <div className={tabla.acciones}>
-                          <Button variant="secondary" aria-label={`Editar ${s.nombre}`} onClick={() => setFormSede({ sede: s })}>Editar</Button>
+                          <Button
+                            variant="secondary"
+                            aria-label={`Editar ${s.nombre}`}
+                            onClick={() => setFormSede({ sede: s })}
+                          >
+                            Editar
+                          </Button>
                           {s.activa ? (
-                            <Button variant="secondary" aria-label={`Desactivar ${s.nombre}`} onClick={() => setADesactivar(s)}>Desactivar</Button>
+                            <Button
+                              variant="secondary"
+                              aria-label={`Desactivar ${s.nombre}`}
+                              onClick={() => setADesactivar(s)}
+                            >
+                              Desactivar
+                            </Button>
                           ) : (
-                            <Button variant="secondary" aria-label={`Reactivar ${s.nombre}`} onClick={() => void alternarSede(s)}>Reactivar</Button>
+                            <Button
+                              variant="secondary"
+                              aria-label={`Reactivar ${s.nombre}`}
+                              onClick={() => void alternarSede(s)}
+                            >
+                              Reactivar
+                            </Button>
                           )}
                         </div>
                       </td>
@@ -180,8 +220,17 @@ export function GestionarSedesYDatosDeLaClinicaPage() {
           onCerrar={() => setADesactivar(null)}
           acciones={
             <>
-              <Button variant="secondary" onClick={() => setADesactivar(null)}>Cancelar</Button>
-              <Button variant="danger" onClick={() => { const s = aDesactivar; setADesactivar(null); void alternarSede(s); }}>
+              <Button variant="secondary" onClick={() => setADesactivar(null)}>
+                Cancelar
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  const s = aDesactivar;
+                  setADesactivar(null);
+                  void alternarSede(s);
+                }}
+              >
                 Desactivar sede
               </Button>
             </>
@@ -223,9 +272,21 @@ function FormularioClinica({
     });
   }, [clinica]);
 
-  const campo = (k: keyof typeof v, etiqueta: string, extra: { obligatorio?: boolean; lista?: string } = {}) => (
+  const campo = (
+    k: keyof typeof v,
+    etiqueta: string,
+    extra: { obligatorio?: boolean; lista?: string } = {},
+  ) => (
     <Campo etiqueta={etiqueta} error={errores[k]} obligatorio={extra.obligatorio}>
-      {(p) => <input {...p} className="control" list={extra.lista} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}
+      {(p) => (
+        <input
+          {...p}
+          className="control"
+          list={extra.lista}
+          value={v[k]}
+          onChange={(e) => setV({ ...v, [k]: e.target.value })}
+        />
+      )}
     </Campo>
   );
 
@@ -235,7 +296,8 @@ function FormularioClinica({
     const l: Record<string, string> = {};
     if (!v.nombreComercial.trim()) l.nombreComercial = 'Escriba el nombre comercial.';
     if (!v.zonaHoraria.trim()) l.zonaHoraria = 'Escriba la zona horaria.';
-    else if (!esZonaHorariaValida(v.zonaHoraria)) l.zonaHoraria = 'La zona horaria no es una zona IANA válida.';
+    else if (!esZonaHorariaValida(v.zonaHoraria))
+      l.zonaHoraria = 'La zona horaria no es una zona IANA válida.';
     setErrores(l);
     if (Object.keys(l).length) return;
     setEnviando(true);
@@ -267,10 +329,18 @@ function FormularioClinica({
         {campo('ciudad', 'Ciudad')}
         {campo('zonaHoraria', 'Zona horaria', { obligatorio: true, lista: 'zonas-iana-clinica' })}
       </div>
-      <datalist id="zonas-iana-clinica">{zonasHorarias().map((z) => <option key={z} value={z} />)}</datalist>
-      {error && <Notice variant="danger" title="No se pudieron guardar los datos" description={error} />}
+      <datalist id="zonas-iana-clinica">
+        {zonasHorarias().map((z) => (
+          <option key={z} value={z} />
+        ))}
+      </datalist>
+      {error && (
+        <Notice variant="danger" title="No se pudieron guardar los datos" description={error} />
+      )}
       <div>
-        <Button type="submit" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar datos'}</Button>
+        <Button type="submit" disabled={enviando}>
+          {enviando ? 'Guardando…' : 'Guardar datos'}
+        </Button>
       </div>
     </form>
   );
@@ -331,7 +401,14 @@ function FormularioSede({
 
   const campo = (k: keyof typeof v, etiqueta: string, obligatorio = false) => (
     <Campo etiqueta={etiqueta} error={errores[k]} obligatorio={obligatorio}>
-      {(p) => <input {...p} className="control" value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}
+      {(p) => (
+        <input
+          {...p}
+          className="control"
+          value={v[k]}
+          onChange={(e) => setV({ ...v, [k]: e.target.value })}
+        />
+      )}
     </Campo>
   );
 
@@ -342,10 +419,16 @@ function FormularioSede({
         {campo('direccion', 'Dirección')}
         {campo('ciudad', 'Ciudad')}
         {campo('telefono', 'Teléfono')}
-        {error && <Notice variant="danger" title="No se pudo guardar la sede" description={error} />}
+        {error && (
+          <Notice variant="danger" title="No se pudo guardar la sede" description={error} />
+        )}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <Button variant="secondary" onClick={onCerrar}>Cancelar</Button>
-          <Button type="submit" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar sede'}</Button>
+          <Button variant="secondary" onClick={onCerrar}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={enviando}>
+            {enviando ? 'Guardando…' : 'Guardar sede'}
+          </Button>
         </div>
       </form>
     </Modal>

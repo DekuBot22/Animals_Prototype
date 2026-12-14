@@ -74,7 +74,8 @@ export function GestionarUsuariosYRolesPage() {
     };
   }, [filtro, version]);
 
-  const nombreSede = (id: string) => sedes.find((s) => s.sedeId === id)?.nombre ?? 'Sede desconocida';
+  const nombreSede = (id: string) =>
+    sedes.find((s) => s.sedeId === id)?.nombre ?? 'Sede desconocida';
 
   async function accion(fn: () => Promise<void>) {
     setErrorAccion(null);
@@ -97,7 +98,11 @@ export function GestionarUsuariosYRolesPage() {
   const restablecer = (u: UsuarioClinica) =>
     accion(async () => {
       const r = await restablecerContrasena(u.usuarioId);
-      setTemporal({ titulo: 'Contraseña temporal restablecida', correo: u.email, contrasena: r.contrasenaTemporal });
+      setTemporal({
+        titulo: 'Contraseña temporal restablecida',
+        correo: u.email,
+        contrasena: r.contrasenaTemporal,
+      });
     });
 
   function buscar(e: FormEvent) {
@@ -115,40 +120,76 @@ export function GestionarUsuariosYRolesPage() {
       {temporal && (
         <>
           <ContrasenaTemporal {...temporal} />
-          <div><Button variant="secondary" onClick={() => setTemporal(null)}>Ya la copié, ocultar</Button></div>
+          <div>
+            <Button variant="secondary" onClick={() => setTemporal(null)}>
+              Ya la copié, ocultar
+            </Button>
+          </div>
         </>
       )}
       {aviso && <Notice variant="success" title={aviso} />}
-      {errorAccion && <Notice variant="danger" title="No se pudo completar la operación" description={errorAccion} />}
+      {errorAccion && (
+        <Notice
+          variant="danger"
+          title="No se pudo completar la operación"
+          description={errorAccion}
+        />
+      )}
 
       <form className={pantalla.filtros} onSubmit={buscar} role="search">
         <Campo etiqueta="Buscar">
-          {(p) => <input {...p} className="control" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre o correo" />}
+          {(p) => (
+            <input
+              {...p}
+              className="control"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Nombre o correo"
+            />
+          )}
         </Campo>
         <Campo etiqueta="Rol">
           {(p) => (
             <select {...p} className="control" value={rol} onChange={(e) => setRol(e.target.value)}>
               <option value="">Todos</option>
-              {ROLES_DE_CLINICA.map((r) => <option key={r} value={r}>{etiquetaRol(r)}</option>)}
+              {ROLES_DE_CLINICA.map((r) => (
+                <option key={r} value={r}>
+                  {etiquetaRol(r)}
+                </option>
+              ))}
             </select>
           )}
         </Campo>
         <Campo etiqueta="Estado">
           {(p) => (
-            <select {...p} className="control" value={activo} onChange={(e) => setActivo(e.target.value)}>
+            <select
+              {...p}
+              className="control"
+              value={activo}
+              onChange={(e) => setActivo(e.target.value)}
+            >
               <option value="">Todos</option>
               <option value="true">Activos</option>
               <option value="false">Inactivos</option>
             </select>
           )}
         </Campo>
-        <Button type="submit" variant="secondary">Buscar</Button>
+        <Button type="submit" variant="secondary">
+          Buscar
+        </Button>
       </form>
 
       {cargando && <Cargando texto="Cargando usuarios…" />}
       {!cargando && error && <ErrorDeCarga mensaje={error} onReintentar={recargar} />}
       {!cargando && !error && datos && datos.items.length === 0 && (
-        <Vacio titulo="No hay usuarios para mostrar" descripcion={filtro.q || filtro.rol || filtro.activo ? 'Ningún usuario coincide con la búsqueda.' : 'Cree el primer usuario de la clínica.'} />
+        <Vacio
+          titulo="No hay usuarios para mostrar"
+          descripcion={
+            filtro.q || filtro.rol || filtro.activo
+              ? 'Ningún usuario coincide con la búsqueda.'
+              : 'Cree el primer usuario de la clínica.'
+          }
+        />
       )}
       {!cargando && !error && datos && datos.items.length > 0 && (
         <>
@@ -175,18 +216,51 @@ export function GestionarUsuariosYRolesPage() {
                     <td>{u.roles.map(etiquetaRol).join(', ')}</td>
                     <td>{u.sedes.map(nombreSede).join(', ')}</td>
                     <td>{u.tarjetaProfesional || '—'}</td>
-                    <td><Pill label={u.activo ? 'Activo' : 'Inactivo'} variant={u.activo ? 'success' : 'neutral'} /></td>
-                    <td>{u.actualizadoEn ? formatearFechaHora(u.actualizadoEn, sesion?.zonaHoraria) : '—'}</td>
+                    <td>
+                      <Pill
+                        label={u.activo ? 'Activo' : 'Inactivo'}
+                        variant={u.activo ? 'success' : 'neutral'}
+                      />
+                    </td>
+                    <td>
+                      {u.actualizadoEn
+                        ? formatearFechaHora(u.actualizadoEn, sesion?.zonaHoraria)
+                        : '—'}
+                    </td>
                     <td>
                       <div className={tabla.acciones}>
-                        <Button variant="secondary" aria-label={`Editar ${u.nombre}`} onClick={() => setFormulario({ usuario: u })}>Editar</Button>
+                        <Button
+                          variant="secondary"
+                          aria-label={`Editar ${u.nombre}`}
+                          onClick={() => setFormulario({ usuario: u })}
+                        >
+                          Editar
+                        </Button>
                         {u.activo ? (
-                          <Button variant="secondary" aria-label={`Desactivar ${u.nombre}`} onClick={() => setADesactivar(u)}>Desactivar</Button>
+                          <Button
+                            variant="secondary"
+                            aria-label={`Desactivar ${u.nombre}`}
+                            onClick={() => setADesactivar(u)}
+                          >
+                            Desactivar
+                          </Button>
                         ) : (
-                          <Button variant="secondary" aria-label={`Reactivar ${u.nombre}`} onClick={() => void alternar(u)}>Reactivar</Button>
+                          <Button
+                            variant="secondary"
+                            aria-label={`Reactivar ${u.nombre}`}
+                            onClick={() => void alternar(u)}
+                          >
+                            Reactivar
+                          </Button>
                         )}
                         {u.activo && (
-                          <Button variant="secondary" aria-label={`Restablecer contraseña de ${u.nombre}`} onClick={() => setARestablecer(u)}>Restablecer contraseña</Button>
+                          <Button
+                            variant="secondary"
+                            aria-label={`Restablecer contraseña de ${u.nombre}`}
+                            onClick={() => setARestablecer(u)}
+                          >
+                            Restablecer contraseña
+                          </Button>
                         )}
                       </div>
                     </td>
@@ -195,7 +269,12 @@ export function GestionarUsuariosYRolesPage() {
               </tbody>
             </table>
           </div>
-          <Paginacion pagina={datos.pagina} tamanoPagina={datos.tamanoPagina} total={datos.total} onCambiar={(pagina) => setFiltro({ ...filtro, pagina })} />
+          <Paginacion
+            pagina={datos.pagina}
+            tamanoPagina={datos.tamanoPagina}
+            total={datos.total}
+            onCambiar={(pagina) => setFiltro({ ...filtro, pagina })}
+          />
         </>
       )}
 
@@ -219,20 +298,51 @@ export function GestionarUsuariosYRolesPage() {
         />
       )}
       {aDesactivar && (
-        <Modal titulo={`Desactivar a ${aDesactivar.nombre}`} descripcion="Su siguiente inicio de sesión será rechazado. Las sesiones vigentes vencen solas en máximo 60 minutos."
+        <Modal
+          titulo={`Desactivar a ${aDesactivar.nombre}`}
+          descripcion="Su siguiente inicio de sesión será rechazado. Las sesiones vigentes vencen solas en máximo 60 minutos."
           onCerrar={() => setADesactivar(null)}
-          acciones={<>
-            <Button variant="secondary" onClick={() => setADesactivar(null)}>Cancelar</Button>
-            <Button variant="danger" onClick={() => { const u = aDesactivar; setADesactivar(null); void alternar(u); }}>Desactivar usuario</Button>
-          </>} />
+          acciones={
+            <>
+              <Button variant="secondary" onClick={() => setADesactivar(null)}>
+                Cancelar
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  const u = aDesactivar;
+                  setADesactivar(null);
+                  void alternar(u);
+                }}
+              >
+                Desactivar usuario
+              </Button>
+            </>
+          }
+        />
       )}
       {aRestablecer && (
-        <Modal titulo={`Restablecer contraseña de ${aRestablecer.nombre}`} descripcion="Se genera una contraseña temporal que se muestra una sola vez. La persona deberá cambiarla al entrar."
+        <Modal
+          titulo={`Restablecer contraseña de ${aRestablecer.nombre}`}
+          descripcion="Se genera una contraseña temporal que se muestra una sola vez. La persona deberá cambiarla al entrar."
           onCerrar={() => setARestablecer(null)}
-          acciones={<>
-            <Button variant="secondary" onClick={() => setARestablecer(null)}>Cancelar</Button>
-            <Button onClick={() => { const u = aRestablecer; setARestablecer(null); void restablecer(u); }}>Restablecer contraseña</Button>
-          </>} />
+          acciones={
+            <>
+              <Button variant="secondary" onClick={() => setARestablecer(null)}>
+                Cancelar
+              </Button>
+              <Button
+                onClick={() => {
+                  const u = aRestablecer;
+                  setARestablecer(null);
+                  void restablecer(u);
+                }}
+              >
+                Restablecer contraseña
+              </Button>
+            </>
+          }
+        />
       )}
     </div>
   );
@@ -272,7 +382,8 @@ function FormularioUsuario({
     if (!usuario && !esCorreoValido(email)) l.email = 'Escriba un correo válido.';
     if (roles.length === 0) l.roles = 'Elija al menos un rol.';
     if (sedesSel.length === 0) l.sedes = 'Elija al menos una sede activa.';
-    if (esVeterinario && !tarjeta.trim()) l.tarjetaProfesional = 'Un veterinario necesita tarjeta profesional.';
+    if (esVeterinario && !tarjeta.trim())
+      l.tarjetaProfesional = 'Un veterinario necesita tarjeta profesional.';
     setErrores(l);
     if (Object.keys(l).length) return;
 
@@ -286,7 +397,9 @@ function FormularioUsuario({
     try {
       if (usuario) {
         await editarUsuario(usuario.usuarioId, { ...cuerpo, version: usuario.version });
-        onGuardado('Usuario actualizado. Los cambios de roles y sedes aplican desde su siguiente sesión.');
+        onGuardado(
+          'Usuario actualizado. Los cambios de roles y sedes aplican desde su siguiente sesión.',
+        );
       } else {
         const r = await crearUsuario({ ...cuerpo, email: email.trim() });
         onGuardado('Usuario creado.', {
@@ -313,29 +426,69 @@ function FormularioUsuario({
   }
 
   return (
-    <Modal titulo={usuario ? `Editar a ${usuario.nombre}` : 'Nuevo usuario'} ancho="ancho" onCerrar={onCerrar}>
+    <Modal
+      titulo={usuario ? `Editar a ${usuario.nombre}` : 'Nuevo usuario'}
+      ancho="ancho"
+      onCerrar={onCerrar}
+    >
       <form className={pantalla.formulario} onSubmit={enviar} noValidate>
         <div className={pantalla.rejilla}>
           <Campo etiqueta="Nombre" error={errores.nombre} obligatorio>
-            {(p) => <input {...p} className="control" value={nombre} onChange={(e) => setNombre(e.target.value)} />}
+            {(p) => (
+              <input
+                {...p}
+                className="control"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+              />
+            )}
           </Campo>
-          <Campo etiqueta="Correo" error={errores.email} obligatorio ayuda={usuario ? 'El correo no se puede cambiar.' : undefined}>
-            {(p) => <input {...p} className="control" type="email" value={email} disabled={!!usuario} onChange={(e) => setEmail(e.target.value)} />}
+          <Campo
+            etiqueta="Correo"
+            error={errores.email}
+            obligatorio
+            ayuda={usuario ? 'El correo no se puede cambiar.' : undefined}
+          >
+            {(p) => (
+              <input
+                {...p}
+                className="control"
+                type="email"
+                value={email}
+                disabled={!!usuario}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            )}
           </Campo>
         </div>
         <fieldset className={pantalla.grupo}>
           <legend>Roles *</legend>
           {ROLES_DE_CLINICA.map((r) => (
             <label key={r} className={pantalla.opcion}>
-              <input type="checkbox" checked={roles.includes(r)} onChange={() => setRoles(alternar(roles, r))} />
+              <input
+                type="checkbox"
+                checked={roles.includes(r)}
+                onChange={() => setRoles(alternar(roles, r))}
+              />
               {etiquetaRol(r)}
             </label>
           ))}
-          {errores.roles && <p role="alert" style={{ color: 'var(--color-danger)', fontSize: 'var(--text-xs)' }}>{errores.roles}</p>}
+          {errores.roles && (
+            <p role="alert" style={{ color: 'var(--color-danger)', fontSize: 'var(--text-xs)' }}>
+              {errores.roles}
+            </p>
+          )}
         </fieldset>
         {esVeterinario && (
           <Campo etiqueta="Tarjeta profesional" error={errores.tarjetaProfesional} obligatorio>
-            {(p) => <input {...p} className="control" value={tarjeta} onChange={(e) => setTarjeta(e.target.value)} />}
+            {(p) => (
+              <input
+                {...p}
+                className="control"
+                value={tarjeta}
+                onChange={(e) => setTarjeta(e.target.value)}
+              />
+            )}
           </Campo>
         )}
         <fieldset className={pantalla.grupo}>
@@ -344,17 +497,33 @@ function FormularioUsuario({
             const marcada = sedesSel.includes(s.sedeId);
             return (
               <label key={s.sedeId} className={pantalla.opcion}>
-                <input type="checkbox" checked={marcada} disabled={!s.activa && !marcada} onChange={() => setSedesSel(alternar(sedesSel, s.sedeId))} />
-                {s.nombre}{s.activa ? '' : ' (inactiva)'}
+                <input
+                  type="checkbox"
+                  checked={marcada}
+                  disabled={!s.activa && !marcada}
+                  onChange={() => setSedesSel(alternar(sedesSel, s.sedeId))}
+                />
+                {s.nombre}
+                {s.activa ? '' : ' (inactiva)'}
               </label>
             );
           })}
-          {errores.sedes && <p role="alert" style={{ color: 'var(--color-danger)', fontSize: 'var(--text-xs)' }}>{errores.sedes}</p>}
+          {errores.sedes && (
+            <p role="alert" style={{ color: 'var(--color-danger)', fontSize: 'var(--text-xs)' }}>
+              {errores.sedes}
+            </p>
+          )}
         </fieldset>
-        {error && <Notice variant="danger" title="No se pudo guardar el usuario" description={error} />}
+        {error && (
+          <Notice variant="danger" title="No se pudo guardar el usuario" description={error} />
+        )}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <Button variant="secondary" onClick={onCerrar}>Cancelar</Button>
-          <Button type="submit" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar usuario'}</Button>
+          <Button variant="secondary" onClick={onCerrar}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={enviando}>
+            {enviando ? 'Guardando…' : 'Guardar usuario'}
+          </Button>
         </div>
       </form>
     </Modal>

@@ -33,7 +33,8 @@ export function CambiarContrasenaForm({ obligatorio = false, onCambiada }: Props
     if (!actual) locales.contrasenaActual = 'Escriba su contraseña actual.';
     const debil = validarContrasenaNueva(nueva);
     if (debil) locales.contrasenaNueva = debil;
-    if (confirmacion !== nueva) locales.confirmacion = 'La confirmación no coincide con la contraseña nueva.';
+    if (confirmacion !== nueva)
+      locales.confirmacion = 'La confirmación no coincide con la contraseña nueva.';
     setErrores(locales);
     if (Object.keys(locales).length > 0) return;
 
@@ -107,7 +108,9 @@ export function CambiarContrasenaForm({ obligatorio = false, onCambiada }: Props
         )}
       </Campo>
 
-      {error && <Notice variant="danger" title="No se pudo cambiar la contraseña" description={error} />}
+      {error && (
+        <Notice variant="danger" title="No se pudo cambiar la contraseña" description={error} />
+      )}
 
       <div className={styles.acciones}>
         <Button type="submit" disabled={enviando}>

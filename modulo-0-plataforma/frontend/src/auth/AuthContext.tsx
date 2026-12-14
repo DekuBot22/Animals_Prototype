@@ -9,7 +9,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import { cerrarSesionEnServidor, iniciarSesion as iniciarSesionRequest, obtenerYo } from '../api/auth';
+import {
+  cerrarSesionEnServidor,
+  iniciarSesion as iniciarSesionRequest,
+  obtenerYo,
+} from '../api/auth';
 import { configurarHttp, ErrorApi } from '../api/http';
 import { cargarSesion, guardarSesion, Sesion, sesionDesdeToken } from './session';
 

@@ -11,10 +11,18 @@ interface ModalProps {
   onCerrar?(): void;
 }
 
-const CONTROLES = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]';
+const CONTROLES =
+  'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]';
 
 // Diálogo modal accesible: foco atrapado, Escape cierra y el foco vuelve a donde estaba.
-export function Modal({ titulo, descripcion, acciones, children, ancho = 'normal', onCerrar }: ModalProps) {
+export function Modal({
+  titulo,
+  descripcion,
+  acciones,
+  children,
+  ancho = 'normal',
+  onCerrar,
+}: ModalProps) {
   const idTitulo = useId();
   const idDescripcion = useId();
   const dialogo = useRef<HTMLDivElement>(null);
@@ -26,7 +34,9 @@ export function Modal({ titulo, descripcion, acciones, children, ancho = 'normal
     const nodo = dialogo.current;
     const inicial =
       nodo?.querySelector<HTMLElement>('[data-autofocus]') ??
-      nodo?.querySelector<HTMLElement>('input:not(:disabled), select:not(:disabled), textarea:not(:disabled)') ??
+      nodo?.querySelector<HTMLElement>(
+        'input:not(:disabled), select:not(:disabled), textarea:not(:disabled)',
+      ) ??
       nodo?.querySelector<HTMLElement>('button:not(:disabled)');
     inicial?.focus();
 

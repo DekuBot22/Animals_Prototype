@@ -48,10 +48,11 @@ describe('Barra de sede (GET /api/sedes de S-M0-01)', () => {
     renderizarApp('/', sesionDePrueba({ roles: ['CAJERO'], sedes: ['s-1', 's-2'] }));
 
     const selector = await screen.findByRole('combobox', { name: 'Sede activa' });
-    expect(within(selector).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Sede Centro',
-      'Sede Norte',
-    ]);
+    expect(
+      within(selector)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Sede Centro', 'Sede Norte']);
     expect(leerSedeActiva()).toBe('s-1');
 
     await userEvent.selectOptions(selector, 's-2');
@@ -82,7 +83,10 @@ describe('Barra de sede (GET /api/sedes de S-M0-01)', () => {
 
   it('el superadministrador (sin clínica) no consulta sedes', async () => {
     const llamadas = instalarFetch({
-      'GET /admin/clinicas': { status: 200, body: { items: [], pagina: 1, tamanoPagina: 20, total: 0 } },
+      'GET /admin/clinicas': {
+        status: 200,
+        body: { items: [], pagina: 1, tamanoPagina: 20, total: 0 },
+      },
     });
     renderizarApp('/', sesionDePrueba({ roles: ['SUPERADMIN'], clinicaId: null, sedes: [] }));
     expect(await screen.findByRole('heading', { name: 'Clínicas suscritas' })).toBeInTheDocument();

@@ -1,6 +1,11 @@
 // Feature M0-001
 import { describe, expect, it } from 'vitest';
-import { aTextoOpcional, esCorreoValido, esZonaHorariaValida, validarContrasenaNueva } from './validaciones';
+import {
+  aTextoOpcional,
+  esCorreoValido,
+  esZonaHorariaValida,
+  validarContrasenaNueva,
+} from './validaciones';
 
 describe('validaciones', () => {
   it('contraseña: 10+ caracteres, letra y número', () => {

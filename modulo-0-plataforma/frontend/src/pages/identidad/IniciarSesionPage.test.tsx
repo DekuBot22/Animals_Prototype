@@ -5,9 +5,32 @@ import { describe, expect, it, vi } from 'vitest';
 import { navegador, urlAutorizar } from '../../lib/sso';
 import { error, instalarFetch, renderizarApp, sesionDePrueba } from '../../test/helpers';
 
-const usuario = { usuarioId: 'u-1', nombre: 'Ana Admin', clinicaId: 'c-1', roles: ['ADMIN_CLINICA'], sedes: ['s-1'], debeCambiarContrasena: false };
-const login = (debe = false) => ({ status: 200, body: { tokenAcceso: 'tok', tipo: 'Bearer', expiraEn: 3600, usuario: { ...usuario, debeCambiarContrasena: debe } } });
-const yo = (debe = false) => ({ status: 200, body: { ...usuario, email: 'ana@clinica.co', zonaHoraria: 'America/Bogota', debeCambiarContrasena: debe } });
+const usuario = {
+  usuarioId: 'u-1',
+  nombre: 'Ana Admin',
+  clinicaId: 'c-1',
+  roles: ['ADMIN_CLINICA'],
+  sedes: ['s-1'],
+  debeCambiarContrasena: false,
+};
+const login = (debe = false) => ({
+  status: 200,
+  body: {
+    tokenAcceso: 'tok',
+    tipo: 'Bearer',
+    expiraEn: 3600,
+    usuario: { ...usuario, debeCambiarContrasena: debe },
+  },
+});
+const yo = (debe = false) => ({
+  status: 200,
+  body: {
+    ...usuario,
+    email: 'ana@clinica.co',
+    zonaHoraria: 'America/Bogota',
+    debeCambiarContrasena: debe,
+  },
+});
 
 async function escribirCredenciales(contrasena = 'secreta123') {
   const u = userEvent.setup();
@@ -23,7 +46,10 @@ describe('Inicio de sesión (M0-001)', () => {
       'POST /auth/login': login(),
       'GET /auth/yo': yo(),
       'GET /api/clinica': { status: 200, body: { nombreComercial: 'Patitas', plan: 'BASICO' } },
-      'GET /admin/clinica': { status: 200, body: { nombreComercial: 'Patitas', zonaHoraria: 'America/Bogota', version: 1 } },
+      'GET /admin/clinica': {
+        status: 200,
+        body: { nombreComercial: 'Patitas', zonaHoraria: 'America/Bogota', version: 1 },
+      },
       'GET /admin/sedes': { status: 200, body: { items: [] } },
     });
     renderizarApp('/login');
@@ -35,10 +61,18 @@ describe('Inicio de sesión (M0-001)', () => {
   });
 
   it('muestra el mensaje del backend tal cual cuando las credenciales fallan', async () => {
-    instalarFetch({ 'POST /auth/login': error(401, 'CREDENCIALES_INVALIDAS', 'Correo o contraseña incorrectos (no se dice cuál de los dos).') });
+    instalarFetch({
+      'POST /auth/login': error(
+        401,
+        'CREDENCIALES_INVALIDAS',
+        'Correo o contraseña incorrectos (no se dice cuál de los dos).',
+      ),
+    });
     renderizarApp('/login');
     await escribirCredenciales();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos (no se dice cuál de los dos).');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Correo o contraseña incorrectos (no se dice cuál de los dos).',
+    );
   });
 
   it('valida los campos antes de enviar', async () => {
@@ -54,21 +88,33 @@ describe('Inicio de sesión (M0-001)', () => {
     const llamadas = instalarFetch({
       'POST /auth/login': login(true),
       'GET /auth/yo': () => yo(debe),
-      'POST /auth/cambiar-contrasena': () => { debe = false; return { status: 204 }; },
+      'POST /auth/cambiar-contrasena': () => {
+        debe = false;
+        return { status: 204 };
+      },
       'GET /api/clinica': { status: 200, body: { nombreComercial: 'Patitas', plan: 'BASICO' } },
-      'GET /admin/clinica': { status: 200, body: { nombreComercial: 'Patitas', zonaHoraria: 'America/Bogota', version: 1 } },
+      'GET /admin/clinica': {
+        status: 200,
+        body: { nombreComercial: 'Patitas', zonaHoraria: 'America/Bogota', version: 1 },
+      },
       'GET /admin/sedes': { status: 200, body: { items: [] } },
     });
     renderizarApp('/login');
     const u = await escribirCredenciales('temporal1234');
-    expect(await screen.findByRole('heading', { name: 'Cambio de contraseña' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Cambio de contraseña' }),
+    ).toBeInTheDocument();
 
     await u.type(screen.getByLabelText(/^Contraseña actual/), 'temporal1234');
     await u.type(screen.getByLabelText(/^Contraseña nueva/), 'corta');
     await u.type(screen.getByLabelText(/^Confirmar/), 'otra');
     await u.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
-    expect(screen.getByText('La contraseña debe tener al menos 10 caracteres, una letra y un número.')).toBeInTheDocument();
-    expect(screen.getByText('La confirmación no coincide con la contraseña nueva.')).toBeInTheDocument();
+    expect(
+      screen.getByText('La contraseña debe tener al menos 10 caracteres, una letra y un número.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('La confirmación no coincide con la contraseña nueva.'),
+    ).toBeInTheDocument();
 
     await u.clear(screen.getByLabelText(/^Contraseña nueva/));
     await u.clear(screen.getByLabelText(/^Confirmar/));
@@ -77,7 +123,10 @@ describe('Inicio de sesión (M0-001)', () => {
     await u.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
 
     expect(await screen.findByRole('heading', { name: 'Mi clínica y sedes' })).toBeInTheDocument();
-    expect(llamadas.find((l) => l.path === '/auth/cambiar-contrasena')?.body).toEqual({ contrasenaActual: 'temporal1234', contrasenaNueva: 'ClaveNueva2026' });
+    expect(llamadas.find((l) => l.path === '/auth/cambiar-contrasena')?.body).toEqual({
+      contrasenaActual: 'temporal1234',
+      contrasenaNueva: 'ClaveNueva2026',
+    });
   });
 
   it('SSO: tras iniciar sesión con volverA pasa por /auth/autorizar', async () => {
@@ -85,7 +134,9 @@ describe('Inicio de sesión (M0-001)', () => {
     instalarFetch({ 'POST /auth/login': login(), 'GET /auth/yo': yo() });
     renderizarApp('/login?volverA=' + encodeURIComponent('http://localhost:5171/atenciones'));
     await escribirCredenciales();
-    await waitFor(() => expect(ir).toHaveBeenCalledWith(urlAutorizar('http://localhost:5171/atenciones')));
+    await waitFor(() =>
+      expect(ir).toHaveBeenCalledWith(urlAutorizar('http://localhost:5171/atenciones')),
+    );
     expect(await screen.findByText('Entrando a la aplicación…')).toBeInTheDocument();
   });
 
@@ -93,7 +144,10 @@ describe('Inicio de sesión (M0-001)', () => {
     const ir = vi.spyOn(navegador, 'ir').mockImplementation(() => undefined);
     instalarFetch({ 'POST /auth/cerrar-sesion': { status: 204 } });
     const destino = 'http://localhost:5171/atenciones';
-    sessionStorage.setItem('vet.m0.sso.intento', JSON.stringify({ volverA: destino, en: Date.now() }));
+    sessionStorage.setItem(
+      'vet.m0.sso.intento',
+      JSON.stringify({ volverA: destino, en: Date.now() }),
+    );
     renderizarApp('/login?volverA=' + encodeURIComponent(destino), sesionDePrueba());
     expect(await screen.findByText('Vuelva a iniciar sesión')).toBeInTheDocument();
     expect(ir).not.toHaveBeenCalled();

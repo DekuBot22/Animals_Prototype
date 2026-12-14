@@ -2,9 +2,18 @@
 // Feature M0-005
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { consultarClinicaActual, consultarSedesActivas, type SedePlataforma } from '../../api/plataforma';
+import {
+  consultarClinicaActual,
+  consultarSedesActivas,
+  type SedePlataforma,
+} from '../../api/plataforma';
 import { useAuth } from '../../auth/AuthContext';
-import { guardarSedeActiva, leerSedeActiva, sedeInicial, sedesElegibles } from '../../auth/sedeActiva';
+import {
+  guardarSedeActiva,
+  leerSedeActiva,
+  sedeInicial,
+  sedesElegibles,
+} from '../../auth/sedeActiva';
 import { formatearHora } from '../../lib/fechas';
 import { etiquetaRol, pantallasDe } from '../../lib/roles';
 import styles from './AppLayout.module.css';
@@ -97,7 +106,8 @@ export function AppLayout() {
           <p className={styles.usuarioNombre}>{sesion.nombre}</p>
           <p className={styles.usuarioRol}>{sesion.roles.map(etiquetaRol).join(', ')}</p>
           <p className={styles.usuarioRol}>
-            Sesión hasta las {formatearHora(sesion.expiraEn, sesion.zonaHoraria)} ({sesion.zonaHoraria})
+            Sesión hasta las {formatearHora(sesion.expiraEn, sesion.zonaHoraria)} (
+            {sesion.zonaHoraria})
           </p>
           <Link to="/cambiar-contrasena" className={styles.accion}>
             Cambiar contraseña

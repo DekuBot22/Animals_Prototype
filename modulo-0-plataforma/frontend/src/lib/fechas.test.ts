@@ -16,7 +16,9 @@ describe('fechas en la zona de la clínica', () => {
   });
 
   it('respeta el offset del ISO', () => {
-    expect(formatearFechaHora('2026-12-01T15:30:00-05:00', 'America/Bogota')).toBe('01 dic 2026 · 15:30');
+    expect(formatearFechaHora('2026-12-01T15:30:00-05:00', 'America/Bogota')).toBe(
+      '01 dic 2026 · 15:30',
+    );
   });
 
   it('zona inválida o vacía usa America/Bogota; fecha inválida da guion', () => {
