@@ -42,7 +42,8 @@ export function canjearCodigo(codigo: string): Promise<RespuestaToken> {
 const CLAVE_DESTINO = 'vet.m1.sso.destino';
 
 export function rutaInternaValida(valor: string | null | undefined): string | null {
-  if (!valor || !valor.startsWith('/') || valor.startsWith('//') || valor.includes('\\')) return null;
+  if (!valor || !valor.startsWith('/') || valor.startsWith('//') || valor.includes('\\'))
+    return null;
   return valor === RUTA_DE_ACCESO ? null : valor;
 }
 

@@ -101,7 +101,13 @@ interface Props {
   onAbrirExistente(tipo: TipoDeDocumento, numeroDocumento: string): Promise<void>;
 }
 
-export function FormularioDeTutor({ tutor, onCerrar, onGuardado, onConflicto, onAbrirExistente }: Props) {
+export function FormularioDeTutor({
+  tutor,
+  onCerrar,
+  onGuardado,
+  onConflicto,
+  onAbrirExistente,
+}: Props) {
   const [b, setB] = useState<BorradorDeTutor>(() => borradorDe(tutor));
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -109,7 +115,8 @@ export function FormularioDeTutor({ tutor, onCerrar, onGuardado, onConflicto, on
   const [enviando, setEnviando] = useState(false);
   const esNit = b.tipoDocumento === 'NIT';
 
-  const cambiar = (parcial: Partial<BorradorDeTutor>) => setB((actual) => ({ ...actual, ...parcial }));
+  const cambiar = (parcial: Partial<BorradorDeTutor>) =>
+    setB((actual) => ({ ...actual, ...parcial }));
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
@@ -186,13 +193,23 @@ export function FormularioDeTutor({ tutor, onCerrar, onGuardado, onConflicto, on
           </Campo>
           <Campo etiqueta={esNit ? 'Razón social' : 'Nombres'} obligatorio error={errores.nombres}>
             {(props) => (
-              <input {...props} className="control" value={b.nombres} onChange={(e) => cambiar({ nombres: e.target.value })} />
+              <input
+                {...props}
+                className="control"
+                value={b.nombres}
+                onChange={(e) => cambiar({ nombres: e.target.value })}
+              />
             )}
           </Campo>
           {!esNit && (
             <Campo etiqueta="Apellidos" obligatorio error={errores.apellidos}>
               {(props) => (
-                <input {...props} className="control" value={b.apellidos} onChange={(e) => cambiar({ apellidos: e.target.value })} />
+                <input
+                  {...props}
+                  className="control"
+                  value={b.apellidos}
+                  onChange={(e) => cambiar({ apellidos: e.target.value })}
+                />
               )}
             </Campo>
           )}
@@ -208,7 +225,11 @@ export function FormularioDeTutor({ tutor, onCerrar, onGuardado, onConflicto, on
               />
             )}
           </Campo>
-          <Campo etiqueta="Teléfono" error={errores.telefono} ayuda="De 7 a 15 dígitos, sin espacios.">
+          <Campo
+            etiqueta="Teléfono"
+            error={errores.telefono}
+            ayuda="De 7 a 15 dígitos, sin espacios."
+          >
             {(props) => (
               <input
                 {...props}
@@ -221,12 +242,22 @@ export function FormularioDeTutor({ tutor, onCerrar, onGuardado, onConflicto, on
           </Campo>
           <Campo etiqueta="Dirección" error={errores.direccion}>
             {(props) => (
-              <input {...props} className="control" value={b.direccion} onChange={(e) => cambiar({ direccion: e.target.value })} />
+              <input
+                {...props}
+                className="control"
+                value={b.direccion}
+                onChange={(e) => cambiar({ direccion: e.target.value })}
+              />
             )}
           </Campo>
           <Campo etiqueta="Ciudad" error={errores.ciudad}>
             {(props) => (
-              <input {...props} className="control" value={b.ciudad} onChange={(e) => cambiar({ ciudad: e.target.value })} />
+              <input
+                {...props}
+                className="control"
+                value={b.ciudad}
+                onChange={(e) => cambiar({ ciudad: e.target.value })}
+              />
             )}
           </Campo>
         </div>
@@ -242,7 +273,8 @@ export function FormularioDeTutor({ tutor, onCerrar, onGuardado, onConflicto, on
             El tutor autoriza expresamente recibir recordatorios y avisos
           </label>
           <p className={pantalla.opcion} style={{ color: 'var(--color-text-secondary)' }}>
-            Marque la casilla solo si el tutor lo aceptó (Ley 1581 de 2012). Sin ella no se le envían recordatorios.
+            Marque la casilla solo si el tutor lo aceptó (Ley 1581 de 2012). Sin ella no se le
+            envían recordatorios.
           </p>
         </fieldset>
 
@@ -270,4 +302,3 @@ export function FormularioDeTutor({ tutor, onCerrar, onGuardado, onConflicto, on
     </Modal>
   );
 }
-

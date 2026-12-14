@@ -52,10 +52,11 @@ describe('Barra de sede (GET /api/sedes de M0)', () => {
     renderizarApp('/', sesionDePrueba({ roles: ['CAJERO'], sedes: ['s-1', 's-2'] }));
 
     const selector = await screen.findByRole('combobox', { name: 'Sede activa' });
-    expect(within(selector).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Sede Centro',
-      'Sede Norte',
-    ]);
+    expect(
+      within(selector)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Sede Centro', 'Sede Norte']);
     expect(leerSedeActiva()).toBe('s-1');
 
     await userEvent.selectOptions(selector, 's-2');

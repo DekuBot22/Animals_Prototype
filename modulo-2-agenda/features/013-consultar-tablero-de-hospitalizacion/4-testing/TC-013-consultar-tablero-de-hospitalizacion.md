@@ -5,7 +5,7 @@
 **Producto** M2 Agenda y Hospitalización v0.1.0  
 **Fecha** 2026-12-12  
 **Autor** Codex · **Responsable** Orquestación · **Prioridad** P1  
-**Estado** Vuelta 1 verificada por el orquestador el 12-dic-2026: Jest, Supertest (356), Vitest (157 de 157) y PostgreSQL con RabbitMQ (125 de 125). Pendiente en M1 la prueba de que el enlace elige `EVOLUCION`.
+**Estado** Vuelta 1 verificada por el orquestador el 12-dic-2026: Jest, Supertest (356), Vitest (157 de 157) y PostgreSQL con RabbitMQ (125 de 125). El 14-dic-2026 se agregó en M1 la prueba de que el enlace elige `EVOLUCION`: Vitest de M1, 226 de 226.
 
 [Especificación funcional](../1-functional/consultar_tablero_de_hospitalizacion.md) · [Plan](../2-technical/plan.md) · [Implementación](../3-implementation/implementacion.md)
 
@@ -20,9 +20,9 @@ Para una comprobación manual, preparar ocho jaulas de varias áreas con tres es
 | Escenario | Acción y resultado esperado | Prueba automática y resultado |
 |---|---|---|
 | Ocupación | Abrir el tablero de la sede. Ver ocho jaulas agrupadas y tres ocupantes con mascota, noches, infección y alertas. | E2e «Ocupación» y Vitest «Ocupación y Requiere alta» pasan. |
-| Requiere alta | Procesar `MASCOTA_INACTIVADA` para una mascota ingresada. Ver «Requiere alta» junto al ocupante. | E2e «Requiere alta» e integración «Requiere alta: ingreso real de M2-012, MASCOTA_INACTIVADA de M2-011 y lectura del tablero» pasan. La comprobación visual queda pendiente en Vitest. |
-| Evolución | Elegir «Registrar evolución» como veterinario. Abrir la nueva atención de M1 con la mascota y la estancia. | E2e «Evolución» pasa con la URL exacta. M1 usa `hospitalizacionId` para seleccionar `EVOLUCION`. La navegación integrada y el Vitest del enlace quedan pendientes. |
-| Historial | Consultar las cerradas de noviembre. Ver las que se solapan con el mes, incluidas las que empezaron en octubre. La fila muestra ingreso, alta, motivo y noches. | E2e «Historial: noviembre incluye una estancia cerrada que empezó en octubre» e integración «Historial aplica solapamiento local inclusivo al inicio, fin exclusivo y desempate por ID» pasan. El Vitest de filtros y paginación está pendiente. |
+| Requiere alta | Procesar `MASCOTA_INACTIVADA` para una mascota ingresada. Ver «Requiere alta» junto al ocupante. | E2e «Requiere alta» e integración «Requiere alta: ingreso real de M2-012, MASCOTA_INACTIVADA de M2-011 y lectura del tablero» pasan. Vitest «Ocupación y Requiere alta» comprueba que se ve «Requiere alta» junto al ocupante. |
+| Evolución | Elegir «Registrar evolución» como veterinario. Abrir la nueva atención de M1 con la mascota y la estancia. | E2e «Evolución» pasa con la URL exacta. M1 usa `hospitalizacionId` para seleccionar `EVOLUCION`: lo prueba `RegistrarAtencionClinicaPage.test.tsx` de M1, con su ruptura. La navegación integrada entre los dos frontends no tiene prueba automática. |
+| Historial | Consultar las cerradas de noviembre. Ver las que se solapan con el mes, incluidas las que empezaron en octubre. La fila muestra ingreso, alta, motivo y noches. | E2e «Historial: noviembre incluye una estancia cerrada que empezó en octubre» e integración «Historial aplica solapamiento local inclusivo al inicio, fin exclusivo y desempate por ID» pasan. Vitest «Historial: aplica los filtros locales y conserva los filtros al paginar» pasa. |
 
 ## Límites, permisos y errores
 

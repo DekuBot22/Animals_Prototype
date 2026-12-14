@@ -56,7 +56,9 @@ describe('Indicador de alertas del menú', () => {
     renderizarApp('/inventario', sesion());
     const a = await enlace();
     await waitFor(() => expect(within(a).getByLabelText('10 alertas')).toHaveTextContent('10'));
-    expect(llamadas.find((l) => l.path === '/api/alertas/resumen')?.headers['X-Sede-Id']).toBe('s-1');
+    expect(llamadas.find((l) => l.path === '/api/alertas/resumen')?.headers['X-Sede-Id']).toBe(
+      's-1',
+    );
   });
 
   it('sin alertas no muestra ningún número', async () => {
@@ -112,7 +114,9 @@ describe('Indicador de alertas del menú', () => {
     total = 0;
     guardarSedeActiva('s-2');
     await waitFor(() =>
-      expect(within(screen.getByRole('navigation', { name: 'Secciones' })).queryByLabelText(/alertas$/)).not.toBeInTheDocument(),
+      expect(
+        within(screen.getByRole('navigation', { name: 'Secciones' })).queryByLabelText(/alertas$/),
+      ).not.toBeInTheDocument(),
     );
   });
 

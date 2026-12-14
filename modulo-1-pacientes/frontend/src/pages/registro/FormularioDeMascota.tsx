@@ -84,8 +84,10 @@ export function validarMascota(b: BorradorDeMascota, hoy: string): Record<string
   }
   if (b.color.trim().length > 50) errores.color = 'Máximo 50 caracteres.';
   if (b.alergias.trim().length > 500) errores.alergias = 'Máximo 500 caracteres.';
-  if (b.condicionesCronicas.trim().length > 500) errores.condicionesCronicas = 'Máximo 500 caracteres.';
-  if (b.alertaComportamiento.trim().length > 500) errores.alertaComportamiento = 'Máximo 500 caracteres.';
+  if (b.condicionesCronicas.trim().length > 500)
+    errores.condicionesCronicas = 'Máximo 500 caracteres.';
+  if (b.alertaComportamiento.trim().length > 500)
+    errores.alertaComportamiento = 'Máximo 500 caracteres.';
   return errores;
 }
 
@@ -138,7 +140,8 @@ export function FormularioDeMascota({
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  const cambiar = (parcial: Partial<BorradorDeMascota>) => setB((actual) => ({ ...actual, ...parcial }));
+  const cambiar = (parcial: Partial<BorradorDeMascota>) =>
+    setB((actual) => ({ ...actual, ...parcial }));
   // Se ofrecen las especies activas y la que la mascota ya tiene (aunque se haya desactivado).
   const ofrecidas = especies.filter((e) => e.activa || e.especieId === mascota?.especieId);
   const especie = especies.find((e) => e.especieId === b.especieId);
@@ -158,7 +161,9 @@ export function FormularioDeMascota({
         await onGuardado('Ficha actualizada.');
       } else {
         const registrada = await registrarMascota({ ...cuerpoDe(b), tutorId });
-        await onGuardado(`Mascota registrada con el número de historia ${registrada.numeroHistoria}.`);
+        await onGuardado(
+          `Mascota registrada con el número de historia ${registrada.numeroHistoria}.`,
+        );
       }
     } catch (causa) {
       setErrores(erroresPorCampo(causa));
@@ -189,7 +194,12 @@ export function FormularioDeMascota({
         <div className={pantalla.rejilla}>
           <Campo etiqueta="Nombre" obligatorio error={errores.nombre}>
             {(props) => (
-              <input {...props} className="control" value={b.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} />
+              <input
+                {...props}
+                className="control"
+                value={b.nombre}
+                onChange={(e) => cambiar({ nombre: e.target.value })}
+              />
             )}
           </Campo>
           <Campo etiqueta="Especie" obligatorio error={errores.especieId}>
@@ -230,7 +240,12 @@ export function FormularioDeMascota({
           </Campo>
           <Campo etiqueta="Sexo" obligatorio error={errores.sexo}>
             {(props) => (
-              <select {...props} className="control" value={b.sexo} onChange={(e) => cambiar({ sexo: e.target.value as Sexo })}>
+              <select
+                {...props}
+                className="control"
+                value={b.sexo}
+                onChange={(e) => cambiar({ sexo: e.target.value as Sexo })}
+              >
                 {SEXOS.map((s) => (
                   <option key={s} value={s}>
                     {ETIQUETA_SEXO[s]}
@@ -253,10 +268,19 @@ export function FormularioDeMascota({
           </Campo>
           <Campo etiqueta="Color" error={errores.color}>
             {(props) => (
-              <input {...props} className="control" value={b.color} onChange={(e) => cambiar({ color: e.target.value })} />
+              <input
+                {...props}
+                className="control"
+                value={b.color}
+                onChange={(e) => cambiar({ color: e.target.value })}
+              />
             )}
           </Campo>
-          <Campo etiqueta="Microchip" error={errores.microchip} ayuda="15 dígitos. Es único en la clínica.">
+          <Campo
+            etiqueta="Microchip"
+            error={errores.microchip}
+            ayuda="15 dígitos. Es único en la clínica."
+          >
             {(props) => (
               <input
                 {...props}
@@ -274,7 +298,12 @@ export function FormularioDeMascota({
             ayuda="Decide el precio de los servicios que tienen precio por tamaño."
           >
             {(props) => (
-              <select {...props} className="control" value={b.tamano} onChange={(e) => cambiar({ tamano: e.target.value as Tamano })}>
+              <select
+                {...props}
+                className="control"
+                value={b.tamano}
+                onChange={(e) => cambiar({ tamano: e.target.value as Tamano })}
+              >
                 {TAMANOS.map((t) => (
                   <option key={t} value={t}>
                     {ETIQUETA_TAMANO[t]}
@@ -320,7 +349,12 @@ export function FormularioDeMascota({
           <legend>Alertas (se ven en todas las pantallas que muestran a la mascota)</legend>
           <Campo etiqueta="Alergias" error={errores.alergias}>
             {(props) => (
-              <textarea {...props} className={`control ${styles.texto}`} value={b.alergias} onChange={(e) => cambiar({ alergias: e.target.value })} />
+              <textarea
+                {...props}
+                className={`control ${styles.texto}`}
+                value={b.alergias}
+                onChange={(e) => cambiar({ alergias: e.target.value })}
+              />
             )}
           </Campo>
           <Campo etiqueta="Condiciones crónicas" error={errores.condicionesCronicas}>
@@ -345,7 +379,9 @@ export function FormularioDeMascota({
           </Campo>
         </fieldset>
 
-        {error && <Notice variant="danger" title="No se pudo guardar la mascota" description={error} />}
+        {error && (
+          <Notice variant="danger" title="No se pudo guardar la mascota" description={error} />
+        )}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <Button variant="secondary" onClick={onCerrar}>
             Cancelar

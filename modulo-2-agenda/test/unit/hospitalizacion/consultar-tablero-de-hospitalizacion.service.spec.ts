@@ -1,6 +1,7 @@
 // Feature M2-013
 import { ConsultarTableroDeHospitalizacionService } from '../../../src/application/services/hospitalizacion/consultar-tablero-de-hospitalizacion.service';
 import {
+  inicioDelDiaLocalSiguiente,
   nochesTranscurridas,
   Tablero,
   type JaulaDelTablero,
@@ -42,6 +43,12 @@ describe('Dominio del tablero de hospitalización', () => {
     const antes = new Date('2026-03-08T05:00:00Z');
     const despues = new Date('2026-03-09T04:00:00Z');
     expect(nochesTranscurridas(antes, despues, 'America/New_York')).toBe(1);
+  });
+
+  it('Usa el primer instante del día siguiente cuando São Paulo salta la medianoche', () => {
+    expect(inicioDelDiaLocalSiguiente('2018-11-03', 'America/Sao_Paulo').toISOString()).toBe(
+      '2018-11-04T03:00:00.000Z',
+    );
   });
 
   it('Agrupa en orden de dominio, ordena por código y conserva jaulas vacías y fuera de servicio', () => {

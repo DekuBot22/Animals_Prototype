@@ -75,7 +75,10 @@ export interface OpcionesPeticion {
 export function nuevoCorrelacionId(): string {
   const cripto = globalThis.crypto;
   if (cripto && typeof cripto.randomUUID === 'function') return cripto.randomUUID();
-  const parte = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, '0');
+  const parte = () =>
+    Math.floor(Math.random() * 0x10000)
+      .toString(16)
+      .padStart(4, '0');
   return `${parte()}${parte()}-${parte()}-4${parte().slice(1)}-a${parte().slice(1)}-${parte()}${parte()}${parte()}`;
 }
 

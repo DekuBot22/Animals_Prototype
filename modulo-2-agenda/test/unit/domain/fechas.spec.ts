@@ -92,4 +92,33 @@ describe('fechas con offset y zona de la clínica', () => {
     );
     expect(() => inicioDelDiaLocal('2026-02-30')).toThrow(RangeError);
   });
+
+  it('inicioDelDiaLocal devuelve la 01:00 cuando São Paulo salta la medianoche del 2018-11-04', () => {
+    expect(inicioDelDiaLocal('2018-11-04', 'America/Sao_Paulo').toISOString()).toBe(
+      '2018-11-04T03:00:00.000Z',
+    );
+  });
+
+  it('inicioDelDiaLocal devuelve la medianoche tras el atraso de hora de São Paulo', () => {
+    expect(inicioDelDiaLocal('2019-02-17', 'America/Sao_Paulo').toISOString()).toBe(
+      '2019-02-17T03:00:00.000Z',
+    );
+  });
+
+  it('inicioDelDiaLocal conserva la medianoche si Nueva York adelanta la hora a las 02:00', () => {
+    expect(inicioDelDiaLocal('2026-03-08', 'America/New_York').toISOString()).toBe(
+      '2026-03-08T05:00:00.000Z',
+    );
+  });
+
+  it('inicioDelDiaLocal rechaza un día omitido y devuelve el inicio de los días vecinos', () => {
+    // Samoa saltó el 30 de diciembre de 2011.
+    expect(inicioDelDiaLocal('2011-12-29', 'Pacific/Apia').toISOString()).toBe(
+      '2011-12-29T10:00:00.000Z',
+    );
+    expect(() => inicioDelDiaLocal('2011-12-30', 'Pacific/Apia')).toThrow(RangeError);
+    expect(inicioDelDiaLocal('2011-12-31', 'Pacific/Apia').toISOString()).toBe(
+      '2011-12-30T10:00:00.000Z',
+    );
+  });
 });

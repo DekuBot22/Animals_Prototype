@@ -23,11 +23,7 @@ import { Paginacion } from '../../components/ui/Paginacion';
 import { Pill } from '../../components/ui/Pill';
 import tabla from '../../components/ui/Tabla.module.css';
 import { formatearPesos } from '../../lib/importes';
-import {
-  ETIQUETA_CATEGORIA,
-  ETIQUETA_IMPUESTO,
-  ETIQUETA_TAMANO,
-} from './etiquetasDeServicios';
+import { ETIQUETA_CATEGORIA, ETIQUETA_IMPUESTO, ETIQUETA_TAMANO } from './etiquetasDeServicios';
 import { FormularioDeServicio } from './FormularioDeServicio';
 import { HistorialDePrecios } from './HistorialDePrecios';
 import styles from './GestionarServiciosYPrecioBase.module.css';
@@ -55,7 +51,15 @@ export function GestionarServiciosYPrecioBasePage() {
   const cargar = useCallback(async () => {
     setErrorCarga(null);
     try {
-      setDatos(await listarServicios({ q, categoria, incluirArchivados, pagina, tamanoPagina: TAMANO_PAGINA }));
+      setDatos(
+        await listarServicios({
+          q,
+          categoria,
+          incluirArchivados,
+          pagina,
+          tamanoPagina: TAMANO_PAGINA,
+        }),
+      );
     } catch (causa) {
       setErrorCarga(mensajeDe(causa));
     }
@@ -111,19 +115,34 @@ export function GestionarServiciosYPrecioBasePage() {
         <div>
           <h1 className={pantalla.titulo}>Servicios y tarifas</h1>
           <p className={tabla.secundario}>
-            Servicios clínicos con su duración, categoría de impuesto y precio base (opcionalmente por tamaño de la mascota).
+            Servicios clínicos con su duración, categoría de impuesto y precio base (opcionalmente
+            por tamaño de la mascota).
           </p>
         </div>
-        <Button onClick={() => setVentana({ tipo: 'formulario', servicio: null })}>Nuevo servicio</Button>
+        <Button onClick={() => setVentana({ tipo: 'formulario', servicio: null })}>
+          Nuevo servicio
+        </Button>
       </div>
 
       {aviso && <Notice variant={aviso.tipo} title={aviso.texto} />}
-      {errorAccion && <Notice variant="danger" title="No se pudo completar la acción" description={errorAccion} />}
+      {errorAccion && (
+        <Notice variant="danger" title="No se pudo completar la acción" description={errorAccion} />
+      )}
 
-      <form className={pantalla.filtros} onSubmit={buscar} role="search" aria-label="Filtros de servicios">
+      <form
+        className={pantalla.filtros}
+        onSubmit={buscar}
+        role="search"
+        aria-label="Filtros de servicios"
+      >
         <Campo etiqueta="Buscar por código o nombre">
           {(props) => (
-            <input {...props} className="control" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+            <input
+              {...props}
+              className="control"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
           )}
         </Campo>
         <Campo etiqueta="Categoría">
@@ -213,7 +232,8 @@ export function GestionarServiciosYPrecioBasePage() {
                         <ul className={styles.porTamano}>
                           {TAMANOS.filter((t) => s.preciosPorTamano[t] !== undefined).map((t) => (
                             <li key={t}>
-                              {ETIQUETA_TAMANO[t]}: {formatearPesos(s.preciosPorTamano[t] as string)}
+                              {ETIQUETA_TAMANO[t]}:{' '}
+                              {formatearPesos(s.preciosPorTamano[t] as string)}
                             </li>
                           ))}
                         </ul>
@@ -221,7 +241,10 @@ export function GestionarServiciosYPrecioBasePage() {
                     </td>
                     <td>{ETIQUETA_IMPUESTO[s.categoriaImpuesto]}</td>
                     <td>
-                      <Pill label={s.activo ? 'Activo' : 'Archivado'} variant={s.activo ? 'success' : 'neutral'} />
+                      <Pill
+                        label={s.activo ? 'Activo' : 'Archivado'}
+                        variant={s.activo ? 'success' : 'neutral'}
+                      />
                     </td>
                     <td>
                       {s.activo && (
@@ -255,7 +278,12 @@ export function GestionarServiciosYPrecioBasePage() {
               </tbody>
             </table>
           </div>
-          <Paginacion pagina={datos.pagina} tamanoPagina={datos.tamanoPagina} total={datos.total} onCambiar={setPagina} />
+          <Paginacion
+            pagina={datos.pagina}
+            tamanoPagina={datos.tamanoPagina}
+            total={datos.total}
+            onCambiar={setPagina}
+          />
         </Card>
       )}
 
@@ -280,7 +308,10 @@ export function GestionarServiciosYPrecioBasePage() {
               <Button variant="secondary" onClick={() => setVentana(null)}>
                 Cancelar
               </Button>
-              <Button disabled={archivando} onClick={() => void confirmarArchivado(ventana.servicio)}>
+              <Button
+                disabled={archivando}
+                onClick={() => void confirmarArchivado(ventana.servicio)}
+              >
                 {archivando ? 'Archivando…' : 'Archivar servicio'}
               </Button>
             </>

@@ -20,7 +20,10 @@ import { formatearPesos } from '../../lib/importes';
 import { ETIQUETA_TAMANO } from './etiquetasDeServicios';
 
 /** «Grande: $ 70.000 → $ 75.000», solo de los tamaños cuyo precio cambió. */
-export function describirCambioPorTamano(anterior: PreciosPorTamano, nuevo: PreciosPorTamano): string[] {
+export function describirCambioPorTamano(
+  anterior: PreciosPorTamano,
+  nuevo: PreciosPorTamano,
+): string[] {
   const cambios: string[] = [];
   for (const tamano of TAMANOS) {
     const a = anterior[tamano];
@@ -32,7 +35,13 @@ export function describirCambioPorTamano(anterior: PreciosPorTamano, nuevo: Prec
   return cambios;
 }
 
-export function HistorialDePrecios({ servicio, onCerrar }: { servicio: ServicioApi; onCerrar(): void }) {
+export function HistorialDePrecios({
+  servicio,
+  onCerrar,
+}: {
+  servicio: ServicioApi;
+  onCerrar(): void;
+}) {
   const { sesion } = useAuth();
   const [items, setItems] = useState<HistorialPrecioApi[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +66,11 @@ export function HistorialDePrecios({ servicio, onCerrar }: { servicio: ServicioA
       descripcion="Del cambio más reciente al más antiguo. Un cambio de precio no modifica las atenciones ya finalizadas."
       ancho="ancho"
       onCerrar={onCerrar}
-      acciones={<Button variant="secondary" onClick={onCerrar}>Cerrar</Button>}
+      acciones={
+        <Button variant="secondary" onClick={onCerrar}>
+          Cerrar
+        </Button>
+      }
     >
       {error ? (
         <ErrorDeCarga mensaje={error} onReintentar={() => setIntento((n) => n + 1)} />
@@ -78,10 +91,15 @@ export function HistorialDePrecios({ servicio, onCerrar }: { servicio: ServicioA
             </thead>
             <tbody>
               {items.map((e) => {
-                const porTamano = describirCambioPorTamano(e.preciosPorTamanoAnterior, e.preciosPorTamanoNuevo);
+                const porTamano = describirCambioPorTamano(
+                  e.preciosPorTamanoAnterior,
+                  e.preciosPorTamanoNuevo,
+                );
                 return (
                   <tr key={e.historialId}>
-                    <td>{e.cambiadoEn ? formatearFechaHora(e.cambiadoEn, sesion?.zonaHoraria) : '—'}</td>
+                    <td>
+                      {e.cambiadoEn ? formatearFechaHora(e.cambiadoEn, sesion?.zonaHoraria) : '—'}
+                    </td>
                     <td>{e.cambiadoPorNombre}</td>
                     <td>
                       {e.precioAnterior === e.precioNuevo

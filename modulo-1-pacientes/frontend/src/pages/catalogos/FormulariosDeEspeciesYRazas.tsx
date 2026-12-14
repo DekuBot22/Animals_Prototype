@@ -102,7 +102,9 @@ export function FormularioEspecie({
             />
           )}
         </Campo>
-        {error && <Notice variant="danger" title="No se pudo guardar la especie" description={error} />}
+        {error && (
+          <Notice variant="danger" title="No se pudo guardar la especie" description={error} />
+        )}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <Button variant="secondary" onClick={onCerrar}>
             Cancelar
@@ -174,7 +176,9 @@ export function FormularioRaza({
             />
           )}
         </Campo>
-        {error && <Notice variant="danger" title="No se pudo guardar la raza" description={error} />}
+        {error && (
+          <Notice variant="danger" title="No se pudo guardar la raza" description={error} />
+        )}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <Button variant="secondary" onClick={onCerrar}>
             Cancelar

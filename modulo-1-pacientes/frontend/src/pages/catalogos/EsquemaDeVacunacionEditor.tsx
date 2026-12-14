@@ -82,7 +82,10 @@ export function validarBorrador(nombre: string, dosis: DosisBorrador[]): Record<
     if (!d.nombre.trim()) errores[`${i}.nombre`] = 'Obligatorio.';
     if (!esEntero(d.orden) || Number(d.orden) < 1) errores[`${i}.orden`] = 'Entero desde 1.';
     if (!esEntero(d.edadMinimaSemanas)) errores[`${i}.edadMinimaSemanas`] = 'Entero desde 0.';
-    if (d.intervaloDias.trim() !== '' && (!esEntero(d.intervaloDias) || Number(d.intervaloDias) < 1)) {
+    if (
+      d.intervaloDias.trim() !== '' &&
+      (!esEntero(d.intervaloDias) || Number(d.intervaloDias) < 1)
+    ) {
       errores[`${i}.intervaloDias`] = 'Entero desde 1, o vacío para la última dosis.';
     }
   });
@@ -127,7 +130,9 @@ export function EsquemaDeVacunacionEditor({ especie }: { especie: EspecieApi }) 
     setDosis((actuales) => actuales.map((d) => (d.clave === clave ? { ...d, ...cambios } : d)));
 
   const codigosEnUso = new Set(dosis.map((d) => d.dosisCodigo));
-  const retiradas = (esquema?.dosis ?? []).filter((d) => !d.activa && !codigosEnUso.has(d.dosisCodigo));
+  const retiradas = (esquema?.dosis ?? []).filter(
+    (d) => !d.activa && !codigosEnUso.has(d.dosisCodigo),
+  );
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
@@ -180,13 +185,20 @@ export function EsquemaDeVacunacionEditor({ especie }: { especie: EspecieApi }) 
   if (!esquema) return null;
 
   return (
-    <form className={pantalla.formulario} onSubmit={enviar} noValidate aria-label="Esquema de vacunación">
+    <form
+      className={pantalla.formulario}
+      onSubmit={enviar}
+      noValidate
+      aria-label="Esquema de vacunación"
+    >
       {esquema.version > 0 && esquema.actualizadoEn ? (
         <p className={tabla.secundario}>
           Última modificación: {formatearFechaHora(esquema.actualizadoEn, sesion?.zonaHoraria)}
         </p>
       ) : (
-        <p className={tabla.secundario}>Esta especie aún no tiene esquema de vacunación guardado.</p>
+        <p className={tabla.secundario}>
+          Esta especie aún no tiene esquema de vacunación guardado.
+        </p>
       )}
 
       <Campo etiqueta="Nombre del esquema" obligatorio error={errores.nombre}>
@@ -212,9 +224,7 @@ export function EsquemaDeVacunacionEditor({ especie }: { especie: EspecieApi }) 
                 <th scope="col">Orden</th>
                 <th scope="col">Edad mínima (semanas)</th>
                 <th scope="col">Intervalo (días)</th>
-                <th scope="col">
-                  Acción
-                </th>
+                <th scope="col">Acción</th>
               </tr>
             </thead>
             <tbody>
@@ -238,7 +248,8 @@ export function EsquemaDeVacunacionEditor({ especie }: { especie: EspecieApi }) 
                       value={d[campo]}
                       onChange={(e) =>
                         cambiar(d.clave, {
-                          [campo]: campo === 'dosisCodigo' ? e.target.value.toUpperCase() : e.target.value,
+                          [campo]:
+                            campo === 'dosisCodigo' ? e.target.value.toUpperCase() : e.target.value,
                         })
                       }
                     />
@@ -275,7 +286,10 @@ export function EsquemaDeVacunacionEditor({ especie }: { especie: EspecieApi }) 
         <Button
           variant="secondary"
           onClick={() =>
-            setDosis((a) => [...a, dosisNueva(Math.max(0, ...a.map((x) => Number(x.orden) || 0)) + 1)])
+            setDosis((a) => [
+              ...a,
+              dosisNueva(Math.max(0, ...a.map((x) => Number(x.orden) || 0)) + 1),
+            ])
           }
         >
           Agregar dosis
@@ -308,7 +322,9 @@ export function EsquemaDeVacunacionEditor({ especie }: { especie: EspecieApi }) 
       )}
 
       {aviso && <Notice variant="success" title={aviso} />}
-      {error && <Notice variant="danger" title="No se pudo guardar el esquema" description={error} />}
+      {error && (
+        <Notice variant="danger" title="No se pudo guardar el esquema" description={error} />
+      )}
       <div>
         <Button type="submit" disabled={enviando}>
           {enviando ? 'Guardando…' : 'Guardar esquema'}

@@ -104,8 +104,12 @@ export function inicioDelDiaLocal(fecha: string, zona: string = ZONA_HORARIA_POR
   const [anio, mes, dia] = fecha.split('-').map(Number);
   const utc = Date.UTC(anio, mes - 1, dia, 0, 0, 0);
   const primero = desplazamientoMinutos(new Date(utc), zona);
-  let instante = utc - primero * 60_000;
-  const segundo = desplazamientoMinutos(new Date(instante), zona);
-  if (segundo !== primero) instante = utc - segundo * 60_000;
-  return new Date(instante);
+  const primerInstante = new Date(utc - primero * 60_000);
+  const segundo = desplazamientoMinutos(primerInstante, zona);
+  const desplazamientos = [Math.max(primero, segundo), Math.min(primero, segundo)];
+  for (const desplazamiento of desplazamientos) {
+    const instante = new Date(utc - desplazamiento * 60_000);
+    if (fechaLocal(instante, zona) === fecha) return instante;
+  }
+  throw new RangeError(`La fecha ${fecha} no existe en la zona ${zona}`);
 }

@@ -62,13 +62,19 @@ export function validarServicio(b: Borrador, esNuevo: boolean): Record<string, s
   if (!b.nombre.trim()) errores.nombre = 'Escriba el nombre del servicio.';
   else if (b.nombre.trim().length > 100) errores.nombre = 'Máximo 100 caracteres.';
   const duracion = b.duracionMin.trim();
-  if (!/^\d+$/.test(duracion) || Number(duracion) < 5 || Number(duracion) > 480 || Number(duracion) % 5 !== 0) {
+  if (
+    !/^\d+$/.test(duracion) ||
+    Number(duracion) < 5 ||
+    Number(duracion) > 480 ||
+    Number(duracion) % 5 !== 0
+  ) {
     errores.duracionMin = 'De 5 a 480 minutos, en múltiplos de 5.';
   }
   if (!esImporteValido(b.precioBase)) errores.precioBase = MENSAJE_IMPORTE;
   for (const tamano of TAMANOS) {
     const valor = (b.porTamano[tamano] ?? '').trim();
-    if (valor !== '' && !esImporteValido(valor)) errores[`preciosPorTamano.${tamano}`] = MENSAJE_IMPORTE;
+    if (valor !== '' && !esImporteValido(valor))
+      errores[`preciosPorTamano.${tamano}`] = MENSAJE_IMPORTE;
   }
   return errores;
 }
@@ -115,7 +121,9 @@ export function FormularioDeServicio({ servicio, onCerrar, onGuardado, onConflic
   function cambiarCategoria(categoria: Categoria) {
     cambiar({
       categoria,
-      ...(esNuevo && !consentimientoTocado ? { requiereConsentimiento: categoria === 'CIRUGIA' } : {}),
+      ...(esNuevo && !consentimientoTocado
+        ? { requiereConsentimiento: categoria === 'CIRUGIA' }
+        : {}),
     });
   }
 
@@ -178,7 +186,12 @@ export function FormularioDeServicio({ servicio, onCerrar, onGuardado, onConflic
           )}
           <Campo etiqueta="Nombre" obligatorio error={errores.nombre}>
             {(props) => (
-              <input {...props} className="control" value={b.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} />
+              <input
+                {...props}
+                className="control"
+                value={b.nombre}
+                onChange={(e) => cambiar({ nombre: e.target.value })}
+              />
             )}
           </Campo>
           <Campo etiqueta="Categoría" obligatorio error={errores.categoria}>
@@ -219,7 +232,9 @@ export function FormularioDeServicio({ servicio, onCerrar, onGuardado, onConflic
                 {...props}
                 className="control"
                 value={b.categoriaImpuesto}
-                onChange={(e) => cambiar({ categoriaImpuesto: e.target.value as CategoriaDeImpuesto })}
+                onChange={(e) =>
+                  cambiar({ categoriaImpuesto: e.target.value as CategoriaDeImpuesto })
+                }
               >
                 {CATEGORIAS_DE_IMPUESTO.map((c) => (
                   <option key={c} value={c}>
@@ -254,14 +269,20 @@ export function FormularioDeServicio({ servicio, onCerrar, onGuardado, onConflic
           </p>
           <div className={pantalla.rejilla}>
             {TAMANOS.map((tamano) => (
-              <Campo key={tamano} etiqueta={`Precio ${ETIQUETA_TAMANO[tamano].toLowerCase()}`} error={errores[`preciosPorTamano.${tamano}`]}>
+              <Campo
+                key={tamano}
+                etiqueta={`Precio ${ETIQUETA_TAMANO[tamano].toLowerCase()}`}
+                error={errores[`preciosPorTamano.${tamano}`]}
+              >
                 {(props) => (
                   <input
                     {...props}
                     className="control"
                     inputMode="decimal"
                     value={b.porTamano[tamano] ?? ''}
-                    onChange={(e) => cambiar({ porTamano: { ...b.porTamano, [tamano]: e.target.value } })}
+                    onChange={(e) =>
+                      cambiar({ porTamano: { ...b.porTamano, [tamano]: e.target.value } })
+                    }
                   />
                 )}
               </Campo>
@@ -272,7 +293,11 @@ export function FormularioDeServicio({ servicio, onCerrar, onGuardado, onConflic
         <fieldset className={pantalla.grupo}>
           <legend>Opciones</legend>
           <label className={pantalla.opcion}>
-            <input type="checkbox" checked={b.agendable} onChange={(e) => cambiar({ agendable: e.target.checked })} />
+            <input
+              type="checkbox"
+              checked={b.agendable}
+              onChange={(e) => cambiar({ agendable: e.target.checked })}
+            />
             Se puede agendar
           </label>
           <label className={pantalla.opcion}>
@@ -288,7 +313,9 @@ export function FormularioDeServicio({ servicio, onCerrar, onGuardado, onConflic
           </label>
         </fieldset>
 
-        {error && <Notice variant="danger" title="No se pudo guardar el servicio" description={error} />}
+        {error && (
+          <Notice variant="danger" title="No se pudo guardar el servicio" description={error} />
+        )}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <Button variant="secondary" onClick={onCerrar}>
             Cancelar

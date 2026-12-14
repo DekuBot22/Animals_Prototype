@@ -34,7 +34,8 @@ type Ventana = { tipo: 'formulario'; tutor: TutorApi | null };
 
 export function GestionarTutoresPage() {
   const { sesion } = useAuth();
-  const puedeEditar = !!sesion && sesion.roles.some((r) => r === 'RECEPCIONISTA' || r === 'ADMIN_CLINICA');
+  const puedeEditar =
+    !!sesion && sesion.roles.some((r) => r === 'RECEPCIONISTA' || r === 'ADMIN_CLINICA');
   const zona = sesion?.zonaHoraria;
 
   const [datos, setDatos] = useState<PaginaDeTutores | null>(null);
@@ -135,12 +136,21 @@ export function GestionarTutoresPage() {
             Responsables de las mascotas: quienes reciben la factura y los recordatorios.
           </p>
         </div>
-        {puedeEditar && <Button onClick={() => setVentana({ tipo: 'formulario', tutor: null })}>Nuevo tutor</Button>}
+        {puedeEditar && (
+          <Button onClick={() => setVentana({ tipo: 'formulario', tutor: null })}>
+            Nuevo tutor
+          </Button>
+        )}
       </div>
 
       {aviso && <Notice variant={aviso.tipo} title={aviso.texto} />}
 
-      <form className={pantalla.filtros} onSubmit={buscar} role="search" aria-label="Buscar tutores">
+      <form
+        className={pantalla.filtros}
+        onSubmit={buscar}
+        role="search"
+        aria-label="Buscar tutores"
+      >
         <div className={styles.buscador}>
           <Campo
             etiqueta="Buscar por nombre, apellido o documento"
@@ -148,7 +158,12 @@ export function GestionarTutoresPage() {
             ayuda="Al menos 2 caracteres. No importan las tildes ni las mayúsculas."
           >
             {(props) => (
-              <input {...props} className="control" value={escrito} onChange={(e) => setEscrito(e.target.value)} />
+              <input
+                {...props}
+                className="control"
+                value={escrito}
+                onChange={(e) => setEscrito(e.target.value)}
+              />
             )}
           </Campo>
         </div>
@@ -204,7 +219,9 @@ export function GestionarTutoresPage() {
                     <td>
                       {t.nombre}
                       {(t.direccion || t.ciudad) && (
-                        <div className={tabla.secundario}>{[t.direccion, t.ciudad].filter(Boolean).join(', ')}</div>
+                        <div className={tabla.secundario}>
+                          {[t.direccion, t.ciudad].filter(Boolean).join(', ')}
+                        </div>
                       )}
                     </td>
                     <td>
@@ -218,9 +235,11 @@ export function GestionarTutoresPage() {
                       />
                     </td>
                     <td>
-                      {t.mascotasActivas}{' '}
-                      {/* Feature M1-004 */}
-                      <Link to={`/mascotas?q=${encodeURIComponent(t.numeroDocumento)}`} aria-label={`Ver las mascotas de ${t.nombre}`}>
+                      {t.mascotasActivas} {/* Feature M1-004 */}
+                      <Link
+                        to={`/mascotas?q=${encodeURIComponent(t.numeroDocumento)}`}
+                        aria-label={`Ver las mascotas de ${t.nombre}`}
+                      >
                         Mascotas
                       </Link>
                     </td>
@@ -243,7 +262,12 @@ export function GestionarTutoresPage() {
               </tbody>
             </table>
           </div>
-          <Paginacion pagina={datos.pagina} tamanoPagina={datos.tamanoPagina} total={datos.total} onCambiar={setPagina} />
+          <Paginacion
+            pagina={datos.pagina}
+            tamanoPagina={datos.tamanoPagina}
+            total={datos.total}
+            onCambiar={setPagina}
+          />
         </Card>
       )}
 

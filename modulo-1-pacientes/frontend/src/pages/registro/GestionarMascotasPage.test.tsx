@@ -68,14 +68,20 @@ const mascota = (extra: Record<string, unknown> = {}) => ({
 const rutas = (extra: Record<string, any> = {}) => ({
   ...base,
   'GET /api/especies': { status: 200, body: especies },
-  'GET /api/tutores': { status: 200, body: { items: [ana], pagina: 1, tamanoPagina: 10, total: 1 } },
+  'GET /api/tutores': {
+    status: 200,
+    body: { items: [ana], pagina: 1, tamanoPagina: 10, total: 1 },
+  },
   'GET /api/tutores/t-1/mascotas': { status: 200, body: { items: [mascota()] } },
   ...extra,
 });
 const recepcionista = () => sesionDePrueba({ roles: ['RECEPCIONISTA'] });
 const abrir = (sesion = recepcionista(), ruta = '/mascotas') => renderizarApp(ruta, sesion);
 const buscarTutor = async (texto: string) => {
-  await userEvent.type(screen.getByLabelText('Buscar al tutor por nombre, apellido o documento'), texto);
+  await userEvent.type(
+    screen.getByLabelText('Buscar al tutor por nombre, apellido o documento'),
+    texto,
+  );
   await userEvent.click(screen.getByRole('button', { name: 'Buscar tutor' }));
 };
 
@@ -91,7 +97,9 @@ describe('Ficha de la mascota: permisos y lista', () => {
       vi.restoreAllMocks();
       instalarFetch(rutas());
       const { unmount } = abrir(sesionDePrueba({ roles: [rol] }));
-      expect(await screen.findByRole('heading', { name: 'Ficha de la mascota' })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { name: 'Ficha de la mascota' }),
+      ).toBeInTheDocument();
       unmount();
     }
     sessionStorage.clear();
@@ -118,14 +126,19 @@ describe('Ficha de la mascota: permisos y lista', () => {
     const llamadas = instalarFetch(rutas());
     abrir();
     await buscarTutor('a');
-    expect(await screen.findByText('La búsqueda necesita al menos 2 caracteres.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('La búsqueda necesita al menos 2 caracteres.'),
+    ).toBeInTheDocument();
     expect(llamadas.some((l) => l.path === '/api/tutores')).toBe(false);
   });
 
   it('con varios tutores deja elegir uno antes de ver mascotas', async () => {
     instalarFetch(
       rutas({
-        'GET /api/tutores': { status: 200, body: { items: [ana, luis], pagina: 1, tamanoPagina: 10, total: 2 } },
+        'GET /api/tutores': {
+          status: 200,
+          body: { items: [ana, luis], pagina: 1, tamanoPagina: 10, total: 2 },
+        },
       }),
     );
     abrir();
@@ -150,7 +163,10 @@ describe('Ficha de la mascota: permisos y lista', () => {
   it('una mascota fallecida es solo de consulta', async () => {
     instalarFetch(
       rutas({
-        'GET /api/tutores/t-1/mascotas': { status: 200, body: { items: [mascota({ estado: 'FALLECIDA' })] } },
+        'GET /api/tutores/t-1/mascotas': {
+          status: 200,
+          body: { items: [mascota({ estado: 'FALLECIDA' })] },
+        },
       }),
     );
     abrir();
@@ -174,7 +190,10 @@ describe('Ficha de la mascota: registrar y editar', () => {
   it('registra una mascota y muestra el número de historia asignado', async () => {
     const llamadas = instalarFetch(
       rutas({
-        'POST /api/mascotas': { status: 201, body: { mascotaId: 'm-9', numeroHistoria: 'HC-000125', version: 1 } },
+        'POST /api/mascotas': {
+          status: 201,
+          body: { mascotaId: 'm-9', numeroHistoria: 'HC-000125', version: 1 },
+        },
       }),
     );
     abrir();
@@ -188,7 +207,12 @@ describe('Ficha de la mascota: registrar y editar', () => {
     await userEvent.click(within(d).getByRole('button', { name: 'Guardar mascota' }));
     expect(await screen.findByText(/HC-000125/)).toBeInTheDocument();
     const envio = llamadas.find((l) => l.method === 'POST' && l.path === '/api/mascotas')!;
-    expect(envio.body).toMatchObject({ tutorId: 't-1', nombre: 'Luna', especieId: 'e-1', pesoKg: '4.5' });
+    expect(envio.body).toMatchObject({
+      tutorId: 't-1',
+      nombre: 'Luna',
+      especieId: 'e-1',
+      pesoKg: '4.5',
+    });
   });
 
   it('no envía si falta el nombre o la especie', async () => {
@@ -197,33 +221,49 @@ describe('Ficha de la mascota: registrar y editar', () => {
     await buscarTutor('1082345678');
     await screen.findByRole('table', { name: 'Mascotas' });
     await userEvent.click(screen.getByRole('button', { name: 'Nueva mascota' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar mascota' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar mascota' }),
+    );
     expect(await screen.findByText('Escriba el nombre de la mascota.')).toBeInTheDocument();
     expect(screen.getByText('Elija la especie.')).toBeInTheDocument();
     expect(llamadas.some((l) => l.method === 'POST')).toBe(false);
   });
 
   it('edita con la versión que se cargó', async () => {
-    const llamadas = instalarFetch(rutas({ 'PUT /api/mascotas/m-1': { status: 200, body: mascota({ version: 3 }) } }));
+    const llamadas = instalarFetch(
+      rutas({ 'PUT /api/mascotas/m-1': { status: 200, body: mascota({ version: 3 }) } }),
+    );
     abrir();
     await buscarTutor('1082345678');
     await userEvent.click(await screen.findByRole('button', { name: 'Editar a Firulais' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar mascota' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar mascota' }),
+    );
     expect(await screen.findByText('Ficha actualizada.')).toBeInTheDocument();
     const envio = llamadas.find((l) => l.method === 'PUT')!;
-    expect(envio.body).toMatchObject({ version: 2, pesoKg: '12.50', fechaNacimientoEstimada: true });
+    expect(envio.body).toMatchObject({
+      version: 2,
+      pesoKg: '12.50',
+      fechaNacimientoEstimada: true,
+    });
   });
 
   it('ante un conflicto de versión avisa, cierra y recarga', async () => {
     const llamadas = instalarFetch(
       rutas({
-        'PUT /api/mascotas/m-1': error(409, 'VERSION_EN_CONFLICTO', 'Otra persona modificó la ficha.'),
+        'PUT /api/mascotas/m-1': error(
+          409,
+          'VERSION_EN_CONFLICTO',
+          'Otra persona modificó la ficha.',
+        ),
       }),
     );
     abrir();
     await buscarTutor('1082345678');
     await userEvent.click(await screen.findByRole('button', { name: 'Editar a Firulais' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar mascota' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar mascota' }),
+    );
     expect(await screen.findByText('Otra persona modificó la ficha.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(llamadas.filter((l) => l.path === '/api/tutores/t-1/mascotas').length).toBe(2);
@@ -231,12 +271,20 @@ describe('Ficha de la mascota: registrar y editar', () => {
 
   it('muestra el microchip duplicado que informa el servidor', async () => {
     instalarFetch(
-      rutas({ 'PUT /api/mascotas/m-1': error(409, 'MICROCHIP_DUPLICADO', 'Ya existe una mascota con ese microchip.') }),
+      rutas({
+        'PUT /api/mascotas/m-1': error(
+          409,
+          'MICROCHIP_DUPLICADO',
+          'Ya existe una mascota con ese microchip.',
+        ),
+      }),
     );
     abrir();
     await buscarTutor('1082345678');
     await userEvent.click(await screen.findByRole('button', { name: 'Editar a Firulais' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar mascota' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar mascota' }),
+    );
     expect(await screen.findByText('Ya existe una mascota con ese microchip.')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
@@ -256,7 +304,10 @@ describe('Ficha de la mascota: cambiar de tutor', () => {
             total: 1,
           },
         }),
-        'GET /api/tutores/t-1/mascotas': () => ({ status: 200, body: { items: cambiado ? [] : [mascota()] } }),
+        'GET /api/tutores/t-1/mascotas': () => ({
+          status: 200,
+          body: { items: cambiado ? [] : [mascota()] },
+        }),
         'PATCH /api/mascotas/m-1/tutor': () => {
           cambiado = true;
           return {
@@ -264,7 +315,12 @@ describe('Ficha de la mascota: cambiar de tutor', () => {
             body: {
               ...mascota({ tutorId: 't-2', version: 3 }),
               historialDeTutor: [
-                { tutorAnteriorId: 't-1', tutorNuevoId: 't-2', cambiadoPor: 'u-1', cambiadoEn: '2026-12-03T11:00:00-05:00' },
+                {
+                  tutorAnteriorId: 't-1',
+                  tutorNuevoId: 't-2',
+                  cambiadoPor: 'u-1',
+                  cambiadoEn: '2026-12-03T11:00:00-05:00',
+                },
               ],
             },
           };
@@ -273,7 +329,9 @@ describe('Ficha de la mascota: cambiar de tutor', () => {
     );
     abrir();
     await buscarTutor('1082345678');
-    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar el tutor de Firulais' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Cambiar el tutor de Firulais' }),
+    );
     const d = screen.getByRole('dialog');
     await userEvent.type(within(d).getByLabelText('Buscar al tutor nuevo'), 'Luis');
     await userEvent.click(within(d).getByRole('button', { name: 'Buscar tutor' }));
@@ -281,14 +339,19 @@ describe('Ficha de la mascota: cambiar de tutor', () => {
     await userEvent.click(within(d).getByRole('button', { name: 'Pasar a Luis Gómez' }));
     expect(await screen.findByText(/ahora es de Luis Gómez/)).toBeInTheDocument();
     expect(await screen.findByText('Este tutor no tiene mascotas')).toBeInTheDocument();
-    expect(llamadas.find((l) => l.method === 'PATCH')!.body).toEqual({ tutorId: 't-2', version: 2 });
+    expect(llamadas.find((l) => l.method === 'PATCH')!.body).toEqual({
+      tutorId: 't-2',
+      version: 2,
+    });
   });
 
   it('no ofrece al tutor actual como destino', async () => {
     instalarFetch(rutas());
     abrir();
     await buscarTutor('1082345678');
-    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar el tutor de Firulais' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Cambiar el tutor de Firulais' }),
+    );
     const d = screen.getByRole('dialog');
     await userEvent.type(within(d).getByLabelText('Buscar al tutor nuevo'), 'Ana');
     await userEvent.click(within(d).getByRole('button', { name: 'Buscar tutor' }));
@@ -321,7 +384,9 @@ describe('Ficha de la mascota: reglas del formulario', () => {
     );
     expect(Object.keys(e).sort()).toEqual(['fechaNacimiento', 'microchip', 'pesoKg']);
     expect(validarMascota({ ...vacio, pesoKg: '0' }, '2026-12-03').pesoKg).toBeDefined();
-    expect(validarMascota({ ...vacio, pesoKg: '12,5', microchip: '123456789012345' }, '2026-12-03')).toEqual({});
+    expect(
+      validarMascota({ ...vacio, pesoKg: '12,5', microchip: '123456789012345' }, '2026-12-03'),
+    ).toEqual({});
   });
 
   it('el peso viaja como texto con punto y la estimación se descarta sin fecha', () => {

@@ -2,7 +2,13 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { error, instalarFetch, renderizarApp, sesionDePrueba, type PeticionFalsa } from '../../test/helpers';
+import {
+  error,
+  instalarFetch,
+  renderizarApp,
+  sesionDePrueba,
+  type PeticionFalsa,
+} from '../../test/helpers';
 import { validarServicio } from './FormularioDeServicio';
 import { describirCambioPorTamano } from './HistorialDePrecios';
 
@@ -106,9 +112,7 @@ describe('Servicios y tarifas: lista y estados', () => {
     abrir();
     await screen.findByRole('table', { name: 'Servicios' });
     await userEvent.selectOptions(screen.getByLabelText('Categoría'), 'PELUQUERIA');
-    await waitFor(() =>
-      expect(llamadas.at(-1)!.query.get('categoria')).toBe('PELUQUERIA'),
-    );
+    await waitFor(() => expect(llamadas.at(-1)!.query.get('categoria')).toBe('PELUQUERIA'));
     await userEvent.click(screen.getByLabelText('Mostrar archivados'));
     await waitFor(() => expect(llamadas.at(-1)!.query.get('incluirArchivados')).toBe('true'));
     await userEvent.type(screen.getByLabelText('Buscar por código o nombre'), 'zzz');
@@ -172,7 +176,9 @@ describe('US1 · Crear y editar servicios', () => {
       categoriaImpuesto: 'GENERAL',
     });
     expect(typeof envio.body.precioBase).toBe('string');
-    expect(llamadas.filter((l) => l.method === 'GET' && l.path === '/admin/servicios')).toHaveLength(2);
+    expect(
+      llamadas.filter((l) => l.method === 'GET' && l.path === '/admin/servicios'),
+    ).toHaveLength(2);
   });
 
   it('Un servicio de cirugía nace marcado como «requiere consentimiento»; se puede cambiar', async () => {
@@ -199,13 +205,21 @@ describe('US1 · Crear y editar servicios', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar servicio' }));
     await screen.findByText('Servicio creado.');
     const envio = llamadas.find((l) => l.method === 'POST')!;
-    expect(envio.body).toMatchObject({ categoria: 'CIRUGIA', requiereConsentimiento: false, precioBase: '0' });
+    expect(envio.body).toMatchObject({
+      categoria: 'CIRUGIA',
+      requiereConsentimiento: false,
+      precioBase: '0',
+    });
   });
 
   it('Código repetido: muestra «Ya existe un servicio con ese código» y deja la ventana abierta', async () => {
     instalarFetch(
       rutas({
-        'POST /admin/servicios': error(409, 'CODIGO_SERVICIO_DUPLICADO', 'Ya existe un servicio con ese código.'),
+        'POST /admin/servicios': error(
+          409,
+          'CODIGO_SERVICIO_DUPLICADO',
+          'Ya existe un servicio con ese código.',
+        ),
       }),
     );
     abrir();
@@ -232,7 +246,9 @@ describe('US1 · Crear y editar servicios', () => {
     await userEvent.type(d.getByLabelText(/Precio base/), '10.123');
     await userEvent.type(d.getByLabelText('Precio mediano'), '-5');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar servicio' }));
-    expect(await screen.findByText(/de 2 a 20 letras mayúsculas, dígitos o guiones/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/de 2 a 20 letras mayúsculas, dígitos o guiones/i),
+    ).toBeInTheDocument();
     expect(screen.getByText('Escriba el nombre del servicio.')).toBeInTheDocument();
     expect(screen.getByText('De 5 a 480 minutos, en múltiplos de 5.')).toBeInTheDocument();
     expect(screen.getAllByText(/máximo 2 decimales/)).toHaveLength(2);
@@ -242,9 +258,12 @@ describe('US1 · Crear y editar servicios', () => {
   it('un precio rechazado por el servidor se muestra junto al campo', async () => {
     instalarFetch(
       rutas({
-        'POST /admin/servicios': error(400, 'PRECIO_INVALIDO', 'El precio debe ser un decimal >= 0 con máximo 2 decimales.', [
-          { campo: 'precioBase', problema: 'Debe ser un decimal >= 0 con máximo 2 decimales' },
-        ]),
+        'POST /admin/servicios': error(
+          400,
+          'PRECIO_INVALIDO',
+          'El precio debe ser un decimal >= 0 con máximo 2 decimales.',
+          [{ campo: 'precioBase', problema: 'Debe ser un decimal >= 0 con máximo 2 decimales' }],
+        ),
       }),
     );
     abrir();
@@ -255,8 +274,12 @@ describe('US1 · Crear y editar servicios', () => {
     await userEvent.type(d.getByLabelText(/^Nombre/), 'Consulta');
     await userEvent.type(d.getByLabelText(/Precio base/), '100');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar servicio' }));
-    expect(await screen.findByText('Debe ser un decimal >= 0 con máximo 2 decimales')).toBeInTheDocument();
-    expect(screen.getByText('El precio debe ser un decimal >= 0 con máximo 2 decimales.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Debe ser un decimal >= 0 con máximo 2 decimales'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('El precio debe ser un decimal >= 0 con máximo 2 decimales.'),
+    ).toBeInTheDocument();
   });
 
   it('Editar: no deja cambiar el código, precarga los datos y envía todos los campos con la versión', async () => {
@@ -295,18 +318,29 @@ describe('US1 · Crear y editar servicios', () => {
     let lecturas = 0;
     const llamadas = instalarFetch(
       rutas({
-        'GET /admin/servicios': () => (++lecturas === 1 ? pagina([consulta]) : pagina([{ ...consulta, version: 4, precioBase: '70000.00' }])),
-        'PUT /admin/servicios/s-1': error(409, 'VERSION_EN_CONFLICTO', 'Otra persona modificó el recurso; recárguelo y vuelva a intentar.'),
+        'GET /admin/servicios': () =>
+          ++lecturas === 1
+            ? pagina([consulta])
+            : pagina([{ ...consulta, version: 4, precioBase: '70000.00' }]),
+        'PUT /admin/servicios/s-1': error(
+          409,
+          'VERSION_EN_CONFLICTO',
+          'Otra persona modificó el recurso; recárguelo y vuelva a intentar.',
+        ),
       }),
     );
     abrir();
     await screen.findByRole('table', { name: 'Servicios' });
     await userEvent.click(screen.getByRole('button', { name: 'Editar Consulta general' }));
     await userEvent.click(screen.getByRole('button', { name: 'Guardar servicio' }));
-    expect(await screen.findByText('Otra persona modificó el recurso; recárguelo y vuelva a intentar.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Otra persona modificó el recurso; recárguelo y vuelva a intentar.'),
+    ).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await screen.findByText('$ 70.000')).toBeInTheDocument();
-    expect(llamadas.filter((l) => l.method === 'GET' && l.path === '/admin/servicios')).toHaveLength(2);
+    expect(
+      llamadas.filter((l) => l.method === 'GET' && l.path === '/admin/servicios'),
+    ).toHaveLength(2);
   });
 });
 
@@ -337,10 +371,14 @@ describe('US2 · Historial y archivado', () => {
   };
 
   it('Cambio de precio: el historial muestra anterior, nuevo, quién y cuándo en la zona de la clínica', async () => {
-    instalarFetch(rutas({ 'GET /admin/servicios/s-1/historial-precios': { status: 200, body: historial } }));
+    instalarFetch(
+      rutas({ 'GET /admin/servicios/s-1/historial-precios': { status: 200, body: historial } }),
+    );
     abrir(sesionDePrueba({ zonaHoraria: 'America/Bogota' }));
     await screen.findByRole('table', { name: 'Servicios' });
-    await userEvent.click(screen.getByRole('button', { name: 'Historial de precios de Consulta general' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Historial de precios de Consulta general' }),
+    );
     const tabla = await screen.findByRole('table', { name: 'Historial de precios' });
     const filas = within(tabla).getAllByRole('row').slice(1);
     expect(within(filas[0]).getByText('$ 60.000 → $ 65.000')).toBeInTheDocument();
@@ -359,23 +397,33 @@ describe('US2 · Historial y archivado', () => {
     instalarFetch(
       rutas({
         'GET /admin/servicios/s-1/historial-precios': () =>
-          ++intento === 1 ? error(500, 'ERROR_INTERNO', 'Falló el historial.') : { status: 200, body: { items: [] } },
+          ++intento === 1
+            ? error(500, 'ERROR_INTERNO', 'Falló el historial.')
+            : { status: 200, body: { items: [] } },
       }),
     );
     abrir();
     await screen.findByRole('table', { name: 'Servicios' });
-    await userEvent.click(screen.getByRole('button', { name: 'Historial de precios de Consulta general' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Historial de precios de Consulta general' }),
+    );
     expect(await screen.findByText('Falló el historial.')).toBeInTheDocument();
     await userEvent.click(within(dialogo()).getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByText('Este servicio todavía no tiene cambios de precio')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Este servicio todavía no tiene cambios de precio'),
+    ).toBeInTheDocument();
   });
 
   it('Archivar: pide confirmación (es definitivo), envía la versión y recarga', async () => {
     let lecturas = 0;
     const llamadas = instalarFetch(
       rutas({
-        'GET /admin/servicios': () => (++lecturas === 1 ? pagina([consulta, bano]) : pagina([bano])),
-        'PATCH /admin/servicios/s-1/archivar': { status: 200, body: { ...consulta, activo: false, version: 4 } },
+        'GET /admin/servicios': () =>
+          ++lecturas === 1 ? pagina([consulta, bano]) : pagina([bano]),
+        'PATCH /admin/servicios/s-1/archivar': {
+          status: 200,
+          body: { ...consulta, activo: false, version: 4 },
+        },
       }),
     );
     abrir();
@@ -403,16 +451,24 @@ describe('US2 · Historial y archivado', () => {
   it('Archivar con una versión vieja: muestra el aviso del servidor y vuelve a leer', async () => {
     const llamadas = instalarFetch(
       rutas({
-        'PATCH /admin/servicios/s-1/archivar': error(409, 'VERSION_EN_CONFLICTO', 'Otra persona modificó el recurso; recárguelo y vuelva a intentar.'),
+        'PATCH /admin/servicios/s-1/archivar': error(
+          409,
+          'VERSION_EN_CONFLICTO',
+          'Otra persona modificó el recurso; recárguelo y vuelva a intentar.',
+        ),
       }),
     );
     abrir();
     await screen.findByRole('table', { name: 'Servicios' });
     await userEvent.click(screen.getByRole('button', { name: 'Archivar Consulta general' }));
     await userEvent.click(within(dialogo()).getByRole('button', { name: 'Archivar servicio' }));
-    expect(await screen.findByText('Otra persona modificó el recurso; recárguelo y vuelva a intentar.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Otra persona modificó el recurso; recárguelo y vuelva a intentar.'),
+    ).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(llamadas.filter((l) => l.method === 'GET' && l.path === '/admin/servicios')).toHaveLength(2);
+    expect(
+      llamadas.filter((l) => l.method === 'GET' && l.path === '/admin/servicios'),
+    ).toHaveLength(2);
   });
 });
 
@@ -428,7 +484,10 @@ describe('permisos y reglas del formulario', () => {
     instalarFetch(rutas());
     abrir();
     await screen.findByRole('table', { name: 'Servicios' });
-    expect(screen.getByRole('link', { name: 'Servicios y tarifas' })).toHaveAttribute('href', '/configuracion/servicios');
+    expect(screen.getByRole('link', { name: 'Servicios y tarifas' })).toHaveAttribute(
+      'href',
+      '/configuracion/servicios',
+    );
   });
 
   it('validarServicio: duración, importes y código', () => {
@@ -449,15 +508,18 @@ describe('permisos y reglas del formulario', () => {
     for (const duracionMin of ['4', '7', '485', '', 'a', '30.5']) {
       expect(Object.keys(validarServicio({ ...ok, duracionMin }, true))).toEqual(['duracionMin']);
     }
-    for (const duracionMin of ['5', '480']) expect(validarServicio({ ...ok, duracionMin }, true)).toEqual({});
+    for (const duracionMin of ['5', '480'])
+      expect(validarServicio({ ...ok, duracionMin }, true)).toEqual({});
     expect(Object.keys(validarServicio({ ...ok, precioBase: '' }, true))).toEqual(['precioBase']);
-    expect(Object.keys(validarServicio({ ...ok, porTamano: { GRANDE: '1,5', MEDIANO: '' } }, true))).toEqual([
-      'preciosPorTamano.GRANDE',
-    ]);
+    expect(
+      Object.keys(validarServicio({ ...ok, porTamano: { GRANDE: '1,5', MEDIANO: '' } }, true)),
+    ).toEqual(['preciosPorTamano.GRANDE']);
   });
 
   it('describirCambioPorTamano: solo los tamaños que cambiaron', () => {
     expect(describirCambioPorTamano({ GRANDE: '1.00' }, { GRANDE: '1.00' })).toEqual([]);
-    expect(describirCambioPorTamano({ GRANDE: '70000.00' }, {})).toEqual(['Grande: $ 70.000 → precio base']);
+    expect(describirCambioPorTamano({ GRANDE: '70000.00' }, {})).toEqual([
+      'Grande: $ 70.000 → precio base',
+    ]);
   });
 });

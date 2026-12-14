@@ -1,4 +1,5 @@
 // Feature M1-009
+// Feature M2-013
 // Pantalla «Atención clínica» con `fetch` simulado (no contra el backend vivo ni con M0 real):
 // permisos, «Mis borradores» (cargando, vacío, con datos), la apertura con sus reglas (la evolución
 // pide la hospitalización), guardar el borrador con el cuerpo exacto, finalizar (guarda y finaliza),
@@ -130,6 +131,20 @@ describe('Atención clínica: mis borradores y apertura', () => {
       citaId: cita,
       motivo: 'Vómito',
     });
+  });
+
+  it('el enlace de evolución del tablero selecciona EVOLUCION y llena la hospitalización', async () => {
+    instalarFetch({ ...base, 'GET /api/atenciones': { status: 200, body: { items: [] } } });
+    renderizarApp(`/atenciones?mascotaId=${MASCOTA}&hospitalizacionId=${HOSP}`, vet());
+    expect(await screen.findByLabelText(/Tipo de atención/)).toHaveValue('EVOLUCION');
+    expect(screen.getByLabelText(/Hospitalización/)).toHaveValue(HOSP);
+  });
+
+  it('el enlace con solo la mascota selecciona CONSULTA', async () => {
+    instalarFetch({ ...base, 'GET /api/atenciones': { status: 200, body: { items: [] } } });
+    renderizarApp(`/atenciones?mascotaId=${MASCOTA}`, vet());
+    expect(await screen.findByLabelText(/Tipo de atención/)).toHaveValue('CONSULTA');
+    expect(screen.queryByLabelText(/Hospitalización/)).toBeNull();
   });
 
   it('una evolución pide la hospitalización y no se envía sin ella', async () => {

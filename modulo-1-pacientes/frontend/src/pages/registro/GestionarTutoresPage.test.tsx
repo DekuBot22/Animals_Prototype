@@ -2,7 +2,13 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { error, instalarFetch, renderizarApp, sesionDePrueba, type PeticionFalsa } from '../../test/helpers';
+import {
+  error,
+  instalarFetch,
+  renderizarApp,
+  sesionDePrueba,
+  type PeticionFalsa,
+} from '../../test/helpers';
 import { cuerpoDe, validarTutor, type BorradorDeTutor } from './FormularioDeTutor';
 
 const base = {
@@ -106,7 +112,9 @@ describe('Tutores: búsqueda (US1)', () => {
     abrir();
     await screen.findByText('Busque un tutor');
     await buscarTexto('a');
-    expect(await screen.findByText('La búsqueda necesita al menos 2 caracteres.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('La búsqueda necesita al menos 2 caracteres.'),
+    ).toBeInTheDocument();
     expect(llamadas.some((l) => l.path === '/api/tutores')).toBe(false);
   });
 
@@ -146,7 +154,8 @@ describe('Tutores: búsqueda (US1)', () => {
     let intento = 0;
     instalarFetch(
       rutas({
-        'GET /api/tutores': () => (++intento === 1 ? error(500, 'ERROR_INTERNO', 'Falló el servidor.') : pagina([ana])),
+        'GET /api/tutores': () =>
+          ++intento === 1 ? error(500, 'ERROR_INTERNO', 'Falló el servidor.') : pagina([ana]),
       }),
     );
     abrir();
@@ -159,19 +168,26 @@ describe('Tutores: búsqueda (US1)', () => {
 
   it('si el servidor responde BUSQUEDA_MUY_CORTA muestra su mensaje junto al campo', async () => {
     instalarFetch(
-      rutas({ 'GET /api/tutores': () => error(400, 'BUSQUEDA_MUY_CORTA', 'La búsqueda necesita al menos 2 caracteres.') }),
+      rutas({
+        'GET /api/tutores': () =>
+          error(400, 'BUSQUEDA_MUY_CORTA', 'La búsqueda necesita al menos 2 caracteres.'),
+      }),
     );
     abrir();
     await screen.findByText('Busque un tutor');
     await buscarTexto('ab');
-    expect(await screen.findByText('La búsqueda necesita al menos 2 caracteres.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('La búsqueda necesita al menos 2 caracteres.'),
+    ).toBeInTheDocument();
   });
 
   it('pagina: pide la página siguiente', async () => {
     const llamadas = instalarFetch(
       rutas({
         'GET /api/tutores': (p: PeticionFalsa) =>
-          p.query.get('pagina') === '2' ? pagina([empresa], { pagina: 2, total: 21 }) : pagina([ana], { total: 21 }),
+          p.query.get('pagina') === '2'
+            ? pagina([empresa], { pagina: 2, total: 21 })
+            : pagina([ana], { total: 21 }),
       }),
     );
     abrir();
@@ -235,7 +251,9 @@ describe('Tutores: registrar (US1)', () => {
   });
 
   it('la autorización se envía solo si la recepcionista marca la casilla', async () => {
-    const llamadas = instalarFetch(rutas({ 'POST /api/tutores': { status: 201, body: { tutorId: 't-1', version: 1 } } }));
+    const llamadas = instalarFetch(
+      rutas({ 'POST /api/tutores': { status: 201, body: { tutorId: 't-1', version: 1 } } }),
+    );
     abrir();
     const d = await abrirFormulario();
     await llenarPersona(d);
@@ -246,7 +264,9 @@ describe('Tutores: registrar (US1)', () => {
   });
 
   it('Empresa como tutor: con NIT pide la razón social y quita los apellidos; el cuerpo no los envía', async () => {
-    const llamadas = instalarFetch(rutas({ 'POST /api/tutores': { status: 201, body: { tutorId: 't-2', version: 1 } } }));
+    const llamadas = instalarFetch(
+      rutas({ 'POST /api/tutores': { status: 201, body: { tutorId: 't-2', version: 1 } } }),
+    );
     abrir();
     const d = await abrirFormulario();
     expect(within(d).getByLabelText(/Apellidos/)).toBeInTheDocument();
@@ -268,7 +288,9 @@ describe('Tutores: registrar (US1)', () => {
     const d = await abrirFormulario();
     await llenarPersona(d, '12AB');
     await userEvent.click(within(d).getByRole('button', { name: 'Guardar tutor' }));
-    expect(await within(d).findByText(/El número no corresponde al tipo de documento\./)).toBeInTheDocument();
+    expect(
+      await within(d).findByText(/El número no corresponde al tipo de documento\./),
+    ).toBeInTheDocument();
     expect(llamadas.some((l) => l.method === 'POST')).toBe(false);
   });
 
@@ -277,7 +299,10 @@ describe('Tutores: registrar (US1)', () => {
       rutas({
         'POST /api/tutores': () =>
           error(400, 'DOCUMENTO_INVALIDO', 'El número no corresponde al tipo de documento.', [
-            { campo: 'numeroDocumento', problema: 'La cédula de ciudadanía lleva de 5 a 10 dígitos' },
+            {
+              campo: 'numeroDocumento',
+              problema: 'La cédula de ciudadanía lleva de 5 a 10 dígitos',
+            },
           ]),
       }),
     );
@@ -285,8 +310,12 @@ describe('Tutores: registrar (US1)', () => {
     const d = await abrirFormulario();
     await llenarPersona(d);
     await userEvent.click(within(d).getByRole('button', { name: 'Guardar tutor' }));
-    expect(await within(d).findByText('La cédula de ciudadanía lleva de 5 a 10 dígitos')).toBeInTheDocument();
-    expect(within(d).getByText('El número no corresponde al tipo de documento.')).toBeInTheDocument();
+    expect(
+      await within(d).findByText('La cédula de ciudadanía lleva de 5 a 10 dígitos'),
+    ).toBeInTheDocument();
+    expect(
+      within(d).getByText('El número no corresponde al tipo de documento.'),
+    ).toBeInTheDocument();
   });
 
   it('valida correo y teléfono (FR-003) antes de enviar', async () => {
@@ -306,7 +335,11 @@ describe('Tutores: registrar (US1)', () => {
     const llamadas = instalarFetch(
       rutas({
         'POST /api/tutores': () =>
-          error(409, 'DOCUMENTO_DUPLICADO', 'Ya existe un tutor con ese tipo y número de documento.'),
+          error(
+            409,
+            'DOCUMENTO_DUPLICADO',
+            'Ya existe un tutor con ese tipo y número de documento.',
+          ),
         'GET /api/tutores': pagina([ana]),
       }),
     );
@@ -314,9 +347,13 @@ describe('Tutores: registrar (US1)', () => {
     const d = await abrirFormulario();
     await llenarPersona(d);
     await userEvent.click(within(d).getByRole('button', { name: 'Guardar tutor' }));
-    expect(await within(d).findByText('Ya existe un tutor con ese tipo y número de documento.')).toBeInTheDocument();
+    expect(
+      await within(d).findByText('Ya existe un tutor con ese tipo y número de documento.'),
+    ).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: 'Abrir el tutor existente' }));
-    await waitFor(() => expect(screen.getByRole('dialog', { name: /Editar a Ana Pérez/ })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('dialog', { name: /Editar a Ana Pérez/ })).toBeInTheDocument(),
+    );
     expect(llamadas.at(-1)!.query.get('q')).toBe('1082345678');
     expect(within(dialogo()).getByLabelText(/Número de documento/)).toHaveValue('1082345678');
   });
@@ -344,14 +381,21 @@ describe('Tutores: editar (US2)', () => {
 
   it('Retirar autorización: envía el PUT con la versión leída y la autorización en falso', async () => {
     const { llamadas, d } = await abrirEdicion({
-      'PUT /api/tutores/t-1': () => ({ status: 200, body: { ...ana, aceptaRecordatorios: false, version: 4 } }),
+      'PUT /api/tutores/t-1': () => ({
+        status: 200,
+        body: { ...ana, aceptaRecordatorios: false, version: 4 },
+      }),
     });
     await userEvent.click(within(d).getByLabelText(/autoriza expresamente recibir recordatorios/));
     await userEvent.click(within(d).getByRole('button', { name: 'Guardar tutor' }));
     expect(await screen.findByText('Tutor actualizado.')).toBeInTheDocument();
     const put = llamadas.find((l) => l.method === 'PUT')!;
     expect(put.path).toBe('/api/tutores/t-1');
-    expect(put.body).toMatchObject({ aceptaRecordatorios: false, version: 3, numeroDocumento: '1082345678' });
+    expect(put.body).toMatchObject({
+      aceptaRecordatorios: false,
+      version: 3,
+      numeroDocumento: '1082345678',
+    });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -375,7 +419,11 @@ describe('Tutores: editar (US2)', () => {
         return pagina([busquedas > 1 ? tutor('t-1', { version: 4, telefono: '3109999999' }) : ana]);
       },
       'PUT /api/tutores/t-1': () =>
-        error(409, 'VERSION_EN_CONFLICTO', 'Otra persona modificó el recurso; recárguelo y vuelva a intentar.'),
+        error(
+          409,
+          'VERSION_EN_CONFLICTO',
+          'Otra persona modificó el recurso; recárguelo y vuelva a intentar.',
+        ),
     });
     await userEvent.click(within(d).getByRole('button', { name: 'Guardar tutor' }));
     expect(
@@ -383,12 +431,15 @@ describe('Tutores: editar (US2)', () => {
     ).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await screen.findByText('3109999999')).toBeInTheDocument();
-    expect(llamadas.filter((l) => l.method === 'GET' && l.path === '/api/tutores').length).toBeGreaterThan(1);
+    expect(
+      llamadas.filter((l) => l.method === 'GET' && l.path === '/api/tutores').length,
+    ).toBeGreaterThan(1);
   });
 
   it('un tutor que ya no existe (404) muestra el mensaje del servidor dentro de la ventana', async () => {
     const { d } = await abrirEdicion({
-      'PUT /api/tutores/t-1': () => error(404, 'TUTOR_NO_ENCONTRADO', 'El tutor no existe en la clínica.'),
+      'PUT /api/tutores/t-1': () =>
+        error(404, 'TUTOR_NO_ENCONTRADO', 'El tutor no existe en la clínica.'),
     });
     await userEvent.click(within(d).getByRole('button', { name: 'Guardar tutor' }));
     expect(await within(d).findByText('El tutor no existe en la clínica.')).toBeInTheDocument();
@@ -400,7 +451,9 @@ describe('Tutores: editar (US2)', () => {
         error(409, 'DOCUMENTO_DUPLICADO', 'Ya existe un tutor con ese tipo y número de documento.'),
     });
     await userEvent.click(within(d).getByRole('button', { name: 'Guardar tutor' }));
-    expect(await within(d).findByText('Ya existe un tutor con ese tipo y número de documento.')).toBeInTheDocument();
+    expect(
+      await within(d).findByText('Ya existe un tutor con ese tipo y número de documento.'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
@@ -420,7 +473,9 @@ describe('validarTutor y cuerpoDe', () => {
 
   it('acepta un borrador válido y los formatos del backend por tipo', () => {
     expect(validarTutor(ok)).toEqual({});
-    expect(validarTutor({ ...ok, tipoDocumento: 'NIT', numeroDocumento: '900123456', apellidos: '' })).toEqual({});
+    expect(
+      validarTutor({ ...ok, tipoDocumento: 'NIT', numeroDocumento: '900123456', apellidos: '' }),
+    ).toEqual({});
     expect(validarTutor({ ...ok, tipoDocumento: 'CE', numeroDocumento: 'ab12' })).toEqual({});
     expect(validarTutor({ ...ok, telefono: '7654321', email: 'a@b.co' })).toEqual({});
   });
@@ -432,7 +487,9 @@ describe('validarTutor y cuerpoDe', () => {
     ['NIT', '900123456-7'],
     ['PPT', 'AB-123'],
   ])('rechaza %s con %s', (tipoDocumento, numeroDocumento) => {
-    expect(validarTutor({ ...ok, tipoDocumento: tipoDocumento as never, numeroDocumento })).toHaveProperty('numeroDocumento');
+    expect(
+      validarTutor({ ...ok, tipoDocumento: tipoDocumento as never, numeroDocumento }),
+    ).toHaveProperty('numeroDocumento');
   });
 
   it('pide nombres y apellidos a una persona y solo la razón social a una empresa', () => {
@@ -440,7 +497,15 @@ describe('validarTutor y cuerpoDe', () => {
       nombres: 'Escriba los nombres.',
       apellidos: 'Escriba los apellidos.',
     });
-    expect(validarTutor({ ...ok, tipoDocumento: 'NIT', numeroDocumento: '900123456', nombres: '', apellidos: '' })).toEqual({
+    expect(
+      validarTutor({
+        ...ok,
+        tipoDocumento: 'NIT',
+        numeroDocumento: '900123456',
+        nombres: '',
+        apellidos: '',
+      }),
+    ).toEqual({
       nombres: 'Escriba la razón social.',
     });
   });
@@ -457,6 +522,8 @@ describe('validarTutor y cuerpoDe', () => {
       ciudad: undefined,
       aceptaRecordatorios: false,
     });
-    expect(cuerpoDe({ ...ok, tipoDocumento: 'NIT', apellidos: 'Sobrante' })).not.toHaveProperty('apellidos');
+    expect(cuerpoDe({ ...ok, tipoDocumento: 'NIT', apellidos: 'Sobrante' })).not.toHaveProperty(
+      'apellidos',
+    );
   });
 });

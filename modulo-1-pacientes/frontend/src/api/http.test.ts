@@ -9,7 +9,10 @@ describe('cliente HTTP', () => {
   it('agrega Authorization, X-Correlacion-Id y arma la consulta sin vacíos', async () => {
     configurarHttp({ obtenerToken: () => 'tok', alNoAutenticado: () => undefined });
     const llamadas = instalarFetch({ 'GET /admin/x': { status: 200, body: { ok: true } } });
-    const r = await peticion<{ ok: boolean }>('/admin/x', { consulta: { q: 'a', estado: '', pagina: 2 }, sedeId: 's-1' });
+    const r = await peticion<{ ok: boolean }>('/admin/x', {
+      consulta: { q: 'a', estado: '', pagina: 2 },
+      sedeId: 's-1',
+    });
     expect(r.ok).toBe(true);
     expect(llamadas[0].headers.Authorization).toBe('Bearer tok');
     expect(llamadas[0].headers['X-Correlacion-Id']).toMatch(/[0-9a-f-]{36}/);
@@ -27,7 +30,9 @@ describe('cliente HTTP', () => {
 
   it('lee ErrorApi y conserva el mensaje tal cual, con detalles', async () => {
     instalarFetch({
-      'POST /x': error(400, 'DATOS_INVALIDOS', 'Revise los campos marcados.', [{ campo: 'nit', problema: 'Obligatorio' }]),
+      'POST /x': error(400, 'DATOS_INVALIDOS', 'Revise los campos marcados.', [
+        { campo: 'nit', problema: 'Obligatorio' },
+      ]),
     });
     const causa = await peticion('/x', { method: 'POST', body: {} }).catch((e) => e);
     expect(causa).toBeInstanceOf(ErrorApi);
@@ -71,7 +76,9 @@ describe('cliente HTTP', () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('fallo'));
     const deM0 = await peticion('/x', { baseUrl: 'http://localhost:3000' }).catch((e) => e);
     expect(deM0.message).toContain('la plataforma');
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('Bad gateway', { status: 502 }));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('Bad gateway', { status: 502 }),
+    );
     expect(await peticion('/x').catch((e) => e)).toMatchObject({ codigoError: 'SIN_CONEXION' });
   });
 

@@ -3,7 +3,11 @@
 // número de historia y el cambio queda en el historial; Agenda recibe el aviso (para avisar al
 // tutor nuevo y no al anterior). Solo recepción y administración.
 import { FormEvent, useState } from 'react';
-import { cambiarTutorDeMascota, type MascotaApi, type MascotaConHistorialApi } from '../../api/mascotas';
+import {
+  cambiarTutorDeMascota,
+  type MascotaApi,
+  type MascotaConHistorialApi,
+} from '../../api/mascotas';
 import { buscarTutores, type TutorApi } from '../../api/tutores';
 import { ErrorApi, mensajeDe } from '../../api/http';
 import { Button } from '../../components/ui/Button';
@@ -26,7 +30,13 @@ interface Props {
   onConflicto(mensaje: string): Promise<void>;
 }
 
-export function CambiarTutorDeMascota({ mascota, tutorActualId, onCerrar, onCambiado, onConflicto }: Props) {
+export function CambiarTutorDeMascota({
+  mascota,
+  tutorActualId,
+  onCerrar,
+  onCambiado,
+  onConflicto,
+}: Props) {
   const [escrito, setEscrito] = useState('');
   const [errorBusqueda, setErrorBusqueda] = useState<string | null>(null);
   const [buscando, setBuscando] = useState(false);
@@ -89,7 +99,12 @@ export function CambiarTutorDeMascota({ mascota, tutorActualId, onCerrar, onCamb
       onCerrar={onCerrar}
     >
       <div className={pantalla.formulario}>
-        <form className={pantalla.filtros} onSubmit={buscar} role="search" aria-label="Buscar el tutor nuevo">
+        <form
+          className={pantalla.filtros}
+          onSubmit={buscar}
+          role="search"
+          aria-label="Buscar el tutor nuevo"
+        >
           <div className={styles.buscador}>
             <Campo
               etiqueta="Buscar al tutor nuevo"
@@ -97,7 +112,12 @@ export function CambiarTutorDeMascota({ mascota, tutorActualId, onCerrar, onCamb
               ayuda="Nombre, apellido o documento; al menos 2 caracteres."
             >
               {(props) => (
-                <input {...props} className="control" value={escrito} onChange={(e) => setEscrito(e.target.value)} />
+                <input
+                  {...props}
+                  className="control"
+                  value={escrito}
+                  onChange={(e) => setEscrito(e.target.value)}
+                />
               )}
             </Campo>
           </div>
@@ -133,7 +153,9 @@ export function CambiarTutorDeMascota({ mascota, tutorActualId, onCerrar, onCamb
             </ul>
           ))}
 
-        {error && <Notice variant="danger" title="No se pudo cambiar el tutor" description={error} />}
+        {error && (
+          <Notice variant="danger" title="No se pudo cambiar el tutor" description={error} />
+        )}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <Button variant="secondary" onClick={onCerrar}>
             Cancelar

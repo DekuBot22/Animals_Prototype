@@ -86,7 +86,9 @@ export function AccesoPage() {
         </div>
 
         {estado === 'canjeando' && <Cargando texto="Iniciando su sesión…" />}
-        {estado === 'redirigiendo' && !aviso && <Cargando texto="Llevándolo al inicio de sesión…" />}
+        {estado === 'redirigiendo' && !aviso && (
+          <Cargando texto="Llevándolo al inicio de sesión…" />
+        )}
         {(estado === 'aviso' || aviso) && estado !== 'error' && (
           <>
             <Notice variant="warning" title="Sesión cerrada" description={aviso ?? undefined} />

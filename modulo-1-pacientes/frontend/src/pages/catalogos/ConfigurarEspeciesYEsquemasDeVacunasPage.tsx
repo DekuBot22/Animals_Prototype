@@ -2,7 +2,13 @@
 // Pantalla «Especies y vacunas» (/configuracion/especies): catálogo de especies y razas (US1) y
 // esquema de vacunación por especie (US2). Solo la ve el administrador de la clínica.
 import { useCallback, useEffect, useState } from 'react';
-import { actualizarEspecie, actualizarRaza, listarEspecies, type EspecieApi, type RazaApi } from '../../api/catalogos';
+import {
+  actualizarEspecie,
+  actualizarRaza,
+  listarEspecies,
+  type EspecieApi,
+  type RazaApi,
+} from '../../api/catalogos';
 import { mensajeDe } from '../../api/http';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -33,7 +39,9 @@ export function ConfigurarEspeciesYEsquemasDeVacunasPage() {
       const { items } = await listarEspecies();
       setEspecies(items);
       setSeleccionId((actual) =>
-        actual && items.some((e) => e.especieId === actual) ? actual : (items[0]?.especieId ?? null),
+        actual && items.some((e) => e.especieId === actual)
+          ? actual
+          : (items[0]?.especieId ?? null),
       );
     } catch (causa) {
       setErrorCarga(mensajeDe(causa));
@@ -65,8 +73,15 @@ export function ConfigurarEspeciesYEsquemasDeVacunasPage() {
     try {
       if ('especie' in destino) {
         const e = destino.especie;
-        await actualizarEspecie(e.especieId, { nombre: e.nombre, activa: !e.activa, version: e.version });
-        setAviso({ tipo: 'success', texto: e.activa ? 'Especie desactivada.' : 'Especie reactivada.' });
+        await actualizarEspecie(e.especieId, {
+          nombre: e.nombre,
+          activa: !e.activa,
+          version: e.version,
+        });
+        setAviso({
+          tipo: 'success',
+          texto: e.activa ? 'Especie desactivada.' : 'Especie reactivada.',
+        });
       } else {
         const r = destino.raza;
         await actualizarRaza(r.razaId, { nombre: r.nombre, activa: !r.activa, version: r.version });
@@ -88,11 +103,15 @@ export function ConfigurarEspeciesYEsquemasDeVacunasPage() {
             Especies y razas que se pueden registrar y esquema de vacunación de cada especie.
           </p>
         </div>
-        <Button onClick={() => setVentana({ tipo: 'especie', especie: null })}>Nueva especie</Button>
+        <Button onClick={() => setVentana({ tipo: 'especie', especie: null })}>
+          Nueva especie
+        </Button>
       </div>
 
       {aviso && <Notice variant={aviso.tipo} title={aviso.texto} />}
-      {errorAccion && <Notice variant="danger" title="No se pudo completar la acción" description={errorAccion} />}
+      {errorAccion && (
+        <Notice variant="danger" title="No se pudo completar la acción" description={errorAccion} />
+      )}
 
       {errorCarga ? (
         <ErrorDeCarga mensaje={errorCarga} onReintentar={() => void cargar()} />
@@ -127,7 +146,15 @@ export function ConfigurarEspeciesYEsquemasDeVacunasPage() {
                       <td>
                         <button
                           type="button"
-                          style={{ background: "none", border: 0, padding: 0, font: "inherit", color: "inherit", fontWeight: 600, cursor: "pointer" }}
+                          style={{
+                            background: 'none',
+                            border: 0,
+                            padding: 0,
+                            font: 'inherit',
+                            color: 'inherit',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
                           aria-pressed={e.especieId === seleccionId}
                           onClick={() => setSeleccionId(e.especieId)}
                         >
@@ -137,7 +164,10 @@ export function ConfigurarEspeciesYEsquemasDeVacunasPage() {
                       <td>{e.codigo}</td>
                       <td>{e.razas.filter((r) => r.activa).length}</td>
                       <td>
-                        <Pill label={e.activa ? 'Activa' : 'Inactiva'} variant={e.activa ? 'success' : 'neutral'} />
+                        <Pill
+                          label={e.activa ? 'Activa' : 'Inactiva'}
+                          variant={e.activa ? 'success' : 'neutral'}
+                        />
                       </td>
                       <td>
                         <div className={styles.acciones} onClick={(ev) => ev.stopPropagation()}>
@@ -169,7 +199,10 @@ export function ConfigurarEspeciesYEsquemasDeVacunasPage() {
               <Card>
                 <div className={pantalla.cabecera}>
                   <h2 className={pantalla.subtitulo}>Razas de {seleccionada.nombre}</h2>
-                  <Button variant="secondary" onClick={() => setVentana({ tipo: 'raza', raza: null })}>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setVentana({ tipo: 'raza', raza: null })}
+                  >
                     Nueva raza
                   </Button>
                 </div>
@@ -190,7 +223,10 @@ export function ConfigurarEspeciesYEsquemasDeVacunasPage() {
                           <tr key={r.razaId} className={r.activa ? '' : tabla.inactiva}>
                             <td>{r.nombre}</td>
                             <td>
-                              <Pill label={r.activa ? 'Activa' : 'Inactiva'} variant={r.activa ? 'success' : 'neutral'} />
+                              <Pill
+                                label={r.activa ? 'Activa' : 'Inactiva'}
+                                variant={r.activa ? 'success' : 'neutral'}
+                              />
                             </td>
                             <td>
                               <div className={styles.acciones}>
@@ -219,7 +255,9 @@ export function ConfigurarEspeciesYEsquemasDeVacunasPage() {
               </Card>
 
               <Card>
-                <h2 className={pantalla.subtitulo}>Esquema de vacunación de {seleccionada.nombre}</h2>
+                <h2 className={pantalla.subtitulo}>
+                  Esquema de vacunación de {seleccionada.nombre}
+                </h2>
                 <EsquemaDeVacunacionEditor especie={seleccionada} />
               </Card>
             </>
