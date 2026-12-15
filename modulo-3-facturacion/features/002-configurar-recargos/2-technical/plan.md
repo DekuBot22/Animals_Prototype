@@ -1,3 +1,4 @@
+<!-- Feature M3-002 -->
 # Implementation Plan: Configurar recargos
 
 **Date**: 2026-11-26  
@@ -185,9 +186,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M3-002-configurar-recargos` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_configurar_recargos` con `regla_recargo` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/configuracion.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M3-002-configurar-recargos` desde `develop` — La rama corresponde a Jorge y queda fuera del encargo.
+- [x] T002 Migración Prisma `<fecha>_configurar_recargos` con `regla_recargo` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — El orquestador aplicó las tres migraciones de M3 en una base nueva de PostgreSQL 16 el 14-dic-2026, con `pruebas-reales.ps1`. La integración de M3 dio 35 de 35.
+- [x] T003 Registrar en `src/infrastructure/config/configuracion.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -199,10 +200,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/configuracion/`: `ReglaRecargo` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `RECARGO_INVALIDO` → 400. Reutiliza `PORCENTAJE_INVALIDO` (M3-001)
-- [ ] T006 Puerto de entrada `ConfigurarRecargosUseCase` y puertos de salida (acceso a datos de `regla_recargo`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/configuracion/`: `ReglaRecargo` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `RECARGO_INVALIDO` → 400. Reutiliza `PORCENTAJE_INVALIDO` (M3-001)
+- [x] T006 Puerto de entrada `ConfigurarRecargosUseCase` y puertos de salida (acceso a datos de `regla_recargo`)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — El orquestador verificó el aislamiento con PostgreSQL 16 el 14-dic-2026.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -216,21 +217,21 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Nocturno»: dado recargo nocturno de 30 % de 19:00 a 07:00 para `CONSULTA` y `URGENCIA`, cuando se registra una urgencia iniciada a las 22:55, entonces el cargo del servicio lleva 30 % de recargo (`test/e2e/configurar-recargos.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Ambos»: dado nocturno 30 % y festivo 25 %, cuando llega una urgencia de las 23:00 de un festivo, entonces se aplica 30 % (el mayor), no 55 % (`test/e2e/configurar-recargos.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Categoría excluida»: dado recargo solo para `URGENCIA`, cuando llega una vacunación de noche, entonces no lleva recargo (`test/e2e/configurar-recargos.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Horas inválidas»: dado un horario de 19:00 a 19:00, cuando se guarda, entonces se rechaza con `RECARGO_INVALIDO` (`test/e2e/configurar-recargos.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Desactivar»: dado un recargo nocturno activo, cuando el administrador lo desactiva, entonces deja de aplicarse a los cargos nuevos y los ya registrados no cambian (`test/e2e/configurar-recargos.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/configuracion/configurar-recargos.service.spec.ts`)
-- [ ] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/configuracion/configurar-recargos.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Nocturno»: dado recargo nocturno de 30 % de 19:00 a 07:00 para `CONSULTA` y `URGENCIA`, cuando se registra una urgencia iniciada a las 22:55, entonces el cargo del servicio lleva 30 % de recargo (`test/e2e/configurar-recargos.e2e-spec.ts`) — Verificado con FR-003 y simulación hasta M3-004.
+- [x] T009 [P] [US1] Prueba «Ambos»: dado nocturno 30 % y festivo 25 %, cuando llega una urgencia de las 23:00 de un festivo, entonces se aplica 30 % (el mayor), no 55 % (`test/e2e/configurar-recargos.e2e-spec.ts`) — Verificado con FR-003 y simulación hasta M3-004.
+- [x] T010 [P] [US1] Prueba «Categoría excluida»: dado recargo solo para `URGENCIA`, cuando llega una vacunación de noche, entonces no lleva recargo (`test/e2e/configurar-recargos.e2e-spec.ts`) — Verificado con FR-003 y simulación hasta M3-004.
+- [x] T011 [P] [US1] Prueba «Horas inválidas»: dado un horario de 19:00 a 19:00, cuando se guarda, entonces se rechaza con `RECARGO_INVALIDO` (`test/e2e/configurar-recargos.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Desactivar»: dado un recargo nocturno activo, cuando el administrador lo desactiva, entonces deja de aplicarse a los cargos nuevos y los ya registrados no cambian (`test/e2e/configurar-recargos.e2e-spec.ts`) — Verificado con FR-003 y simulación. T024 cubre la persistencia pendiente.
+- [x] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/configuracion/configurar-recargos.service.spec.ts`)
+- [x] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/configuracion/configurar-recargos.repository.spec.ts`) — El orquestador la corrió con PostgreSQL 16 el 14-dic-2026: 5 de 5. Si se quita la `version` del `where` al editar, falla «Dos PUT simultáneos al editar».
 
 ### Implementation for User Story 1
 
-- [ ] T015 [US1] `GET /admin/recargos` (Reglas configuradas): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T016 [US1] `PUT /admin/recargos/{tipo}` (Crea o actualiza la regla `NOCTURNO` o `FESTIVO`): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `RECARGO_INVALIDO`, `PORCENTAJE_INVALIDO`, `VERSION_EN_CONFLICTO`
-- [ ] T017 [US1] Servicio de dominio puro `CalculadoraRecargo` (fecha y hora local, festivos, domingo, horario que cruza medianoche, regla del mayor) con pruebas de borde a las 06:59, 07:00, 18:59 y 19:00
-- [ ] T018 [US1] Puerto `CalendarioFestivosPort` con adaptador que responde "no festivo"; M3-003 lo reemplaza por el adaptador sobre `festivo`
-- [ ] T019 [US1] Pantalla «Recargos nocturno y festivo» (`/configuracion/recargos`) en `frontend/src/pages/configuracion/ConfigurarRecargosPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T015 [US1] `GET /admin/recargos` (Reglas configuradas): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T016 [US1] `PUT /admin/recargos/{tipo}` (Crea o actualiza la regla `NOCTURNO` o `FESTIVO`): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `RECARGO_INVALIDO`, `PORCENTAJE_INVALIDO`, `VERSION_EN_CONFLICTO`
+- [x] T017 [US1] Servicio de dominio puro `CalculadoraRecargo` (fecha y hora local, festivos, domingo, horario que cruza medianoche, regla del mayor) con pruebas de borde a las 06:59, 07:00, 18:59 y 19:00
+- [x] T018 [US1] Puerto `CalendarioFestivosPort` con adaptador que responde "no festivo"; M3-003 lo reemplaza por el adaptador sobre `festivo`
+- [x] T019 [US1] Pantalla «Recargos nocturno y festivo» (`/configuracion/recargos`) en `frontend/src/pages/configuracion/ConfigurarRecargosPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica — El orquestador la verificó el 14-dic-2026: build de Vite y Vitest 54 de 54. La ruptura de la recarga por conflicto falla en Vitest.
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -244,11 +245,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T020 [P] [US2] Prueba «Simulación»: dado nocturno de 19:00 a 07:00, cuando se simula el martes a las 06:30 para `CONSULTA`, entonces responde `NOCTURNO` 30 % (`test/e2e/configurar-recargos.e2e-spec.ts`)
+- [x] T020 [P] [US2] Prueba «Simulación»: dado nocturno de 19:00 a 07:00, cuando se simula el martes a las 06:30 para `CONSULTA`, entonces responde `NOCTURNO` 30 % (`test/e2e/configurar-recargos.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T021 [US2] `GET /admin/recargos/simulacion` (Qué recargo aplicaría): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`
+- [x] T021 [US2] `GET /admin/recargos/simulacion` (Qué recargo aplicaría): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -258,9 +259,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T022 Cubrir con prueba y código: Los recargos no aplican a productos ni a estancias.
-- [ ] T023 Cubrir con prueba y código: Un horario nocturno puede cruzar la medianoche (19:00 a 07:00).
-- [ ] T024 Cubrir con prueba y código: Cambiar o desactivar una regla no altera cargos ya registrados.
+- [x] T022 Cubrir con prueba y código: Los recargos no aplican a productos ni a estancias. — Verificados el contrato de entrada y el rechazo previo al cálculo. M3-004 deberá omitir la llamada.
+- [x] T023 Cubrir con prueba y código: Un horario nocturno puede cruzar la medianoche (19:00 a 07:00).
+- [ ] T024 Cubrir con prueba y código: Cambiar o desactivar una regla no altera cargos ya registrados. — El resultado previo se conserva al editar y desactivar. Falta comprobar el cargo almacenado en M3-004.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -268,11 +269,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T025 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T026 Verificar NFR-001 — Exactitud: el cálculo usa la zona horaria de la clínica que trae el aviso, nunca la del servidor. — *técnico*: `zonaHoraria` del sobre del evento
-- [ ] T027 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T028 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-002-configurar-recargos.md` con `docs/test-case-template.md`
-- [ ] T029 Revisar la marca `// Feature M3-002` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T025 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T026 Verificar NFR-001 — Exactitud: el cálculo usa la zona horaria de la clínica que trae el aviso, nunca la del servidor. — *técnico*: `zonaHoraria` del sobre del evento — Verificadas la zona explícita de FR-003 y la del token. M3-004 aportará el sobre.
+- [ ] T027 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature — En la calculadora hubo 1.440 aciertos y cero sumas. Falta medir sobre cargos de M3-004.
+- [x] T028 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-002-configurar-recargos.md` con `docs/test-case-template.md`
+- [x] T029 Revisar la marca `// Feature M3-002` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -305,3 +306,24 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+
+### Decisión de diseño (por confirmar con el equipo)
+
+1. Las horas locales tienen formato `HH:MM`, de 00:00 a 23:59. El inicio se incluye y el fin se excluye. Si la franja cruza medianoche se acepta desde el inicio o antes del fin. De 19:00 a 07:00 aplican 06:59 y 19:00. Quedan fuera 07:00 y 18:59.
+2. El festivo cubre todo el día local si lo indica `CalendarioFestivosPort` o si es domingo local con `incluyeDomingos`. El adaptador provisional devolvía falso hasta M3-003, que lo reemplazó por la consulta de `festivo`. Las pruebas usan un doble.
+3. Gana el mayor porcentaje sin sumar. En empate se informa `NOCTURNO`. Una regla activa del 0 % conserva su tipo.
+4. El PUT devuelve 400 `DATOS_INVALIDOS` por tipo desconocido, campos ausentes o ajenos, formato de hora incorrecto o categoría ajena a las nueve de M1 ([contrato](../../../../docs/contratos-integracion.md), línea 72). Horas iguales y categorías vacías o repetidas producen `RECARGO_INVALIDO`. Porcentaje fuera de 0 a 100 o con más de dos decimales produce `PORCENTAJE_INVALIDO`.
+5. La creación omite `version`. La edición requiere la versión vigente. Un desacuerdo o una creación concurrente perdida devuelve 409 `VERSION_EN_CONFLICTO`. La auditoría usa la hora de PostgreSQL.
+6. GET lista solo las reglas existentes, de cero a dos, con versión y porcentaje en texto de dos decimales. No hay siembra.
+7. La simulación exige fecha y hora con desplazamiento y categoría válida de M1. Usa la zona del token, sin escrituras. Devuelve tipo y porcentaje o `{ "tipo": null, "porcentaje": "0.00" }`. Una entrada inválida devuelve 400 `DATOS_INVALIDOS`.
+8. `RecargosService.recargo(clinicaId, categoriaServicio, instante, zonaHoraria, tx?)` recibe la zona del sobre de M3-004 y devuelve tipo y porcentaje Decimal o `null`. Reutiliza la transacción del llamador para reglas y calendario. La simulación llama al mismo servicio.
+9. Hasta M3-004 se verifican T008 a T010, T012 y T024 con el servicio y la simulación. Solo se admiten categorías de servicios de M1. Productos y estancias quedan fuera del cálculo.
+10. La pantalla «Recargos nocturno y festivo» en `/configuracion/recargos` es exclusiva de `ADMIN_CLINICA`. Tiene un formulario por regla y un bloque de simulación.
+11. El `PUT` responde 200 con la regla guardada, incluidos `tipo` y `version`. Solo se exponen los campos propios de cada tipo.
+12. El `GET` presenta primero la regla `NOCTURNO` y después la `FESTIVO`.
+13. El simulador de la pantalla convierte la fecha y hora local elegida a un instante en la zona de la clínica:
+    - una hora que no existe por cambio de hora se marca como error del campo;
+    - una hora repetida usa la primera ocurrencia, lo que no cambia el recargo, porque depende solo de la fecha y la hora locales;
+    - si el desfase histórico de la zona tiene segundos, envía el mismo instante en UTC (`Z`).
+14. Una `version` 0, negativa o mayor o igual a 2147483647 responde 409 `VERSION_EN_CONFLICTO`, no 400, igual que el emisor de M3-001.
+15. Un porcentaje que no es texto decimal simple (`"1e1"`, `"30."`, un número JSON) responde 400 `DATOS_INVALIDOS`. Un porcentaje bien escrito pero fuera de 0 a 100 o con más de 2 decimales responde 400 `PORCENTAJE_INVALIDO`. Es el criterio de las tarifas de M3-001.

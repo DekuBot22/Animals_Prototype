@@ -1,4 +1,7 @@
 // Feature BASE
+// Feature M3-001
+// Feature M3-002
+// Feature M3-003
 generator client {
   provider = "prisma-client-js"
 }
@@ -33,4 +36,96 @@ model EventoProcesado {
   procesadoEn DateTime @default(now()) @map("procesado_en") @db.Timestamptz(6)
 
   @@map("evento_procesado")
+}
+
+model ConfiguracionFiscal {
+  clinicaId                    String   @id @map("clinica_id") @db.Uuid
+  razonSocial                  String   @map("razon_social")
+  nit                          String
+  digitoVerificacion           String   @map("digito_verificacion")
+  responsableIva               Boolean  @map("responsable_iva")
+  direccion                    String
+  ciudad                       String
+  telefono                     String
+  email                        String
+  facturacionElectronicaActiva Boolean  @map("facturacion_electronica_activa")
+  ambiente                     String
+  version                      Int      @default(1)
+  creadoPor                    String   @map("creado_por") @db.Uuid
+  creadoEn                     DateTime @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor               String   @map("actualizado_por") @db.Uuid
+  actualizadoEn                DateTime @map("actualizado_en") @db.Timestamptz(6)
+
+  @@map("configuracion_fiscal")
+}
+
+model TarifaImpuesto {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicaId      String   @map("clinica_id") @db.Uuid
+  categoria      String
+  porcentaje     Decimal  @db.Decimal(5, 2)
+  vigenteDesde   DateTime @map("vigente_desde") @db.Date
+  creadoPor      String   @map("creado_por") @db.Uuid
+  creadoEn       DateTime @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor String   @map("actualizado_por") @db.Uuid
+  actualizadoEn  DateTime @map("actualizado_en") @db.Timestamptz(6)
+
+  @@unique([clinicaId, categoria, vigenteDesde])
+  @@map("tarifa_impuesto")
+}
+
+model ResolucionNumeracion {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicaId        String    @map("clinica_id") @db.Uuid
+  tipoDocumento    String    @map("tipo_documento")
+  prefijo          String
+  numeroResolucion String?   @map("numero_resolucion")
+  fechaResolucion  DateTime? @map("fecha_resolucion") @db.Date
+  rangoDesde       BigInt    @map("rango_desde")
+  rangoHasta       BigInt    @map("rango_hasta")
+  vigenteDesde     DateTime? @map("vigente_desde") @db.Date
+  vigenteHasta     DateTime? @map("vigente_hasta") @db.Date
+  claveTecnica     String?   @map("clave_tecnica")
+  ultimoNumero     BigInt    @map("ultimo_numero")
+  activa           Boolean   @default(true)
+  creadoPor        String    @map("creado_por") @db.Uuid
+  creadoEn         DateTime  @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor   String    @map("actualizado_por") @db.Uuid
+  actualizadoEn    DateTime  @map("actualizado_en") @db.Timestamptz(6)
+
+  @@index([clinicaId, tipoDocumento, creadoEn(sort: Desc)], map: "idx_resolucion_numeracion_clinica_tipo_creacion")
+  @@map("resolucion_numeracion")
+}
+
+model ReglaRecargo {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicaId          String    @map("clinica_id") @db.Uuid
+  tipo               String
+  porcentaje         Decimal   @db.Decimal(5, 2)
+  horaInicio         DateTime? @map("hora_inicio") @db.Time(6)
+  horaFin            DateTime? @map("hora_fin") @db.Time(6)
+  incluyeDomingos    Boolean?  @map("incluye_domingos")
+  categoriasServicio String[]  @map("categorias_servicio")
+  activa             Boolean
+  version            Int       @default(1)
+  creadoPor          String    @map("creado_por") @db.Uuid
+  creadoEn           DateTime  @map("creado_en") @db.Timestamptz(6)
+  actualizadoPor     String    @map("actualizado_por") @db.Uuid
+  actualizadoEn      DateTime  @map("actualizado_en") @db.Timestamptz(6)
+
+  @@unique([clinicaId, tipo])
+  @@map("regla_recargo")
+}
+
+model Festivo {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicaId String   @map("clinica_id") @db.Uuid
+  fecha     DateTime @db.Date
+  nombre    String
+  origen    String
+  creadoPor String   @map("creado_por") @db.Uuid
+  creadoEn  DateTime @map("creado_en") @db.Timestamptz(6)
+
+  @@unique([clinicaId, fecha])
+  @@map("festivo")
 }

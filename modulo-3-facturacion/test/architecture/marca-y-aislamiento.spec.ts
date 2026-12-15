@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M3-001
 // Regla 8 (cada archivo empieza con la marca de feature) y aislamiento por clínica.
 import { leerFuentes, sinComentarios } from '../support/fuentes';
 
@@ -18,9 +19,10 @@ describe('marca de feature', () => {
     expect(sinMarca).toEqual([]);
   });
 
-  it('los archivos de la base llevan exactamente "Feature BASE" (las features usarán "Feature MN-NNN")', () => {
+  it('los archivos de la base llevan "Feature BASE"; los demás, la marca de una feature de M3 (Feature M3-NNN)', () => {
     const noBase = archivos
       .filter((f) => !f.texto.startsWith('// Feature BASE'))
+      .filter((f) => !/^\/\/ Feature M3-\d{3}(\s|$)/.test(f.texto.split(/\r?\n/, 1)[0]))
       .map((f) => f.ruta);
     expect(noBase).toEqual([]);
   });

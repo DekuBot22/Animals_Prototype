@@ -1,3 +1,4 @@
+<!-- Feature M3-001 -->
 # Implementation Plan: Configurar impuestos y facturación
 
 **Date**: 2026-11-26  
@@ -115,7 +116,7 @@ frontend/
 |---|---|---|
 | clinica_id | uuid | PK |
 | razon_social | text |  |
-| nit | text | Solo dígitos |
+| nit | text | De 1 a 15 dígitos, con el primero distinto de cero |
 | digito_verificacion | text | Módulo 11 de la DIAN |
 | responsable_iva | bool | Si es `false`, todo se liquida al 0 % |
 | direccion, ciudad, telefono, email | text |  |
@@ -175,7 +176,7 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 
 **Roles**: `ADMIN_CLINICA` · **Historia**: US1
 
-**Respuesta**: 200 con `version`; 404 si no existe aún
+**Respuesta** 200 con `version`. Si la clínica aún carece de emisor, 404 `CONFIGURACION_FISCAL_NO_ENCONTRADA`.
 
 ### `PUT /admin/configuracion-fiscal` — Crea o actualiza el emisor
 
@@ -235,10 +236,11 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 |---|---|---|---|
 | tipoDocumento | enum | Sí | `FACTURA` \| `NOTA_CREDITO` |
 | prefijo | string | Sí |  |
-| numeroResolucion, fechaResolucion |  | Si es FACTURA |  |
+| numeroResolucion | string | Si es FACTURA | De 1 a 20 dígitos |
+| fechaResolucion | date | Si es FACTURA |  |
 | rangoDesde, rangoHasta | int | Sí |  |
-| vigenteDesde, vigenteHasta | date | Sí |  |
-| claveTecnica | string | Si hay facturación electrónica |  |
+| vigenteDesde, vigenteHasta | date | Si es FACTURA | El inicio, si llega, debe ser hoy o anterior. El fin, si llega, debe ser hoy o posterior. |
+| claveTecnica | string | Si es FACTURA y hay facturación electrónica | De 1 a 200 caracteres, sin espacios al inicio ni al final |
 
 **Respuesta**: 201 `{ resolucionId }`
 
@@ -252,6 +254,7 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 | codigoError | HTTP | Mensaje |
 |---|---|---|
 | `CONFIGURACION_FISCAL_INCOMPLETA` | 409 | Faltan los datos del emisor, la numeración vigente o las tarifas de impuesto. |
+| `CONFIGURACION_FISCAL_NO_ENCONTRADA` | 404 | La clínica aún no tiene datos del emisor configurados. |
 | `DATOS_INVALIDOS` | 400 | Uno o más datos no cumplen las reglas; revise los campos marcados. |
 | `NIT_INVALIDO` | 400 | El NIT o su dígito de verificación no son válidos. |
 | `PORCENTAJE_INVALIDO` | 400 | El porcentaje debe estar entre 0 y 100 con máximo 2 decimales. |
@@ -266,9 +269,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M3-001-configurar-impuestos-y-facturacion` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_configurar_impuestos_y_facturacion` con `configuracion_fiscal`, `tarifa_impuesto`, `resolucion_numeracion` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/configuracion.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M3-001-configurar-impuestos-y-facturacion` desde `develop` — La rama la maneja Jorge.
+- [x] T002 Migración Prisma `<fecha>_configurar_impuestos_y_facturacion` con `configuracion_fiscal`, `tarifa_impuesto`, `resolucion_numeracion` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — El orquestador aplicó las dos migraciones de M3 en una base creada desde cero con PostgreSQL 16 el 14-dic-2026 (`pruebas-reales.ps1`, integración de M3: 30 de 30).
+- [x] T003 Registrar en `src/infrastructure/config/configuracion.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -280,10 +283,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/configuracion/`: `ConfiguracionFiscal`, `TarifaImpuesto`, `Numeracion` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `NIT_INVALIDO` → 400, `PORCENTAJE_INVALIDO` → 400, `VIGENCIA_INVALIDA` → 400, `RESOLUCION_INVALIDA` → 400, `CONFIGURACION_FISCAL_INCOMPLETA` → 409, `SIN_RESOLUCION_VIGENTE` → 409
-- [ ] T006 Puerto de entrada `ConfigurarImpuestosYFacturacionUseCase` y puertos de salida (acceso a datos de `configuracion_fiscal`, `tarifa_impuesto`, `resolucion_numeracion`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/configuracion/`: `ConfiguracionFiscal`, `TarifaImpuesto`, `Numeracion` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `NIT_INVALIDO` → 400, `PORCENTAJE_INVALIDO` → 400, `VIGENCIA_INVALIDA` → 400, `RESOLUCION_INVALIDA` → 400, `CONFIGURACION_FISCAL_INCOMPLETA` → 409, `SIN_RESOLUCION_VIGENTE` → 409
+- [x] T006 Puerto de entrada `ConfigurarImpuestosYFacturacionUseCase` y puertos de salida (acceso a datos de `configuracion_fiscal`, `tarifa_impuesto`, `resolucion_numeracion`)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — Aislamiento de las tres tablas verificado por el orquestador con PostgreSQL 16 el 14-dic-2026.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -297,22 +300,22 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Emisor»: dada una clínica sin configuración, cuando registra razón social, NIT con dígito de verificación, dirección y correo, entonces queda guardado y listo para facturar (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «NIT inválido»: dado un NIT con dígito de verificación incorrecto, cuando se guarda, entonces se rechaza con `NIT_INVALIDO` (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Numeración»: dada la resolución 18764000001 con prefijo FE del 1 al 5000, cuando se registra, entonces queda activa y la primera factura será FE-1 (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Nueva numeración»: dada una numeración FE activa, cuando se registra otra para facturas, entonces la nueva queda activa y la anterior inactiva (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/configuracion/configurar-impuestos-y-facturacion.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/configuracion/configurar-impuestos-y-facturacion.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Emisor»: dada una clínica sin configuración, cuando registra razón social, NIT con dígito de verificación, dirección y correo, entonces queda guardado y listo para facturar (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «NIT inválido»: dado un NIT con dígito de verificación incorrecto, cuando se guarda, entonces se rechaza con `NIT_INVALIDO` (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Numeración»: dada la resolución 18764000001 con prefijo FE del 1 al 5000, cuando se registra, entonces queda activa y la primera factura será FE-1 (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Nueva numeración»: dada una numeración FE activa, cuando se registra otra para facturas, entonces la nueva queda activa y la anterior inactiva (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
+- [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/configuracion/configurar-impuestos-y-facturacion.service.spec.ts`)
+- [x] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluidos el aislamiento por clínica y dos altas simultáneas con rangos solapados (`test/integration/configuracion/configurar-impuestos-y-facturacion.repository.spec.ts`) — 9 de 9 con PostgreSQL 16, corrida por el orquestador el 14-dic-2026.
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] `GET /admin/configuracion-fiscal` (Datos del emisor): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T015 [US1] `PUT /admin/configuracion-fiscal` (Crea o actualiza el emisor): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `NIT_INVALIDO`, `VERSION_EN_CONFLICTO`
-- [ ] T016 [US1] `GET /admin/numeraciones` (Numeraciones con su último número): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
-- [ ] T017 [US1] `POST /admin/numeraciones` (Registra y activa una numeración): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `RESOLUCION_INVALIDA`
-- [ ] T018 [US1] VO `Nit` con el cálculo del dígito de verificación (pesos 3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71; módulo 11) y pruebas con NIT reales de ejemplo
-- [ ] T019 [US1] Servicio `ConsecutivoService.siguiente(tipoDocumento)` con `FOR UPDATE`, validando vigencia y rango (`SIN_RESOLUCION_VIGENTE`)
-- [ ] T020 [US1] Pantalla «Impuestos y facturación» (`/configuracion/facturacion`) en `frontend/src/pages/configuracion/ConfigurarImpuestosYFacturacionPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T014 [US1] `GET /admin/configuracion-fiscal` (Datos del emisor): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T015 [US1] `PUT /admin/configuracion-fiscal` (Crea o actualiza el emisor): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `NIT_INVALIDO`, `VERSION_EN_CONFLICTO`
+- [x] T016 [US1] `GET /admin/numeraciones` (Numeraciones con su último número): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T017 [US1] `POST /admin/numeraciones` (Registra y activa una numeración): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `RESOLUCION_INVALIDA`
+- [x] T018 [US1] VO `Nit` con el cálculo del dígito de verificación (pesos 3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71; módulo 11) y pruebas con NIT reales de ejemplo
+- [x] T019 [US1] Servicio `ConsecutivoService.siguiente(tipoDocumento)` con `FOR UPDATE`, validando vigencia y rango (`SIN_RESOLUCION_VIGENTE`) — Implementado como `NumeracionService` (ver Notes). El orquestador verificó el bloqueo de fila con PostgreSQL 16 el 14-dic-2026: al quitar el `FOR UPDATE` fallan «FOR UPDATE» y «veinte transacciones».
+- [x] T020 [US1] Pantalla «Impuestos y facturación» (`/configuracion/facturacion`) en `frontend/src/pages/configuracion/ConfigurarImpuestosYFacturacionPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, campos marcados con detalles de `DATOS_INVALIDOS`, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica — Verificado por el orquestador el 14-dic-2026: build de Vite y Vitest 46 de 46. Las rupturas de la recarga por conflicto y de los campos marcados fallaron en Vitest.
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -326,15 +329,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T021 [P] [US2] Prueba «Siembra»: dada una clínica que usa M3 por primera vez, cuando abre la pantalla, entonces encuentra `GENERAL` 19 % y `REDUCIDA` 5 %, editables (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
-- [ ] T022 [P] [US2] Prueba «Cambio programado»: dado `GENERAL` 19 %, cuando registra 20 % desde el 1 de enero del año siguiente, entonces las facturas emitidas desde esa fecha usan 20 % y las anteriores conservan 19 % (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
-- [ ] T023 [P] [US2] Prueba «No responsable»: dada una clínica no responsable de IVA, cuando factura, entonces todas las líneas se liquidan al 0 % (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
+- [x] T021 [P] [US2] Prueba «Siembra»: dada una clínica que usa M3 por primera vez, cuando abre la pantalla, entonces encuentra `GENERAL` 19 % y `REDUCIDA` 5 %, editables (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
+- [x] T022 [P] [US2] Prueba «Cambio programado»: dado `GENERAL` 19 %, cuando registra 20 % desde el 1 de enero del año siguiente, entonces las facturas emitidas desde esa fecha usan 20 % y las anteriores conservan 19 % (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
+- [x] T023 [P] [US2] Prueba «No responsable»: dada una clínica no responsable de IVA, cuando factura, entonces todas las líneas se liquidan al 0 % (`test/e2e/configurar-impuestos-y-facturacion.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T024 [US2] `GET /admin/impuestos` (Tarifas vigentes y programadas): controller con `@Roles(ADMIN_CLINICA, CAJERO)` → caso de uso → acceso a datos
-- [ ] T025 [US2] `POST /admin/impuestos` (Programa una tarifa): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PORCENTAJE_INVALIDO`, `VIGENCIA_INVALIDA`
-- [ ] T026 [US2] Servicio `TarifasImpuestoService.porcentaje(categoria, fechaLocal)` con la regla de `responsable_iva`
+- [x] T024 [US2] `GET /admin/impuestos` (Tarifas vigentes y programadas): controller con `@Roles(ADMIN_CLINICA, CAJERO)` → caso de uso → acceso a datos
+- [x] T025 [US2] `POST /admin/impuestos` (Programa una tarifa): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PORCENTAJE_INVALIDO`, `VIGENCIA_INVALIDA`
+- [x] T026 [US2] Servicio `TarifasImpuestoService.porcentaje(categoria, fechaLocal)` con la regla de `responsable_iva`
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -344,9 +347,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T027 Cubrir con prueba y código: `EXENTO` y `EXCLUIDO` son siempre 0 % y no se configuran.
-- [ ] T028 Cubrir con prueba y código: Una tarifa nueva no puede empezar antes de hoy.
-- [ ] T029 Cubrir con prueba y código: Cambiar la configuración no altera facturas ya emitidas.
+- [x] T027 Cubrir con prueba y código: `EXENTO` y `EXCLUIDO` son siempre 0 % y no se configuran.
+- [x] T028 Cubrir con prueba y código: Una tarifa nueva no puede empezar antes de hoy.
+- [ ] T029 Cubrir con prueba y código: Cambiar la configuración no altera facturas ya emitidas. — Prueba local de conservación de tarifas anteriores aprobada. El congelamiento en la factura se verifica con M3-010.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -354,11 +357,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T030 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T031 Verificar NFR-001 — Consistencia: el consecutivo no se repite ni se salta aunque dos cajeros emitan al mismo tiempo. — *técnico*: el consecutivo se toma con `SELECT … FOR UPDATE` sobre la numeración activa
-- [ ] T032 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T033 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-configurar-impuestos-y-facturacion.md` con `docs/test-case-template.md`
-- [ ] T034 Revisar la marca `// Feature M3-001` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T030 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T031 Verificar NFR-001 — Consistencia: el consecutivo no se repite ni se salta aunque dos cajeros emitan al mismo tiempo. — *técnico*: el consecutivo se toma con `SELECT … FOR UPDATE` sobre la numeración activa — Verificado por el orquestador con PostgreSQL 16 el 14-dic-2026: 20 transacciones simultáneas dan 1 a 20 sin repetir ni saltar, y una transacción revertida no consume su número.
+- [ ] T032 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature — SC-001 verificado en el servicio. SC-002 depende de PostgreSQL y ambos criterios se completan en el flujo de emisión de M3-010.
+- [x] T033 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-configurar-impuestos-y-facturacion.md` con `docs/test-case-template.md`
+- [x] T034 Revisar la marca `// Feature M3-001` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -387,3 +390,21 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+
+1. **Decisión de diseño (por confirmar con el equipo).** Cualquier operación válida de tarifas siembra General 19.00 y Reducida 5.00 por categoría ausente. Usa la fecha de la clínica y el actor, admite al cajero en la lectura y opera con inserción idempotente y bloqueo transaccional durante el primer uso.
+2. **Decisión de diseño (por confirmar con el equipo).** Una tarifa registrada para la misma fecha y categoría actualiza porcentaje y auditoría de modificación.
+3. **Decisión de diseño (por confirmar con el equipo).** El listado muestra las vigentes y futuras, por categoría y fecha, con dos decimales de texto. Exento y Excluido se reservan para liquidación.
+4. **Decisión de diseño (por confirmar con el equipo).** Un porcentaje con forma distinta de texto decimal devuelve `DATOS_INVALIDOS`. Fuera de 0 a 100 o con más de dos decimales devuelve `PORCENTAJE_INVALIDO`.
+5. **Decisión de diseño (por confirmar con el equipo).** `TarifasImpuestoService.porcentaje(clinicaId, categoria, fechaLocal, tx?)` devuelve Decimal y siembra tarifas en el primer uso. Emisor ausente devuelve `CONFIGURACION_FISCAL_INCOMPLETA`. Exento, Excluido y emisor no responsable liquidan al 0 %. `verificarPuedeFacturar(clinicaId, tx?)` exige emisor, tarifas vigentes y numeración de Factura disponible en el día local. Si la facturación electrónica está activa, exige clave técnica en esa numeración. Ambos métodos usan la transacción del llamador si la reciben o abren una propia.
+6. **Decisión de diseño (por confirmar con el equipo).** `NumeracionService.siguiente(clinicaId, tipoDocumento, fechaLocal, tx)` sustituye el nombre de T019. Usa el rango de la resolución y su bloqueo de fila, con hasta tres intentos de obtener la activa. Devuelve resolución, prefijo y número al emisor dentro de la misma transacción. El formato que consume M3-010 es FE-1.
+7. **Decisión de diseño (por confirmar con el equipo).** Las altas de numeración se serializan con un bloqueo por clínica. Antes de reemplazar la activa, se comprueba que el prefijo y el rango no se solapen con ninguna numeración de la clínica, de cualquier tipo y estado. Los extremos del rango son inclusivos. Un conflicto devuelve `RESOLUCION_INVALIDA`. El índice único parcial sigue garantizando una activa por tipo.
+8. **Decisión de diseño (por confirmar con el equipo).** Factura exige prefijo de 1 a 4 mayúsculas, rango seguro, vigencia, número y fecha de resolución, y clave técnica cuando aplica. La fecha de inicio, si llega, debe ser hoy o anterior en la zona de la clínica. Nota crédito permite omitir cada límite. El orden invertido identifica `vigenteHasta` en `detalles` de `RESOLUCION_INVALIDA`.
+9. **Decisión de diseño (por confirmar con el equipo).** Los valores de rango y consecutivo viajan como número JSON. El último número sin uso se representa con `null`.
+10. **Decisión de diseño (por confirmar con el equipo).** El listado de numeraciones informa `tieneClaveTecnica`.
+11. **Decisión de diseño (por confirmar con el equipo).** El emisor empieza en versión 1. Crear con versión, volver a crear sin versión o escribir con una versión obsoleta produce 409. El formulario vacío se abre exclusivamente con 404 `CONFIGURACION_FISCAL_NO_ENCONTRADA`.
+12. **Decisión de diseño (por confirmar con el equipo).** Las pruebas de NIT usan los ejemplos DIAN, Bancolombia, Ecopetrol y Davivienda. El NIT con cero inicial devuelve `NIT_INVALIDO`.
+13. **Decisión de diseño (por confirmar con el equipo).** Las tres tablas registran autor y marcas de creación y modificación. PostgreSQL fija `creado_en` y `actualizado_en` con `now()` en la transacción. El SQL crudo de tarifas usa `now()` directamente. Las escrituras tipadas de Prisma leen `SELECT now()` con el mismo `tx` y guardan ese valor; como `now()` es la hora de inicio de la transacción, dos altas concurrentes pueden quedar con un orden de `creado_en` distinto del orden en que terminaron. La configuración fiscal guarda también su versión.
+14. **Decisión de diseño (por confirmar con el equipo).** La pantalla se limita a `ADMIN_CLINICA` en `/configuracion/facturacion` y marca los controles que identifica `DATOS_INVALIDOS`. El cajero dispone de lectura HTTP de impuestos.
+15. **Decisión de diseño (por confirmar con el equipo).** `RelojPort` y `RELOJ_PORT` son comunes a M3 y siguen el contrato de M4. Los casos de uso consultan `ahora()` para calcular el día local de la clínica.
+16. **Decisión de diseño (por confirmar con el equipo).** La prueba de arquitectura acepta marcas `Feature M3-NNN` mediante la misma expresión regular que M2, adaptada al módulo.
+17. **Decisión de diseño (por confirmar con el equipo).** `PUT /admin/configuracion-fiscal` devuelve el emisor con su versión y `POST /admin/impuestos` devuelve la tarifa guardada. OpenAPI publica los límites de texto.
