@@ -103,8 +103,8 @@ test/
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M3-006-registrar-cargos-de-dispensacion` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/cargos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T003 Declarar en la topología la cola `facturacion.productos-dispensados`, `facturacion.productos-dispensados.retry.30s` y `facturacion.productos-dispensados.dlq`, enlazada a `farmacia.productos.dispensados`
+- [x] T002 Registrar en `src/infrastructure/config/cargos.module.ts` los tokens de los puertos de esta feature y sus adaptadores — El módulo arranca con el consumidor y el caso de uso registrados (e2e «app-completa» y pruebas de contrato).
+- [x] T003 Declarar en la topología la cola `facturacion.productos-dispensados`, `facturacion.productos-dispensados.retry.30s` y `facturacion.productos-dispensados.dlq`, enlazada a `farmacia.productos.dispensados` — El orquestador verificó las tres colas en RabbitMQ el 15-dic-2026: el ejemplo publicado se procesa y un sobre sin `clinicaId` llega a la `.dlq` como `RECHAZADO`.
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -116,10 +116,10 @@ test/
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/cargos/`: `CargoDispensacion` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 Puerto de entrada `RegistrarCargosDeDispensacionUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T007 Consumidor `ProductosDispensadosConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería)
+- [x] T004 [P] Modelo de dominio en `src/domain/model/cargos/`: `CargoDispensacion` con sus invariantes (sin NestJS ni Prisma) — `cargo-dispensacion.ts`; el tope de importe de la línea vive en `cargo.ts` (`exigirImporteDeLinea`), compartido con M3-004.
+- [x] T005 Puerto de entrada `RegistrarCargosDeDispensacionUseCase` y puertos de salida — El acceso a datos de `cargo` es el de M3-004 (`CargoRepositoryPort`).
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — Se reutiliza `PrismaCargoRepository` de M3-004, sin cambios. El aislamiento entre clínicas pasa con PostgreSQL 16 el 15-dic-2026.
+- [x] T007 Consumidor `ProductosDispensadosConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería) — El orquestador verificó la transacción con `evento_procesado` y la entrega real con PostgreSQL 16 y RabbitMQ el 15-dic-2026, incluidas las entregas concurrentes.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -133,15 +133,15 @@ test/
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Cargo»: dado 14 tabletas de amoxicilina a 1.200, cuando llega el evento, entonces se crea un cargo `PRODUCTO` de 14 × 1.200 en la cuenta del tutor (`test/integration/cargos/registrar-cargos-de-dispensacion.consumer.spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Dispensación parcial»: dadas dos entregas de la misma receta, cuando llegan dos eventos, entonces se crean los cargos de cada una (`test/integration/cargos/registrar-cargos-de-dispensacion.consumer.spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Reenvío»: dado el mismo evento, cuando llega otra vez, entonces no se duplica nada (`test/integration/cargos/registrar-cargos-de-dispensacion.consumer.spec.ts`)
-- [ ] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/cargos/registrar-cargos-de-dispensacion.service.spec.ts`)
-- [ ] T012 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `PRODUCTOS_DISPENSADOS` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/productos-dispensados.consumo.contract-spec.ts`)
+- [x] T008 [P] [US1] Prueba «Cargo»: dado 14 tabletas de amoxicilina a 1.200, cuando llega el evento, entonces se crea un cargo `PRODUCTO` de 14 × 1.200 en la cuenta del tutor (`test/integration/cargos/registrar-cargos-de-dispensacion.consumer.spec.ts`) — Pasa con PostgreSQL 16 el 15-dic-2026 (`pruebas-reales.ps1`, integración de M3: 75 de 75).
+- [x] T009 [P] [US1] Prueba «Dispensación parcial»: dadas dos entregas de la misma receta, cuando llegan dos eventos, entonces se crean los cargos de cada una (`test/integration/cargos/registrar-cargos-de-dispensacion.consumer.spec.ts`) — Pasa con PostgreSQL 16 el 15-dic-2026 (`pruebas-reales.ps1`, integración de M3: 75 de 75). El orquestador tomó `origenId` de `sedeId` y la prueba falló con la base real (SHA-256 restaurado igual al original).
+- [x] T010 [P] [US1] Prueba «Reenvío»: dado el mismo evento, cuando llega otra vez, entonces no se duplica nada (`test/integration/cargos/registrar-cargos-de-dispensacion.consumer.spec.ts`) — Pasa con PostgreSQL 16 el 15-dic-2026 (`pruebas-reales.ps1`, integración de M3: 75 de 75).
+- [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/cargos/registrar-cargos-de-dispensacion.service.spec.ts`) — Pasan 55 pruebas.
+- [x] T012 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `PRODUCTOS_DISPENSADOS` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/productos-dispensados.consumo.contract-spec.ts`) — Jest recoge `test/contract/productos-dispensados.consumo.spec.ts` (lección 2).
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] Caso de uso `RegistrarCargosDeDispensacionService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
+- [x] T013 [US1] Caso de uso `RegistrarCargosDeDispensacionService` con la reacción de los requisitos funcionales y su clave natural de idempotencia — Verificado con acceso a datos simulado. La concurrencia real queda en la integración.
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -151,7 +151,7 @@ test/
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T014 Cubrir con prueba y código: Los productos no llevan recargo.
+- [x] T014 Cubrir con prueba y código: Los productos no llevan recargo. — Pasa con PostgreSQL 16 el 15-dic-2026: el producto no lleva recargo con una regla nocturna activa y una entrega de noche.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -159,10 +159,10 @@ test/
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T015 Verificar NFR-001 — El evento se procesa en menos de 5 s.
-- [ ] T016 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T017 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-006-registrar-cargos-de-dispensacion.md` con `docs/test-case-template.md`
-- [ ] T018 Revisar la marca `// Feature M3-006` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T015 Verificar NFR-001 — El evento se procesa en menos de 5 s. — Pasa con PostgreSQL 16 el 15-dic-2026: el ejemplo se procesa en menos de 5 s.
+- [x] T016 Medir los criterios de éxito SC-001 con las pruebas de esta feature — SC-001 verificado con PostgreSQL 16 y RabbitMQ el 15-dic-2026: el ejemplo deja su cargo, también cuando se publica en el broker.
+- [x] T017 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-006-registrar-cargos-de-dispensacion.md` con `docs/test-case-template.md`
+- [x] T018 Revisar la marca `// Feature M3-006` en todos los archivos y que `npm test` y `npm run lint` pasen — `npm test`, `npm run lint`, typecheck, Prettier y build pasan; la prueba de arquitectura comprueba la marca de feature.
 
 ---
 
@@ -199,3 +199,9 @@ test/
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
 - Decisión de diseño (por confirmar con el equipo): para la idempotencia del cargo, `origen_id` = `datos.dispensacionId` y `origen_linea` = `datos.items[].lineaId` del aviso `PRODUCTOS_DISPENSADOS`.
+- Decisión de diseño (por confirmar con el equipo): lector tolerante con las mismas reglas de M3-004 para los campos que se comparten. `moduloOrigen` es `FARMACIA` y `version` es 1. `dispensacionId`, `sedeId`, `mascota.mascotaId`, `tutor.tutorId` y cada `items[].lineaId` son UUID; `dispensadaEn`, fecha y hora ISO 8601 con offset; `mascota.nombre`, `tutor.nombre`, `tutor.numeroDocumento` e `items[].nombre`, texto no vacío (sin carácter nulo); `tutor.tipoDocumento` es `CC`, `CE`, `NIT`, `PASAPORTE` o `PPT`; `items` tiene al menos un elemento y un `lineaId` repetido es inválido; `cantidad`, `precioBase` y `categoriaImpuesto` con las reglas y límites de los insumos de M3-004. Un dato inválido deja el aviso `RECHAZADO` en la DLQ, sin reintentos y sin ningún cargo de ese aviso; también un total de línea que no cabe en `numeric(12,2)` y un `\u0000` en cualquier texto. No se validan ni se guardan `recetaId`, `recetaCodigo`, `productoId`, `loteId`, `codigoLote` ni `unidad`.
+- Decisión de diseño (por confirmar con el equipo): un cargo por ítem con `origen = 'DISPENSACION'`, `origen_id = dispensacionId`, `origen_linea = lineaId`, `tipo = 'PRODUCTO'`, `codigo = null`, `descripcion = items[].nombre`, `cantidad`, `precio_unitario = precioBase` y `categoria_impuesto`. Sin recargo ni `categoria_servicio` (T014) y sin `hospitalizacion_id`. Copia del tutor y la mascota, `sede_id = datos.sedeId`, `fecha_servicio = dispensadaEn` y `estado = 'PENDIENTE'`.
+- Decisión de diseño (por confirmar con el equipo): idempotencia con la clave natural y la sentencia de M3-004. Dos dispensaciones de la misma receta tienen `dispensacionId` distintos y dejan sus cargos («Dispensación parcial»). Sin casos de `REVISION_MANUAL`.
+- Decisión de diseño (por confirmar con el equipo): el consumidor y el caso de uso se conectan en `cargos.module.ts`; la cola ya está en `modulo.config.ts`.
+- Decisión de diseño (por confirmar con el equipo): la prueba de contrato se llama `test/contract/productos-dispensados.consumo.spec.ts` (Jest solo recoge `*.spec.ts`; el plan decía `.contract-spec.ts`). Las funciones de validación comunes con M3-004 viven en `campos-evento.ts`.
+- Decisión de diseño (por confirmar con el equipo): `Cargo.origen` del dominio pasa de solo `ATENCION` a `ATENCION | DISPENSACION`, y las validaciones comunes de los lectores de M3-004 y M3-006 viven en `campos-evento.ts` (`crearLector`), con el sustantivo del mensaje como parámetro. M3-004 conserva sus reglas y mensajes.

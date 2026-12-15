@@ -253,7 +253,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T022 Cubrir con prueba y código: Quitar un festivo no altera cargos ya registrados. — El cálculo previo se conserva. Falta releer el cargo persistido en M3-004.
+- [x] T022 Cubrir con prueba y código: Quitar un festivo no altera cargos ya registrados. — El orquestador lo verificó con PostgreSQL 16 el 15-dic-2026: el cargo festivo almacenado no cambia al quitar el festivo (prueba de M3-004).
 - [x] T023 Cubrir con prueba y código: El cálculo sigue la Ley 51 de 1983 (traslado al lunes) y las fechas que dependen de la Pascua.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.

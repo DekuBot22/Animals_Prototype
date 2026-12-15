@@ -2,6 +2,7 @@
 // Feature M3-001
 // Feature M3-002
 // Feature M3-003
+// Feature M3-004
 generator client {
   provider = "prisma-client-js"
 }
@@ -128,4 +129,39 @@ model Festivo {
 
   @@unique([clinicaId, fecha])
   @@map("festivo")
+}
+
+model Cargo {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicaId            String   @map("clinica_id") @db.Uuid
+  sedeId               String   @map("sede_id") @db.Uuid
+  origen               String
+  origenId             String   @map("origen_id") @db.Uuid
+  origenLinea          String   @map("origen_linea")
+  tipo                 String
+  hospitalizacionId    String?  @map("hospitalizacion_id") @db.Uuid
+  tutorId              String?  @map("tutor_id") @db.Uuid
+  tutorNombre          String?  @map("tutor_nombre")
+  tutorTipoDocumento   String?  @map("tutor_tipo_documento")
+  tutorNumeroDocumento String?  @map("tutor_numero_documento")
+  mascotaId            String?  @map("mascota_id") @db.Uuid
+  mascotaNombre        String?  @map("mascota_nombre")
+  codigo               String?
+  descripcion          String
+  cantidad             Decimal  @db.Decimal(10, 2)
+  precioUnitario       Decimal  @map("precio_unitario") @db.Decimal(12, 2)
+  categoriaServicio    String?  @map("categoria_servicio")
+  recargoTipo          String?  @map("recargo_tipo")
+  recargoPorcentaje    Decimal? @map("recargo_porcentaje") @db.Decimal(5, 2)
+  recargoValor         Decimal? @map("recargo_valor") @db.Decimal(12, 2)
+  categoriaImpuesto    String   @map("categoria_impuesto")
+  fechaServicio        DateTime @map("fecha_servicio") @db.Timestamptz(6)
+  estado               String   @default("PENDIENTE")
+  facturaId            String?  @map("factura_id") @db.Uuid
+  motivoDescarte       String?  @map("motivo_descarte")
+  descartadoPor        String?  @map("descartado_por") @db.Uuid
+  creadoEn             DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  @@unique([clinicaId, origen, origenId, origenLinea])
+  @@map("cargo")
 }

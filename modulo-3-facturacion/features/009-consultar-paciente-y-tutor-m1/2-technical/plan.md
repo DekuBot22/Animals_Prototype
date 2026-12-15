@@ -1,3 +1,4 @@
+<!-- Feature M3-009 -->
 # Implementation Plan: Consultar paciente y tutor (M1)
 
 **Date**: 2026-11-26  
@@ -83,7 +84,7 @@ test/
 │   └── facturas/
 │       └── consultar-paciente-y-tutor-m1.service.spec.ts
 └── contract/
-    └── s-m1-01.client.contract-spec.ts
+    └── s-m1-01.client.contract.spec.ts
 ```
 
 **Structure Decision**: Cliente de otro módulo: puerto de salida en `domain/ports/out` y adaptador HTTP en `infrastructure/adapters/out/http`; el resto del módulo usa solo el puerto. Todo archivo nuevo empieza con `// Feature M3-009`.
@@ -139,9 +140,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M3-009-consultar-paciente-y-tutor-m1` desde `develop`
-- [ ] T002 Registrar en `src/infrastructure/config/facturas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T003 Agregar `PACIENTES_BASE_URL` y `PACIENTES_TIMEOUT_MS` a `.env.example` y a la validación de configuración
+- [ ] T001 Crear la rama `feature/M3-009-consultar-paciente-y-tutor-m1` desde `develop` — a cargo de Jorge.
+- [x] T002 Registrar en `src/infrastructure/config/facturas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T003 Agregar `PACIENTES_BASE_URL` y `PACIENTES_TIMEOUT_MS` a `.env.example` y a la validación de configuración
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -153,10 +154,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/facturas/`: `DatosAdquiriente` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TUTOR_NO_ENCONTRADO` → 404
-- [ ] T006 Puerto de entrada `ConsultarPacienteYTutorM1UseCase` y puertos de salida
-- [ ] T007 Puerto y adaptador HTTP para `S-M1-01` con la tabla de traducción de [Integración REST saliente](#integración-rest-saliente)
+- [x] T004 [P] Modelo de dominio en `src/domain/model/facturas/`: `DatosAdquiriente` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TUTOR_NO_ENCONTRADO` → 404
+- [x] T006 Puerto de entrada `ConsultarPacienteYTutorM1UseCase` y puertos de salida
+- [x] T007 Puerto y adaptador HTTP para `S-M1-01` con la tabla de traducción de [Integración REST saliente](#integración-rest-saliente)
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -170,16 +171,16 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Datos»: dado M1 responde el tutor con correo y dirección, cuando se factura a nombre del tutor, entonces la factura copia esos datos (`test/contract/s-m1-01.client.contract-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «No existe»: dado M1 responde `404 TUTOR_NO_ENCONTRADO`, cuando se factura, entonces se rechaza con `TUTOR_NO_ENCONTRADO` (`test/contract/s-m1-01.client.contract-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «M1 caído»: dado M1 no responde, cuando se factura, entonces responde `424 PACIENTES_NO_DISPONIBLE` y no se emite nada (`test/contract/s-m1-01.client.contract-spec.ts`)
-- [ ] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/facturas/consultar-paciente-y-tutor-m1.service.spec.ts`)
-- [ ] T012 [P] [US1] Prueba de contrato del cliente de `S-M1-01` contra un stub con 200, 404, 5xx, timeout y cuerpo malformado (`test/contract/s-m1-01.client.contract-spec.ts`)
+- [ ] T008 [P] [US1] Prueba «Datos»: dado M1 responde el tutor con correo y dirección, cuando se factura a nombre del tutor, entonces la factura copia esos datos (`test/contract/s-m1-01.client.contract.spec.ts`) — la copia en la factura se verifica con M3-010.
+- [x] T009 [P] [US1] Prueba «No existe»: dado M1 responde `404 TUTOR_NO_ENCONTRADO`, cuando se factura, entonces se rechaza con `TUTOR_NO_ENCONTRADO` (`test/contract/s-m1-01.client.contract.spec.ts`)
+- [ ] T010 [P] [US1] Prueba «M1 caído»: dado M1 no responde, cuando se factura, entonces responde `424 PACIENTES_NO_DISPONIBLE` y no se emite nada (`test/contract/s-m1-01.client.contract.spec.ts`) — la copia en la factura se verifica con M3-010.
+- [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/facturas/consultar-paciente-y-tutor-m1.service.spec.ts`)
+- [x] T012 [P] [US1] Prueba de contrato del cliente de `S-M1-01` contra un stub con 200, 404, 5xx, timeout y cuerpo malformado (`test/contract/s-m1-01.client.contract.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] `GET /api/pacientes/tutores/{tutorId}` (Datos vigentes del tutor en M1): controller con `@Roles(CAJERO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `TUTOR_NO_ENCONTRADO`, `PACIENTES_NO_DISPONIBLE`
-- [ ] T014 [US1] Puerto `PacientesPort.obtenerTutor()` y adaptador HTTP; prueba de contrato con los ejemplos de S-M1-01
+- [x] T013 [US1] `GET /api/pacientes/tutores/{tutorId}` (Datos vigentes del tutor en M1): controller con `@Roles(CAJERO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `TUTOR_NO_ENCONTRADO`, `PACIENTES_NO_DISPONIBLE`
+- [x] T014 [US1] Puerto `PacientesPort.obtenerTutor()` y adaptador HTTP; prueba de contrato con los ejemplos de S-M1-01
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -189,7 +190,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T015 Cubrir con prueba y código: No se usan datos supuestos si M1 no responde; el cajero reintenta.
+- [x] T015 Cubrir con prueba y código: No se usan datos supuestos si M1 no responde; el cajero reintenta.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -197,11 +198,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T016 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T017 Verificar NFR-001 — Resiliencia: si M1 no responde, el cajero no queda esperando. — *técnico*: timeout de 500 ms y circuit breaker
-- [ ] T018 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T019 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-009-consultar-paciente-y-tutor-m1.md` con `docs/test-case-template.md`
-- [ ] T020 Revisar la marca `// Feature M3-009` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T016 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T017 Verificar NFR-001 — Resiliencia: si M1 no responde, el cajero no queda esperando. — *técnico*: timeout de 500 ms y circuit breaker
+- [x] T018 Medir los criterios de éxito SC-001 con las pruebas de esta feature
+- [x] T019 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-009-consultar-paciente-y-tutor-m1.md` con `docs/test-case-template.md`
+- [x] T020 Revisar la marca `// Feature M3-009` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -233,3 +234,15 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+
+**Decisión de diseño (por confirmar con el equipo)**
+
+1. Se usa el 200 válido. Solo el 404 con ErrorApi estructurado y código `TUTOR_NO_ENCONTRADO` es un 404 de negocio que no cuenta para el circuito. Un 404 distinto, otro 4xx (incluidos 401 y 403), 5xx, red, cuerpo malformado o timeout de 500 ms produce 424 `PACIENTES_NO_DISPONIBLE`. Con circuito abierto se devuelve el mismo error sin llamar.
+2. Se exigen los campos del contrato, sus tipos, el UUID y el tipo de documento válido. Se descartan los campos adicionales. No se suple ningún dato.
+3. Cinco fallos consecutivos abren el circuito y a los 30 s pasa una prueba. Se verifica con reloj simulado.
+4. Un id de ruta que no sea UUID devuelve el 404 de negocio sin llamar a M1.
+5. `GET /api/pacientes/tutores/{tutorId}` consulta `GET /api/tutores/{tutorId}` sin `X-Sede-Id`. Devuelve `tutorId`, `tipoDocumento`, `numeroDocumento`, `nombre`, `email`, `telefono`, `direccion`, `ciudad` y `aceptaRecordatorios`. El mensaje del 404 es «El tutor no existe en la clínica.».
+6. `PacientesPort.obtenerTutor(tutorId)` devuelve `DatosAdquiriente` para M3-010.
+7. T008 y T010 quedan abiertas. Se prueban cliente, caso de uso y endpoint. La copia al emitir y la ausencia de emisión ante un fallo se verifican con M3-010.
+8. `FacturasModule` registra y exporta el puerto para M3-010. Se importa de forma aditiva en `AppModule` solo en M3.
+9. La consulta usa el transporte Axios de M3-007 (`consulta-externa.ts`), sin redirecciones. Exige un 200 exacto y un ErrorApi completo antes de aceptar un 404 como de negocio; `ClienteHttpBase` no cambia. Un 404 con otro código o sin ErrorApi cuenta como fallo para el circuito.

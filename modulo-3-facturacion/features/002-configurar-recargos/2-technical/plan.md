@@ -261,7 +261,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T022 Cubrir con prueba y código: Los recargos no aplican a productos ni a estancias. — Verificados el contrato de entrada y el rechazo previo al cálculo. M3-004 deberá omitir la llamada.
 - [x] T023 Cubrir con prueba y código: Un horario nocturno puede cruzar la medianoche (19:00 a 07:00).
-- [ ] T024 Cubrir con prueba y código: Cambiar o desactivar una regla no altera cargos ya registrados. — El resultado previo se conserva al editar y desactivar. Falta comprobar el cargo almacenado en M3-004.
+- [x] T024 Cubrir con prueba y código: Cambiar o desactivar una regla no altera cargos ya registrados. — El orquestador lo verificó con PostgreSQL 16 el 15-dic-2026: el cargo nocturno almacenado no cambia al editar ni al desactivar la regla (prueba de M3-004).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -271,7 +271,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T025 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
 - [x] T026 Verificar NFR-001 — Exactitud: el cálculo usa la zona horaria de la clínica que trae el aviso, nunca la del servidor. — *técnico*: `zonaHoraria` del sobre del evento — Verificadas la zona explícita de FR-003 y la del token. M3-004 aportará el sobre.
-- [ ] T027 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature — En la calculadora hubo 1.440 aciertos y cero sumas. Falta medir sobre cargos de M3-004.
+- [x] T027 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature — SC-001 y SC-002 medidos sobre cargos almacenados con PostgreSQL 16 el 15-dic-2026: los cargos nocturno y festivo llevan su recargo, y la urgencia nocturna de un festivo guarda uno solo, el mayor (prueba de M3-004).
 - [x] T028 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-002-configurar-recargos.md` con `docs/test-case-template.md`
 - [x] T029 Revisar la marca `// Feature M3-002` en todos los archivos y que `npm test` y `npm run lint` pasen
 

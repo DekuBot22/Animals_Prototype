@@ -29,7 +29,7 @@ Las rutas parten de `modulo-3-facturacion/`.
 
 **Decisión 14 de las Notes del plan, «Decisión de diseño (por confirmar con el equipo)».** Cuando dos celebraciones comparten fecha se intenta insertar primero la que aparece antes en la lista del encargo. Pasa con San Pedro y San Pablo y el Sagrado Corazón en 14 años del rango (2025, 2030, 2038, 2041, 2052, 2057, 2068, 2071, 2076, 2079, 2082, 2087, 2095 y 2098). En 2025 queda Sagrado Corazón el 30 de junio y San Pedro y San Pablo cuenta como existente. Si ya había un manual se conserva. Al agregar o detectar un duplicado en otro año, la pantalla pasa a ese año para mostrar la fecha.
 
-T012 usa la simulación y conserva el resultado obtenido antes de borrar. La integración escrita repite el recorrido con `RecargosService`. T022 requiere comprobar cargos almacenados cuando exista M3-004. Sin dependencias nuevas ni cambios en contratos entre módulos.
+T012 usa la simulación y conserva el resultado obtenido antes de borrar. La integración escrita repite el recorrido con `RecargosService`. <!-- Feature M3-004 --> T022 se prueba al releer cargos en la [integración de M3-004](../../../test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts), pendiente de ejecución en PostgreSQL. Sin dependencias nuevas ni cambios en contratos entre módulos.
 
 ## Cómo probar
 

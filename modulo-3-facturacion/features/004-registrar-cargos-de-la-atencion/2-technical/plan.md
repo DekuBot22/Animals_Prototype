@@ -1,3 +1,4 @@
+<!-- Feature M3-004 -->
 # Implementation Plan: Registrar cargos de la atención
 
 **Date**: 2026-11-26  
@@ -143,10 +144,10 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M3-004-registrar-cargos-de-la-atencion` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_registrar_cargos_de_la_atencion` con `cargo` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/cargos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Declarar en la topología la cola `facturacion.atencion-finalizada`, `facturacion.atencion-finalizada.retry.30s` y `facturacion.atencion-finalizada.dlq`, enlazada a `pacientes.atencion.finalizada`
+- [ ] T001 Crear la rama `feature/M3-004-registrar-cargos-de-la-atencion` desde `develop` — Corresponde a Jorge.
+- [x] T002 Migración Prisma `<fecha>_registrar_cargos_de_la_atencion` con `cargo` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — El orquestador aplicó las cinco migraciones de M3 en una base nueva de PostgreSQL 16 el 15-dic-2026 (`pruebas-reales.ps1`, integración de M3: 57 de 57).
+- [x] T003 Registrar en `src/infrastructure/config/cargos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T004 Declarar en la topología la cola `facturacion.atencion-finalizada`, `facturacion.atencion-finalizada.retry.30s` y `facturacion.atencion-finalizada.dlq`, enlazada a `pacientes.atencion.finalizada` — El orquestador verificó las tres colas en RabbitMQ el 15-dic-2026: el ejemplo publicado se procesa y un sobre sin `clinicaId` llega a la `.dlq`.
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -158,10 +159,10 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/cargos/`: `Cargo` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 Puerto de entrada `RegistrarCargosDeLaAtencionUseCase` y puertos de salida (acceso a datos de `cargo`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T008 Consumidor `AtencionFinalizadaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería)
+- [x] T005 [P] Modelo de dominio en `src/domain/model/cargos/`: `Cargo` con sus invariantes (sin NestJS ni Prisma) — Las invariantes de entrada (UUID, textos sin carácter nulo, cantidades, precios, enumeraciones, líneas únicas) viven en el lector `leer-atencion.ts`. La del importe de la línea vive en el dominio (`exigirImporteDeLinea` en `cargo.ts`): precio base × cantidad + recargo no puede pasar de 9999999999.99 (`numeric(12,2)`); si pasa, el aviso queda `RECHAZADO` antes de insertar.
+- [x] T006 Puerto de entrada `RegistrarCargosDeLaAtencionUseCase` y puertos de salida (acceso a datos de `cargo`)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — El orquestador verificó el aislamiento entre clínicas con PostgreSQL 16 el 15-dic-2026. El orquestador quitó el filtro por clínica y las pruebas de PostgreSQL de M3-004 lo detectaron.
+- [x] T008 Consumidor `AtencionFinalizadaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería) — El orquestador verificó la transacción con `evento_procesado` y la entrega real con PostgreSQL 16 y RabbitMQ el 15-dic-2026.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -175,17 +176,17 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Prueba «Cargos»: dada una urgencia con un servicio de 95.000 y un insumo facturable de 18.000, cuando llega el evento, entonces se crean dos cargos `PENDIENTE` en la cuenta del tutor en la sede de la atención (`test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Recargo»: dado recargo nocturno de 30 % desde las 19:00 para `URGENCIA`, cuando la urgencia inició a las 22:55, entonces el cargo del servicio lleva recargo de 28.500 y el del insumo no lleva (`test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Insumo no facturable»: dado un insumo con `facturable = false`, cuando llega el evento, entonces no se crea cargo para él (`test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Evolución»: dada una evolución con `hospitalizacionId`, cuando llega el evento, entonces los cargos quedan ligados a la hospitalización (`test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Reenvío»: dado el mismo evento, cuando llega otra vez, entonces no se duplica ningún cargo (`test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts`)
-- [ ] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/cargos/registrar-cargos-de-la-atencion.service.spec.ts`)
-- [ ] T015 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `ATENCION_FINALIZADA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/atencion-finalizada.consumo.contract-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Cargos»: dada una urgencia con un servicio de 95.000 y un insumo facturable de 18.000, cuando llega el evento, entonces se crean dos cargos `PENDIENTE` en la cuenta del tutor en la sede de la atención (`test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts`) — Pasa con PostgreSQL 16 el 15-dic-2026.
+- [x] T010 [P] [US1] Prueba «Recargo»: dado recargo nocturno de 30 % desde las 19:00 para `URGENCIA`, cuando la urgencia inició a las 22:55, entonces el cargo del servicio lleva recargo de 28.500 y el del insumo no lleva (`test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts`) — Pasa con PostgreSQL 16 el 15-dic-2026.
+- [x] T011 [P] [US1] Prueba «Insumo no facturable»: dado un insumo con `facturable = false`, cuando llega el evento, entonces no se crea cargo para él (`test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts`) — Pasa con PostgreSQL 16 el 15-dic-2026.
+- [x] T012 [P] [US1] Prueba «Evolución»: dada una evolución con `hospitalizacionId`, cuando llega el evento, entonces los cargos quedan ligados a la hospitalización (`test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts`) — Pasa con PostgreSQL 16 el 15-dic-2026.
+- [x] T013 [P] [US1] Prueba «Reenvío»: dado el mismo evento, cuando llega otra vez, entonces no se duplica ningún cargo (`test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts`) — Pasa con PostgreSQL 16 el 15-dic-2026. El orquestador quitó el `ON CONFLICT` y las pruebas de PostgreSQL de M3-004 lo detectaron.
+- [x] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/cargos/registrar-cargos-de-la-atencion.service.spec.ts`)
+- [x] T015 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `ATENCION_FINALIZADA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/atencion-finalizada.consumo.spec.ts`) — Jest recoge `test/contract/atencion-finalizada.consumo.spec.ts`.
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] Caso de uso `RegistrarCargosDeLaAtencionService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
+- [x] T016 [US1] Caso de uso `RegistrarCargosDeLaAtencionService` con la reacción de los requisitos funcionales y su clave natural de idempotencia — Caso de uso verificado con dobles, incluida la sentencia. La concurrencia real queda en T020.
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -195,8 +196,8 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T017 Cubrir con prueba y código: El recargo se calcula con la hora de inicio de la atención en la zona horaria de la clínica que trae el aviso. — *técnico*: `iniciadaEn` en la `zonaHoraria` del sobre
-- [ ] T018 Cubrir con prueba y código: Un evento con datos inválidos va directo a la DLQ como `RECHAZADO`.
+- [x] T017 Cubrir con prueba y código: El recargo se calcula con la hora de inicio de la atención en la zona horaria de la clínica que trae el aviso. — *técnico*: `iniciadaEn` en la `zonaHoraria` del sobre — Pasa con PostgreSQL 16 el 15-dic-2026: el mismo instante da recargos distintos según la zona del sobre.
+- [x] T018 Cubrir con prueba y código: Un evento con datos inválidos va directo a la DLQ como `RECHAZADO`. — Pasa con PostgreSQL 16 y RabbitMQ el 15-dic-2026: no quedan cargos ni reintentos, y el sobre sin `clinicaId` llega a la DLQ como `RECHAZADO`.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -204,10 +205,10 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T019 Verificar NFR-001 — El evento se procesa en menos de 5 s.
-- [ ] T020 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-004-registrar-cargos-de-la-atencion.md` con `docs/test-case-template.md`
-- [ ] T022 Revisar la marca `// Feature M3-004` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T019 Verificar NFR-001 — El evento se procesa en menos de 5 s. — Pasa con PostgreSQL 16 el 15-dic-2026: el ejemplo con todas sus líneas se procesa en menos de 5 s.
+- [x] T020 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature — SC-001 y SC-002 verificados con PostgreSQL 16 el 15-dic-2026: todas las líneas facturables dejan cargo, y ni el reenvío ni las entregas concurrentes duplican cargos.
+- [x] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-004-registrar-cargos-de-la-atencion.md` con `docs/test-case-template.md`
+- [x] T022 Revisar la marca `// Feature M3-004` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -244,3 +245,15 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+
+### Decisión de diseño (por confirmar con el equipo)
+
+1. **Lectura tolerante.** Solo se proyectan los campos usados por Facturación. Origen PACIENTES y versión 1. Se exigen UUID de atención, sede, mascota, tutor y líneas únicas en ambos arreglos. Se admiten CONSULTA, CONTROL, VACUNACION, URGENCIA y EVOLUCION. Solo la última exige hospitalización y las demás llevan null. Inicio ISO 8601 con offset. Se conservan los textos originales no vacíos de nombres, código del servicio y número de documento. Tipos CC, CE, NIT, PASAPORTE y PPT. Al menos un servicio y un arreglo de insumos, incluso vacío. Se validan las categorías de M3-002 y los impuestos GENERAL, REDUCIDA, EXENTO y EXCLUIDO. Cantidad positiva y precio no negativo como texto de hasta dos decimales dentro de sus columnas. Facturable es booleano. Un error invalida el aviso completo y lo envía a la DLQ como RECHAZADO sin reintentos. Cita, finalización, veterinario, especie, tamaño, identificadores de catálogo y lote, código de lote y unidad quedan fuera de la proyección.
+2. **Hora local.** El inicio se interpreta en la zona IANA del sobre antes de resolver cada recargo. Una zona inválida se rechaza antes de consultar las reglas.
+3. **Servicio.** Origen ATENCION con atención y línea como identidad. Se copian código, nombre, cantidad, precio base y categorías. El tipo y el porcentaje vienen de RecargosService. Se redondea precio × cantidad × porcentaje / 100 una sola vez a dos decimales con ROUND_HALF_UP. Sin recargo, sus tres columnas son nulas.
+4. **Insumo.** Solo si es facturable se genera PRODUCTO con nombre, cantidad, precio base e impuesto. Código, categoría de servicio y recargo quedan nulos.
+5. **Datos comunes.** Cada fila PENDIENTE conserva clínica, sede, hospitalización, tutor con documento, mascota y fecha de inicio. PostgreSQL fija la creación con now().
+6. **Concurrencia.** Un solo INSERT en orden de origen_linea con ON CONFLICT (clinica_id, origen, origen_id, origen_linea) DO NOTHING. Se conserva la primera versión de cada línea. La feature no resuelve referencias externas ni tiene casos propios de REVISION_MANUAL. Se usa el inbox común sin ProcesadorConRevisionManual.
+7. **Persistencia.** Modelo Cargo y migración 20261217000000. El único índice adicional a la clave primaria es el de identidad por clínica. Se restringen origen, tipo, estado, impuesto y tipo de recargo. Cantidad numeric(10,2), precio y recargo numeric(12,2), porcentaje numeric(5,2) entre 0 y 100. La categoría de servicio es obligatoria exactamente para SERVICIO. El recargo solo se admite completo en servicios. Se permiten nulos en hospitalización, código, tutor, mascota, factura y datos de descarte. Descripción, impuesto y fecha son obligatorios.
+8. **Registro.** CargosModule conecta el consumidor, el caso de uso y el acceso a datos en AppModule de Facturación. La base ya proporciona topología, transacción, reintento y DLQ. La prueba de contrato se llama `test/contract/atencion-finalizada.consumo.spec.ts` para que Jest la recoja.
+9. **Importe y texto fuera de la base (correcciones de la auditoría).** Una línea cuyo total (precio base × cantidad + recargo) pase de 9999999999.99 se rechaza en el dominio con «La línea <lineaId> excede el importe máximo permitido.» y un texto que contenga el carácter nulo se rechaza en el lector. En ambos casos el aviso queda `RECHAZADO` directo a la DLQ, sin reintentos y sin dejar ningún cargo; antes terminaban en un error de PostgreSQL (SQLSTATE 22003 o 22021) que la clasificación de la base no trata como permanente y acababan en `REVISION_MANUAL` tras cinco reintentos.

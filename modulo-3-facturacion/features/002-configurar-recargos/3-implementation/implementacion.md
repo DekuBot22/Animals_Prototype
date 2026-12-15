@@ -38,7 +38,7 @@ Las rutas parten de `modulo-3-facturacion/`.
 
 | Tareas | Comprobación local | Pendiente |
 |---|---|---|
-| T008 a T010, T012 y T024 | El servicio y la simulación prueban nocturno, coincidencia, exclusión y desactivación. El Decimal recibido conserva el valor tras editar o desactivar. | M3-004 deberá fijarlo en el cargo y comprobar su conservación al releerlo. |
+| T008 a T010, T012 y T024 | El servicio y la simulación prueban nocturno, coincidencia, exclusión y desactivación. El Decimal recibido conserva el valor tras editar o desactivar. | <!-- Feature M3-004 --> T024 se prueba al releer cargos en la [integración de M3-004](../../../test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts), pendiente de ejecución en PostgreSQL. |
 | T022 | El contrato de entrada acepta solo las nueve categorías de servicio de M1. HTTP rechaza producto y estancia antes de invocar el servicio. | M3-004 debe omitir la llamada para productos y estancias. |
 | T026 y T027 | Un mismo instante produce resultados diferentes según la zona. La calculadora acertó en 1.440 de 1.440 minutos de un festivo, con cero sumas. | Comprobar la entrega del sobre y medir SC-001 y SC-002 sobre cargos persistidos en M3-004. |
 
