@@ -1,0 +1,72 @@
+/* Feature M3-010 */
+.hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.encabezado p,
+.partes p {
+  margin: 0;
+}
+
+.partes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.numero {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.derecha {
+  text-align: right;
+}
+
+.totales {
+  align-self: flex-end;
+  min-width: 280px;
+  font-size: var(--text-sm);
+}
+
+.totales div {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 4px 0;
+}
+
+.total {
+  border-top: 1px solid var(--color-border);
+  font-weight: 600;
+}
+
+/* Al imprimir solo sale la factura: se oculta el menú y los controles de la pantalla. */
+@media print {
+  :global(aside),
+  :global(.no-imprimir) {
+    display: none !important;
+  }
+
+  :global(main) {
+    padding: 0 !important;
+  }
+
+  .hoja {
+    border: none;
+    padding: 0;
+  }
+}

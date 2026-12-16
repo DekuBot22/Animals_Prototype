@@ -194,9 +194,9 @@ describe('Impuestos y facturación', () => {
     });
   });
 
-  it('Cajero: no ve el menú ni abre la ruta administrativa', async () => {
+  it('Recepcionista: no ve el menú ni abre la ruta administrativa', async () => {
     const llamadas = instalarFetch(RUTAS);
-    renderizarApp(RUTA, sesionDePrueba({ roles: ['CAJERO'] }));
+    renderizarApp(RUTA, sesionDePrueba({ roles: ['RECEPCIONISTA'] }));
     expect(await screen.findByText('Sin pantallas en Facturación')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Impuestos y facturación' })).not.toBeInTheDocument();
     expect(llamadas.some(({ path }) => path.startsWith('/admin/'))).toBe(false);

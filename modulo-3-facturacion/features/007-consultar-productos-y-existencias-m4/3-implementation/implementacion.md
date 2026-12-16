@@ -53,3 +53,8 @@ Resultados: unitarias y contrato de la selección, 82 de 82 (`test/unit/caja` y 
 | `consultar-productos-y-existencias-m4.service.ts`: se desactivó el tope de 100. Fallaron 2 unitarias («rechaza q de más de 100…» y «cuenta los caracteres…») y 2 e2e («q de 101 caracteres da 400…» y la prueba de pila completa «una búsqueda de más de 100 caracteres…»). | `c8aaadf24bca0b2729e21be1e541dbeefacb8ac77c60da1e219a7611fb032292` | `65a3a66f58c8b220cc3865e74a2b59f2ea095af734b734519d89a8ef4dda490c` | `c8aaadf24bca0b2729e21be1e541dbeefacb8ac77c60da1e219a7611fb032292` |
 | `farmacia-http.client.ts`: `conSede` pasó a `false`. Fallaron las 2 pruebas de la pila completa (la búsqueda y el detalle no envían `X-Sede-Id`) y 1 de contrato («reenvía X-Sede-Id…»). | `10daa083b64adf6812700bd9bc9b284709ec6fefa0e3cd01600dbb55e6d1d2de` | `b27e96fc8874f0979e8587969944837d4e6d4146c04af17d2a28ee396f21ba56` | `10daa083b64adf6812700bd9bc9b284709ec6fefa0e3cd01600dbb55e6d1d2de` |
 | `consulta-externa.ts`: el interceptor aceptó cualquier 2xx. Fallaron las pruebas del 201 (búsqueda y detalle de M4, y la de M1), 3 en total. | `b30d4625208d404d46fcddf6849153b478b86dbcaa7d78faff9a8935e96cfe43` | `41a72cc034aa995d65d23ab2ba18f7bcecd428baa214b6fa6a9b0774d6c9362a` | `b30d4625208d404d46fcddf6849153b478b86dbcaa7d78faff9a8935e96cfe43` |
+
+<!-- Feature M3-008 -->
+## Unidad del producto
+
+`productoVendibleDesde` valida que quede contenido al recortar `unidad`. Si solo hay espacios, la traducción habitual del cliente de Farmacia devuelve 424 FARMACIA_NO_DISPONIBLE. Una unidad válida mantiene el texto recibido. Así la venta evita publicar líneas que M4 rechazaría. El contrato común solo especifica texto en `docs/contratos-integracion.md:612,918`.

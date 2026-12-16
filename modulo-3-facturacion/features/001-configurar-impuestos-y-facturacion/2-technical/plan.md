@@ -349,7 +349,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T027 Cubrir con prueba y código: `EXENTO` y `EXCLUIDO` son siempre 0 % y no se configuran.
 - [x] T028 Cubrir con prueba y código: Una tarifa nueva no puede empezar antes de hoy.
-- [ ] T029 Cubrir con prueba y código: Cambiar la configuración no altera facturas ya emitidas. — Prueba local de conservación de tarifas anteriores aprobada. El congelamiento en la factura se verifica con M3-010.
+- [x] T029 Cubrir con prueba y código: Cambiar la configuración no altera facturas ya emitidas. — Verificado por el orquestador el 15-dic-2026 con PostgreSQL en la integración de M3-010: cambiar la tarifa `GENERAL` y la razón social después de emitir no altera la factura.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -359,7 +359,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T030 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
 - [x] T031 Verificar NFR-001 — Consistencia: el consecutivo no se repite ni se salta aunque dos cajeros emitan al mismo tiempo. — *técnico*: el consecutivo se toma con `SELECT … FOR UPDATE` sobre la numeración activa — Verificado por el orquestador con PostgreSQL 16 el 14-dic-2026: 20 transacciones simultáneas dan 1 a 20 sin repetir ni saltar, y una transacción revertida no consume su número.
-- [ ] T032 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature — SC-001 verificado en el servicio. SC-002 depende de PostgreSQL y ambos criterios se completan en el flujo de emisión de M3-010.
+- [x] T032 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature — Verificado por el orquestador el 15-dic-2026 con PostgreSQL en la integración de M3-010: SC-001 con «Sin configuración» y SC-002 con consecutivos simultáneos sin huecos ni repetidos.
 - [x] T033 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-configurar-impuestos-y-facturacion.md` con `docs/test-case-template.md`
 - [x] T034 Revisar la marca `// Feature M3-001` en todos los archivos y que `npm test` y `npm run lint` pasen
 

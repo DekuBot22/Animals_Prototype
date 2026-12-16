@@ -1,4 +1,5 @@
 // Feature M3-007
+// Feature M3-008
 import { HttpService } from '@nestjs/axios';
 import {
   fabricaFarmacia,
@@ -79,6 +80,10 @@ it('reenvía X-Sede-Id, identidad y correlación en ambas rutas', async () => {
       'x-sede-id': SEDE_1,
     });
   }
+});
+it('unidad en blanco se traduce a 424', async () => {
+  m4.responder(200, { ...alimento, unidad: '   ' });
+  await expect(obtener()).rejects.toMatchObject(caido);
 });
 it('No existe', async () => {
   m4.responder(404, noExiste);

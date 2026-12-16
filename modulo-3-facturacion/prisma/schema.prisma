@@ -3,6 +3,10 @@
 // Feature M3-002
 // Feature M3-003
 // Feature M3-004
+// Feature M3-010
+// Feature M3-011
+// Feature M3-008
+// Feature M3-012
 generator client {
   provider = "prisma-client-js"
 }
@@ -76,6 +80,7 @@ model TarifaImpuesto {
 }
 
 model ResolucionNumeracion {
+  facturas         Factura[]
   id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   clinicaId        String    @map("clinica_id") @db.Uuid
   tipoDocumento    String    @map("tipo_documento")
@@ -132,36 +137,171 @@ model Festivo {
 }
 
 model Cargo {
-  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  clinicaId            String   @map("clinica_id") @db.Uuid
-  sedeId               String   @map("sede_id") @db.Uuid
+  lineasFactura        FacturaLinea[]
+  id                   String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicaId            String         @map("clinica_id") @db.Uuid
+  sedeId               String         @map("sede_id") @db.Uuid
   origen               String
-  origenId             String   @map("origen_id") @db.Uuid
-  origenLinea          String   @map("origen_linea")
+  origenId             String         @map("origen_id") @db.Uuid
+  origenLinea          String         @map("origen_linea")
   tipo                 String
-  hospitalizacionId    String?  @map("hospitalizacion_id") @db.Uuid
-  tutorId              String?  @map("tutor_id") @db.Uuid
-  tutorNombre          String?  @map("tutor_nombre")
-  tutorTipoDocumento   String?  @map("tutor_tipo_documento")
-  tutorNumeroDocumento String?  @map("tutor_numero_documento")
-  mascotaId            String?  @map("mascota_id") @db.Uuid
-  mascotaNombre        String?  @map("mascota_nombre")
+  hospitalizacionId    String?        @map("hospitalizacion_id") @db.Uuid
+  tutorId              String?        @map("tutor_id") @db.Uuid
+  tutorNombre          String?        @map("tutor_nombre")
+  tutorTipoDocumento   String?        @map("tutor_tipo_documento")
+  tutorNumeroDocumento String?        @map("tutor_numero_documento")
+  mascotaId            String?        @map("mascota_id") @db.Uuid
+  mascotaNombre        String?        @map("mascota_nombre")
   codigo               String?
   descripcion          String
-  cantidad             Decimal  @db.Decimal(10, 2)
-  precioUnitario       Decimal  @map("precio_unitario") @db.Decimal(12, 2)
-  categoriaServicio    String?  @map("categoria_servicio")
-  recargoTipo          String?  @map("recargo_tipo")
-  recargoPorcentaje    Decimal? @map("recargo_porcentaje") @db.Decimal(5, 2)
-  recargoValor         Decimal? @map("recargo_valor") @db.Decimal(12, 2)
-  categoriaImpuesto    String   @map("categoria_impuesto")
-  fechaServicio        DateTime @map("fecha_servicio") @db.Timestamptz(6)
-  estado               String   @default("PENDIENTE")
-  facturaId            String?  @map("factura_id") @db.Uuid
-  motivoDescarte       String?  @map("motivo_descarte")
-  descartadoPor        String?  @map("descartado_por") @db.Uuid
-  creadoEn             DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+  cantidad             Decimal        @db.Decimal(10, 2)
+  precioUnitario       Decimal        @map("precio_unitario") @db.Decimal(12, 2)
+  categoriaServicio    String?        @map("categoria_servicio")
+  recargoTipo          String?        @map("recargo_tipo")
+  recargoPorcentaje    Decimal?       @map("recargo_porcentaje") @db.Decimal(5, 2)
+  recargoValor         Decimal?       @map("recargo_valor") @db.Decimal(12, 2)
+  categoriaImpuesto    String         @map("categoria_impuesto")
+  fechaServicio        DateTime       @map("fecha_servicio") @db.Timestamptz(6)
+  estado               String         @default("PENDIENTE")
+  facturaId            String?        @map("factura_id") @db.Uuid
+  motivoDescarte       String?        @map("motivo_descarte")
+  descartadoPor        String?        @map("descartado_por") @db.Uuid
+  creadoEn             DateTime       @default(now()) @map("creado_en") @db.Timestamptz(6)
 
   @@unique([clinicaId, origen, origenId, origenLinea])
   @@map("cargo")
+}
+
+model Factura {
+  pagos                      Pago[]
+  ventas                     VentaMostrador[]
+  resolucion                 ResolucionNumeracion @relation(fields: [resolucionId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "factura_resolucion_id_fkey")
+  id                         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicaId                  String               @map("clinica_id") @db.Uuid
+  sedeId                     String               @map("sede_id") @db.Uuid
+  numero                     String
+  resolucionId               String               @map("resolucion_id") @db.Uuid
+  consecutivo                BigInt
+  origen                     String
+  tipoAdquiriente            String               @map("tipo_adquiriente")
+  tutorId                    String?              @map("tutor_id") @db.Uuid
+  adquirienteNombre          String               @map("adquiriente_nombre")
+  adquirienteTipoDocumento   String               @map("adquiriente_tipo_documento")
+  adquirienteNumeroDocumento String               @map("adquiriente_numero_documento")
+  adquirienteEmail           String?              @map("adquiriente_email")
+  adquirienteDireccion       String?              @map("adquiriente_direccion")
+  adquirienteCiudad          String?              @map("adquiriente_ciudad")
+  emisorRazonSocial          String               @map("emisor_razon_social")
+  emisorNit                  String               @map("emisor_nit")
+  emisorDigitoVerificacion   String               @map("emisor_digito_verificacion")
+  emisorDireccion            String               @map("emisor_direccion")
+  emisorCiudad               String               @map("emisor_ciudad")
+  emisorTelefono             String               @map("emisor_telefono")
+  emisorEmail                String               @map("emisor_email")
+  emitidaEn                  DateTime             @default(now()) @map("emitida_en") @db.Timestamptz(6)
+  emitidaPor                 String               @map("emitida_por") @db.Uuid
+  subtotal                   Decimal              @db.Decimal(12, 2)
+  totalRecargos              Decimal              @map("total_recargos") @db.Decimal(12, 2)
+  totalImpuestos             Decimal              @map("total_impuestos") @db.Decimal(12, 2)
+  total                      Decimal              @db.Decimal(12, 2)
+  estado                     String               @default("EMITIDA")
+  estadoPago                 String               @default("PENDIENTE") @map("estado_pago")
+  saldo                      Decimal              @db.Decimal(12, 2)
+  cufe                       String?
+  estadoDian                 String?              @map("estado_dian")
+  version                    Int                  @default(1)
+  lineas                     FacturaLinea[]
+
+  @@unique([clinicaId, numero])
+  @@index([clinicaId, emitidaEn(sort: Desc), consecutivo(sort: Desc)], map: "idx_factura_clinica_emision")
+  @@map("factura")
+}
+
+model FacturaLinea {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicaId          String   @map("clinica_id") @db.Uuid
+  facturaId          String   @map("factura_id") @db.Uuid
+  cargoId            String   @map("cargo_id") @db.Uuid
+  anulada            Boolean  @default(false)
+  descripcion        String
+  cantidad           Decimal  @db.Decimal(10, 2)
+  precioUnitario     Decimal  @map("precio_unitario") @db.Decimal(12, 2)
+  recargoTipo        String?  @map("recargo_tipo")
+  recargoPorcentaje  Decimal? @map("recargo_porcentaje") @db.Decimal(5, 2)
+  recargoValor       Decimal? @map("recargo_valor") @db.Decimal(12, 2)
+  baseGravable       Decimal  @map("base_gravable") @db.Decimal(12, 2)
+  categoriaImpuesto  String   @map("categoria_impuesto")
+  porcentajeImpuesto Decimal  @map("porcentaje_impuesto") @db.Decimal(5, 2)
+  valorImpuesto      Decimal  @map("valor_impuesto") @db.Decimal(12, 2)
+  totalLinea         Decimal  @map("total_linea") @db.Decimal(12, 2)
+  factura            Factura  @relation(fields: [facturaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "factura_linea_factura_id_fkey")
+  cargo              Cargo    @relation(fields: [cargoId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "factura_linea_cargo_id_fkey")
+
+  @@index([clinicaId, facturaId], map: "idx_factura_linea_factura")
+  @@map("factura_linea")
+}
+
+model SesionCaja {
+  pagos            Pago[]
+  ventas           VentaMostrador[]
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicaId        String           @map("clinica_id") @db.Uuid
+  sedeId           String           @map("sede_id") @db.Uuid
+  cajeroId         String           @map("cajero_id") @db.Uuid
+  cajeroNombre     String           @map("cajero_nombre")
+  estado           String           @default("ABIERTA")
+  abiertaEn        DateTime         @default(now()) @map("abierta_en") @db.Timestamptz(6)
+  baseInicial      Decimal          @map("base_inicial") @db.Decimal(12, 2)
+  cerradaEn        DateTime?        @map("cerrada_en") @db.Timestamptz(6)
+  efectivoContado  Decimal?         @map("efectivo_contado") @db.Decimal(12, 2)
+  efectivoEsperado Decimal?         @map("efectivo_esperado") @db.Decimal(12, 2)
+  diferencia       Decimal?         @db.Decimal(12, 2)
+  totalesPorMedio  Json?            @map("totales_por_medio") @db.JsonB
+  observaciones    String?
+  version          Int              @default(1)
+
+  @@index([clinicaId, abiertaEn], map: "idx_sesion_caja_clinica_apertura")
+  @@map("sesion_caja")
+}
+
+model VentaMostrador {
+  id            String     @id @db.Uuid
+  clinicaId     String     @map("clinica_id") @db.Uuid
+  sedeId        String     @map("sede_id") @db.Uuid
+  sesionCajaId  String     @map("sesion_caja_id") @db.Uuid
+  facturaId     String     @map("factura_id") @db.Uuid
+  registradaEn  DateTime   @default(now()) @map("registrada_en") @db.Timestamptz(6)
+  registradaPor String     @map("registrada_por") @db.Uuid
+  sesionCaja    SesionCaja @relation(fields: [sesionCajaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "venta_mostrador_sesion_caja_id_fkey")
+  factura       Factura    @relation(fields: [facturaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "venta_mostrador_factura_id_fkey")
+
+  @@unique([clinicaId, facturaId], map: "venta_mostrador_clinica_id_factura_id_key")
+  @@map("venta_mostrador")
+}
+
+model Pago {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicaId      String     @map("clinica_id") @db.Uuid
+  sedeId         String     @map("sede_id") @db.Uuid
+  facturaId      String     @map("factura_id") @db.Uuid
+  sesionCajaId   String     @map("sesion_caja_id") @db.Uuid
+  tipo           String
+  medio          String
+  valor          Decimal    @db.Decimal(12, 2)
+  referencia     String?
+  recibido       Decimal?   @db.Decimal(12, 2)
+  cambio         Decimal?   @db.Decimal(12, 2)
+  pagoOriginalId String?    @map("pago_original_id") @db.Uuid
+  motivo         String?
+  registradoPor  String     @map("registrado_por") @db.Uuid
+  registradoEn   DateTime   @default(now()) @map("registrado_en") @db.Timestamptz(6)
+  factura        Factura    @relation(fields: [facturaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "pago_factura_id_fkey")
+  sesionCaja     SesionCaja @relation(fields: [sesionCajaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "pago_sesion_caja_id_fkey")
+  original       Pago?      @relation("Devolucion", fields: [pagoOriginalId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "pago_pago_original_id_fkey")
+  devoluciones   Pago[]     @relation("Devolucion")
+
+  @@unique([clinicaId, pagoOriginalId], map: "pago_clinica_id_pago_original_id_key")
+  @@index([clinicaId, facturaId], map: "idx_pago_factura")
+  @@index([clinicaId, sesionCajaId], map: "idx_pago_sesion")
+  @@map("pago")
 }

@@ -2,6 +2,9 @@
 // Feature M3-001
 // Feature M3-002
 // Feature M3-003
+// Feature M3-010
+// Feature M3-011
+// Feature M3-008
 // Roles de la plataforma (plan de plataforma) y las pantallas de M3 que ve cada uno. Cada feature
 // con pantalla agrega la suya a `PANTALLAS`.
 
@@ -42,11 +45,20 @@ export interface PantallaM3 {
 export const RUTA_CONFIGURACION_FISCAL = '/configuracion/facturacion';
 export const RUTA_RECARGOS = '/configuracion/recargos';
 export const RUTA_FESTIVOS = '/configuracion/festivos';
+export const RUTA_CUENTAS = '/caja/cuentas';
+
+export const RUTA_CAJA = '/caja';
+export const RUTA_VENTA = '/caja/venta';
+export const RUTA_ARQUEOS = '/caja/arqueos';
 
 export const PANTALLAS: PantallaM3[] = [
   { ruta: RUTA_CONFIGURACION_FISCAL, titulo: 'Impuestos y facturación', roles: ['ADMIN_CLINICA'] },
   { ruta: RUTA_RECARGOS, titulo: 'Recargos nocturno y festivo', roles: ['ADMIN_CLINICA'] },
   { ruta: RUTA_FESTIVOS, titulo: 'Calendario de festivos', roles: ['ADMIN_CLINICA'] },
+  { ruta: RUTA_CUENTAS, titulo: 'Cuentas por facturar', roles: ['CAJERO', 'ADMIN_CLINICA'] },
+  { ruta: RUTA_CAJA, titulo: 'Mi caja', roles: ['CAJERO'], exacta: true },
+  { ruta: RUTA_VENTA, titulo: 'Venta de mostrador', roles: ['CAJERO'] },
+  { ruta: RUTA_ARQUEOS, titulo: 'Arqueos de caja', roles: ['ADMIN_CLINICA'] },
 ];
 
 export function pantallasDe(roles: readonly string[]): PantallaM3[] {

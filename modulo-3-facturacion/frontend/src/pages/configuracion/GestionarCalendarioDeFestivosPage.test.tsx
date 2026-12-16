@@ -136,9 +136,9 @@ it('Error de carga con reintento', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
   expect(await screen.findByText('No hay festivos en 2026')).toBeInTheDocument();
 });
-it('Un cajero no tiene enlace ni acceso directo', async () => {
+it('Un recepcionista no tiene enlace ni acceso directo', async () => {
   const llamadas = instalarFetch(rutas);
-  renderizarApp(ruta, sesionDePrueba({ roles: ['CAJERO'] }));
+  renderizarApp(ruta, sesionDePrueba({ roles: ['RECEPCIONISTA'] }));
   expect(await screen.findByText('Sin pantallas en Facturación')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Calendario de festivos' })).not.toBeInTheDocument();
   expect(llamadas.some((p) => p.path === '/admin/festivos')).toBe(false);

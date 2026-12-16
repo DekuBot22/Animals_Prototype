@@ -1,7 +1,11 @@
 // Feature BASE
+// Feature M3-012
 // Feature M3-001
 // Feature M3-002
 // Feature M3-003
+// Feature M3-010
+// Feature M3-011
+// Feature M3-008
 import { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
@@ -10,6 +14,10 @@ import { Notice } from './components/ui/Notice';
 import {
   pantallasDe,
   puedeVer,
+  RUTA_CUENTAS,
+  RUTA_CAJA,
+  RUTA_VENTA,
+  RUTA_ARQUEOS,
   RUTA_CONFIGURACION_FISCAL,
   RUTA_RECARGOS,
   RUTA_FESTIVOS,
@@ -17,6 +25,11 @@ import {
 import { GestionarCalendarioDeFestivosPage } from './pages/configuracion/GestionarCalendarioDeFestivosPage';
 import { ConfigurarRecargosPage } from './pages/configuracion/ConfigurarRecargosPage';
 import { ConfigurarImpuestosYFacturacionPage } from './pages/configuracion/ConfigurarImpuestosYFacturacionPage';
+import { RegistrarPagoPage } from './pages/caja/RegistrarPagoPage';
+import { AbrirYCerrarCajaPage } from './pages/caja/AbrirYCerrarCajaPage';
+import { RegistrarVentaDeMostradorPage } from './pages/caja/RegistrarVentaDeMostradorPage';
+import { ArqueosDeCajaPage } from './pages/caja/ArqueosDeCajaPage';
+import { FacturarCuentaPage } from './pages/facturas/FacturarCuentaPage';
 import { AccesoPage } from './pages/identidad/AccesoPage';
 
 // Sin sesión todo lleva al acceso, que manda al usuario al inicio de sesión único de M0.
@@ -73,6 +86,56 @@ export function App() {
           element={
             puedeVer(sesion?.roles ?? [], RUTA_FESTIVOS) ? (
               <GestionarCalendarioDeFestivosPage key={sesion?.clinicaId} />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
+        />
+        <Route
+          path={RUTA_CUENTAS}
+          element={
+            puedeVer(sesion?.roles ?? [], RUTA_CUENTAS) ? (
+              <FacturarCuentaPage key={sesion?.clinicaId} />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
+        />
+        <Route
+          path={RUTA_CAJA}
+          element={
+            puedeVer(sesion?.roles ?? [], RUTA_CAJA) ? (
+              <AbrirYCerrarCajaPage key={sesion?.clinicaId} />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
+        />
+        <Route
+          path="/caja/facturas/:id/pago"
+          element={
+            sesion?.roles.includes('CAJERO') ? (
+              <RegistrarPagoPage key={sesion.clinicaId} />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
+        />
+        <Route
+          path={RUTA_VENTA}
+          element={
+            puedeVer(sesion?.roles ?? [], RUTA_VENTA) ? (
+              <RegistrarVentaDeMostradorPage key={sesion?.clinicaId} />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
+        />
+        <Route
+          path={RUTA_ARQUEOS}
+          element={
+            puedeVer(sesion?.roles ?? [], RUTA_ARQUEOS) ? (
+              <ArqueosDeCajaPage key={sesion?.clinicaId} />
             ) : (
               <Navigate to="/" replace />
             )

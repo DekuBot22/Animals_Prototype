@@ -1,3 +1,4 @@
+<!-- Feature M3-012 -->
 # Implementation Plan: Registrar pago
 
 **Date**: 2026-11-26  
@@ -209,9 +210,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M3-012-registrar-pago` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_registrar_pago` con `pago` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/caja.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M3-012-registrar-pago` desde `develop` — Rama a cargo de Jorge.
+- [x] T002 Migración Prisma `<fecha>_registrar_pago` con `pago` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — Verificado por el orquestador el 15-dic-2026: la migración se aplica desde cero con las otras 8 y `prisma migrate diff` contra el esquema sale vacío. Sin `UNIQUE (clinica_id, pago_original_id)` fallan 7 pruebas de integración, entre ellas «el índice único protege incluso si se omite la lectura de la devolución»; restaurada con el mismo SHA-256.
+- [x] T003 Registrar en `src/infrastructure/config/caja.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -223,10 +224,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/caja/`: `Pago`, `Devolucion` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `FACTURA_ANULADA` → 409, `PAGO_EXCEDE_SALDO` → 409, `EFECTIVO_INSUFICIENTE` → 400, `REFERENCIA_REQUERIDA` → 400, `PAGO_NO_ENCONTRADO` → 404, `PAGO_YA_DEVUELTO` → 409. Reutiliza `FACTURA_NO_ENCONTRADA` (M3-010), `CAJA_NO_ABIERTA` (M3-011), `VALOR_INVALIDO` (M3-011)
-- [ ] T006 Puerto de entrada `RegistrarPagoUseCase` y puertos de salida (acceso a datos de `pago`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/caja/`: `Pago`, `Devolucion` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `FACTURA_ANULADA` → 409, `PAGO_EXCEDE_SALDO` → 409, `EFECTIVO_INSUFICIENTE` → 400, `REFERENCIA_REQUERIDA` → 400, `PAGO_NO_ENCONTRADO` → 404, `PAGO_YA_DEVUELTO` → 409. Reutiliza `FACTURA_NO_ENCONTRADA` (M3-010), `CAJA_NO_ABIERTA` (M3-011), `VALOR_INVALIDO` (M3-011)
+- [x] T006 Puerto de entrada `RegistrarPagoUseCase` y puertos de salida (acceso a datos de `pago`)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: «aislamiento entre clínicas en lectura, pago y devolución» pasa.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -240,20 +241,20 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Pago total»: dada una factura de 89.400, cuando se paga en efectivo recibiendo 100.000, entonces queda `PAGADA` y se informa un cambio de 10.600 (`test/e2e/registrar-pago.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Pago mixto»: dada una factura de 89.400, cuando se pagan 50.000 con tarjeta y 39.400 en efectivo, entonces queda `PARCIAL` tras el primero y `PAGADA` tras el segundo (`test/e2e/registrar-pago.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Excede saldo»: dado un saldo de 39.400, cuando se intenta pagar 50.000 con tarjeta, entonces se rechaza con `PAGO_EXCEDE_SALDO` (`test/e2e/registrar-pago.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Sin referencia»: dado un pago con tarjeta, cuando se envía sin referencia, entonces se rechaza con `REFERENCIA_REQUERIDA` (`test/e2e/registrar-pago.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Anulada»: dada una factura `ANULADA`, cuando se intenta pagar, entonces se rechaza con `FACTURA_ANULADA` (`test/e2e/registrar-pago.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/caja/registrar-pago.service.spec.ts`)
-- [ ] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/caja/registrar-pago.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Pago total»: dada una factura de 89.400, cuando se paga en efectivo recibiendo 100.000, entonces queda `PAGADA` y se informa un cambio de 10.600 (`test/e2e/registrar-pago.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Pago mixto»: dada una factura de 89.400, cuando se pagan 50.000 con tarjeta y 39.400 en efectivo, entonces queda `PARCIAL` tras el primero y `PAGADA` tras el segundo (`test/e2e/registrar-pago.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Excede saldo»: dado un saldo de 39.400, cuando se intenta pagar 50.000 con tarjeta, entonces se rechaza con `PAGO_EXCEDE_SALDO` (`test/e2e/registrar-pago.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Sin referencia»: dado un pago con tarjeta, cuando se envía sin referencia, entonces se rechaza con `REFERENCIA_REQUERIDA` (`test/e2e/registrar-pago.e2e-spec.ts`)
+- [x] T012 [P] [US1] Prueba «Anulada»: dada una factura `ANULADA`, cuando se intenta pagar, entonces se rechaza con `FACTURA_ANULADA` (`test/e2e/registrar-pago.e2e-spec.ts`)
+- [x] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/caja/registrar-pago.service.spec.ts`)
+- [x] T014 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/caja/registrar-pago.repository.spec.ts`) — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: las 8 pruebas de `registrar-pago.repository.spec.ts` pasan (108 de 108 en el módulo).
 
 ### Implementation for User Story 1
 
-- [ ] T015 [US1] `POST /api/facturas/{facturaId}/pagos` (Registra un pago): controller con `@Roles(CAJERO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `FACTURA_NO_ENCONTRADA`, `FACTURA_ANULADA`, `CAJA_NO_ABIERTA`, `VALOR_INVALIDO`, `PAGO_EXCEDE_SALDO`, `EFECTIVO_INSUFICIENTE`, `REFERENCIA_REQUERIDA`
-- [ ] T016 [US1] `GET /api/facturas/{facturaId}/pagos` (Pagos de una factura): controller con `@Roles(CAJERO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `FACTURA_NO_ENCONTRADA`
-- [ ] T017 [US1] Adaptador de `PagosDeSesionPort` sobre `pago` (reemplaza el de M3-011) para el arqueo
-- [ ] T018 [US1] Pantalla «Cobrar factura» (`/caja/facturas/:id/pago`) en `frontend/src/pages/caja/RegistrarPagoPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T015 [US1] `POST /api/facturas/{facturaId}/pagos` (Registra un pago): controller con `@Roles(CAJERO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `FACTURA_NO_ENCONTRADA`, `FACTURA_ANULADA`, `CAJA_NO_ABIERTA`, `VALOR_INVALIDO`, `PAGO_EXCEDE_SALDO`, `EFECTIVO_INSUFICIENTE`, `REFERENCIA_REQUERIDA`
+- [x] T016 [US1] `GET /api/facturas/{facturaId}/pagos` (Pagos de una factura): controller con `@Roles(CAJERO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `FACTURA_NO_ENCONTRADA`
+- [x] T017 [US1] Adaptador de `PagosDeSesionPort` sobre `pago` (reemplaza el de M3-011) para el arqueo — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: «Cerrar» con pagos reales y «la devolución afecta solo al arqueo de quien la hizo» pasan.
+- [x] T018 [US1] Pantalla «Cobrar factura» (`/caja/facturas/:id/pago`) en `frontend/src/pages/caja/RegistrarPagoPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica — Verificado por el orquestador el 15-dic-2026: `vite build` y Vitest pasan (16 archivos, 108 pruebas), con las pruebas de la pantalla.
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -267,12 +268,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T019 [P] [US2] Prueba «Devolución»: dado un pago en efectivo de 89.400, cuando se devuelve con motivo, entonces se registra una devolución en mi caja y la factura vuelve a `PENDIENTE` (`test/e2e/registrar-pago.e2e-spec.ts`)
-- [ ] T020 [P] [US2] Prueba «Doble devolución»: dado un pago ya devuelto, cuando se intenta devolver otra vez, entonces se rechaza con `PAGO_YA_DEVUELTO` (`test/e2e/registrar-pago.e2e-spec.ts`)
+- [x] T019 [P] [US2] Prueba «Devolución»: dado un pago en efectivo de 89.400, cuando se devuelve con motivo, entonces se registra una devolución en mi caja y la factura vuelve a `PENDIENTE` (`test/e2e/registrar-pago.e2e-spec.ts`)
+- [x] T020 [P] [US2] Prueba «Doble devolución»: dado un pago ya devuelto, cuando se intenta devolver otra vez, entonces se rechaza con `PAGO_YA_DEVUELTO` (`test/e2e/registrar-pago.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T021 [US2] `POST /api/pagos/{pagoId}/devolucion` (Devuelve un pago): controller con `@Roles(CAJERO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PAGO_NO_ENCONTRADO`, `PAGO_YA_DEVUELTO`, `CAJA_NO_ABIERTA`
+- [x] T021 [US2] `POST /api/pagos/{pagoId}/devolucion` (Devuelve un pago): controller con `@Roles(CAJERO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `PAGO_NO_ENCONTRADO`, `PAGO_YA_DEVUELTO`, `CAJA_NO_ABIERTA`
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -282,9 +283,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T022 Cubrir con prueba y código: El cambio solo existe en efectivo.
-- [ ] T023 Cubrir con prueba y código: Un pago no se edita ni se borra: se devuelve.
-- [ ] T024 Cubrir con prueba y código: La devolución se registra en la caja abierta de quien la hace, con el mismo medio del pago original.
+- [x] T022 Cubrir con prueba y código: El cambio solo existe en efectivo.
+- [x] T023 Cubrir con prueba y código: Un pago no se edita ni se borra: se devuelve.
+- [x] T024 Cubrir con prueba y código: La devolución se registra en la caja abierta de quien la hace, con el mismo medio del pago original.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -292,11 +293,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T025 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T026 Verificar NFR-001 — Concurrencia: dos cobros simultáneos de la misma factura no pueden dejarla con pagos mayores que su total. — *técnico*: la factura se bloquea con `FOR UPDATE` al registrar un pago
-- [ ] T027 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T028 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-012-registrar-pago.md` con `docs/test-case-template.md`
-- [ ] T029 Revisar la marca `// Feature M3-012` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T025 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T026 Verificar NFR-001 — Concurrencia: dos cobros simultáneos de la misma factura no pueden dejarla con pagos mayores que su total. — *técnico*: la factura se bloquea con `FOR UPDATE` al registrar un pago — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: «NFR-001 y SC-001 dos cobros del saldo completo» pasa; sin el `FOR UPDATE` de la factura falla, y se restauró con el mismo SHA-256.
+- [x] T027 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: SC-001 en «NFR-001 y SC-001 dos cobros del saldo completo» y SC-002 en «dos devoluciones simultáneas y SC-002 cada movimiento tiene sesión».
+- [x] T028 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-012-registrar-pago.md` con `docs/test-case-template.md`
+- [x] T029 Revisar la marca `// Feature M3-012` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -330,3 +331,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+
+### Decisión de diseño (por confirmar con el equipo)
+
+1. **Persistencia.** La migración `20261221000000_registrar_pago` crea `pago` con fecha de PostgreSQL, claves a factura, sesión obligatoria y pago original, acciones NoAction y nombres explícitos en Prisma. El par clínica y original es único. Hay índices por clínica con factura y sesión. Se comprueban tipo, medio, valor positivo, referencia para pagos no efectivos, recibido y cambio solo para pagos en efectivo, cambio igual a recibido menos valor, y original y motivo solo para devoluciones.
+2. **Cobro.** Se valida medio y valor textual antes de la caja. Un decimal inválido, cero o superior a 9999999999.99 produce VALOR_INVALIDO. La referencia se recorta y admite 100 caracteres, con REFERENCIA_REQUERIDA si falta fuera de efectivo. En efectivo se exige recibido, con EFECTIVO_INSUFICIENTE si no alcanza. Se ignora el campo ajeno al medio. En la transacción se bloquea la caja abierta de la sede con FOR SHARE y la factura de la clínica con FOR UPDATE, incluso si procede de otra sede. Se rechazan la factura ausente o inválida, la anulada y el exceso de saldo, en ese orden. Se inserta en la sesión activa, se resta el valor, se incrementa la versión y se recalcula el estado. El 201 incluye cambio textual solo en efectivo y null en los demás medios.
+3. **Devolución.** Se recorta el motivo de 10 a 500 caracteres. Se bloquea la caja actual, se busca un PAGO de la clínica, se bloquea su factura y se comprueba la devolución previa. Un identificador inválido, ausente o de devolución da PAGO_NO_ENCONTRADO. La lectura y el conflicto único dan PAGO_YA_DEVUELTO. Se inserta el reverso en la sesión de quien devuelve con medio y valor originales, sin referencia, recibido ni cambio. Se repone el saldo, se incrementa la versión y se responde 201. El original permanece inmutable. Saldo cero significa PAGADA, saldo igual al total PENDIENTE y el resto PARCIAL.
+4. **Historial.** CAJERO y ADMIN_CLINICA pueden consultar sin sede. Se valida la factura en la clínica y se ordena por registrado_en e id. Cada elemento contiene pagoId, tipo, medio, valor, referencia, recibido, cambio, pagoOriginalId, motivo, devuelto, sedeId, sesionCajaId, registradoPor y registradoEn. El detalle de M3-010 incluye la misma lista.
+5. **Arqueo.** El adaptador de pagos de sesión usa la transacción del cierre y calcula pagos, devoluciones y neto por medio. Si el esperado o la diferencia exceden numeric(12,2), responde 400 DATOS_INVALIDOS en efectivoContado con «El arqueo excede el importe máximo permitido.» antes de escribir.
+6. **Interfaz.** Solo CAJERO accede a `/caja/facturas/:id/pago`, sin opción de menú. Se llega desde venta o desde «Cobrar» en una factura EMITIDA con saldo positivo. Se muestran número, total, saldo, estado e historial. El formulario propone el saldo y pide referencia o recibido según el medio. Se calcula el cambio con decimal.js. Se informa el saldo resultante y si quedó pagada. La devolución pide motivo en una ventana. Sin apertura se enlaza a «Mi caja». Ante exceso, devolución duplicada o conflicto de versión se conserva el aviso y se recarga la factura.

@@ -1,3 +1,5 @@
+<!-- Feature M3-008 -->
+<!-- Feature M3-012 -->
 # Implementation Plan: Registrar venta de mostrador
 
 **Date**: 2026-11-26  
@@ -85,7 +87,7 @@ src/
 
 prisma/
 └── migrations/
-    └── <fecha>_registrar_venta_de_mostrador/
+    └── 20261220000000_registrar_venta_de_mostrador/
         └── migration.sql
 
 test/
@@ -98,7 +100,7 @@ test/
 │   └── caja/
 │       └── registrar-venta-de-mostrador.repository.spec.ts
 └── contract/
-    └── venta-mostrador-registrada.publicacion.contract-spec.ts
+    └── venta-mostrador-registrada.publicacion.spec.ts
 
 frontend/
 └── src/
@@ -142,7 +144,7 @@ El guard valida rol y sede; las reglas que dependen de datos (autor, clínica, e
 | Campo | Tipo | Obligatorio | Regla |
 |---|---|---|---|
 | items[] | array | Sí | `{ productoId, cantidad }` |
-| adquiriente | objeto | No | `{ tipo: TUTOR \| CONSUMIDOR_FINAL \| OTRO, tipoDocumento?, numeroDocumento?, nombre?, email?, direccion?, ciudad? }` |
+| adquiriente | objeto | No | `{ tipo: CONSUMIDOR_FINAL \| OTRO, tipoDocumento?, numeroDocumento?, nombre?, email?, direccion?, ciudad? }` |
 
 **Respuesta**: 201 `{ ventaId, factura: { facturaId, numero, total, saldo }, advertencias: [ { productoId, codigo: "EXISTENCIA_INSUFICIENTE" } ] }`
 
@@ -182,10 +184,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M3-008-registrar-venta-de-mostrador` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_registrar_venta_de_mostrador` con `venta_mostrador` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/caja.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Registrar `VENTA_MOSTRADOR_REGISTRADA` (routing `facturacion.venta-mostrador.registrada`) en el catálogo de eventos del relevo del outbox
+- [ ] T001 Crear la rama `feature/M3-008-registrar-venta-de-mostrador` desde `develop` — Rama a cargo de Jorge.
+- [x] T002 Migración Prisma `20261220000000_registrar_venta_de_mostrador` con `venta_mostrador` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — Verificado por el orquestador el 15-dic-2026: la migración se aplica desde cero con las otras 7 y `prisma migrate diff` contra el esquema sale vacío.
+- [x] T003 Registrar en `src/infrastructure/config/caja.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T004 Registrar `VENTA_MOSTRADOR_REGISTRADA` (routing `facturacion.venta-mostrador.registrada`) en el catálogo de eventos del relevo del outbox
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -197,11 +199,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/caja/`: `VentaMostrador` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `VENTA_SIN_ITEMS` → 400, `PRODUCTO_REQUIERE_RECETA` → 409. Reutiliza `CAJA_NO_ABIERTA` (M3-011), `PRODUCTO_NO_ENCONTRADO` (M3-007), `DATOS_ADQUIRIENTE_INCOMPLETOS` (M3-010), `CONFIGURACION_FISCAL_INCOMPLETA` (M3-001), `SIN_RESOLUCION_VIGENTE` (M3-001)
-- [ ] T007 Puerto de entrada `RegistrarVentaDeMostradorUseCase` y puertos de salida (acceso a datos de `venta_mostrador`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T009 Mapeador `SobreEvento<VentaMostradorRegistradaDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
+- [x] T005 [P] Modelo de dominio en `src/domain/model/caja/`: `VentaMostrador` con sus invariantes (sin NestJS ni Prisma)
+- [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `VENTA_SIN_ITEMS` → 400, `PRODUCTO_REQUIERE_RECETA` → 409. Reutiliza `CAJA_NO_ABIERTA` (M3-011), `PRODUCTO_NO_ENCONTRADO` (M3-007), `DATOS_ADQUIRIENTE_INCOMPLETOS` (M3-010), `CONFIGURACION_FISCAL_INCOMPLETA` (M3-001), `SIN_RESOLUCION_VIGENTE` (M3-001)
+- [x] T007 Puerto de entrada `RegistrarVentaDeMostradorUseCase` y puertos de salida (acceso a datos de `venta_mostrador`)
+- [x] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: «aislamiento entre clínicas incluso con el mismo cajero y sede» pasa.
+- [x] T009 Mapeador `SobreEvento<VentaMostradorRegistradaDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -215,20 +217,20 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] Prueba «Venta»: dada una caja abierta y alimento a 85.000 `GENERAL` con existencia 10, cuando vende 2 bolsas a consumidor final, entonces se emite la factura con IVA, se publica `VENTA_MOSTRADOR_REGISTRADA` y la pantalla pasa al cobro (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Requiere receta»: dado un antibiótico con `requiereReceta = true`, cuando se intenta vender, entonces se rechaza con `PRODUCTO_REQUIERE_RECETA` (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Sin existencia»: dado M4 informa existencia 0, cuando el cliente tiene el producto en la mano, entonces se vende con advertencia; M4 genera la alerta (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`)
-- [ ] T013 [P] [US1] Prueba «Sin caja»: dado un cajero sin caja abierta, cuando intenta vender, entonces se rechaza con `CAJA_NO_ABIERTA` (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`)
-- [ ] T014 [P] [US1] Prueba «M4 caído»: dado M4 no responde, cuando se intenta vender, entonces responde `424 FARMACIA_NO_DISPONIBLE` y no se registra nada (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`)
-- [ ] T015 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/caja/registrar-venta-de-mostrador.service.spec.ts`)
-- [ ] T016 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/caja/registrar-venta-de-mostrador.repository.spec.ts`)
-- [ ] T017 [P] [US1] Prueba de contrato: el sobre de `VENTA_MOSTRADOR_REGISTRADA` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/venta-mostrador-registrada.publicacion.contract-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Venta»: dada una caja abierta y alimento a 85.000 `GENERAL` con existencia 10, cuando vende 2 bolsas a consumidor final, entonces se emite la factura con IVA, se publica `VENTA_MOSTRADOR_REGISTRADA` y la pantalla pasa al cobro (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`) — La e2e en memoria, la entrega real por RabbitMQ y Vitest pasan (verificado por el orquestador el 15-dic-2026). La e2e «Cobrar la factura de la venta en la misma caja» verifica el destino en M3-012. La navegación en la nueva pantalla queda para Vitest.
+- [x] T011 [P] [US1] Prueba «Requiere receta»: dado un antibiótico con `requiereReceta = true`, cuando se intenta vender, entonces se rechaza con `PRODUCTO_REQUIERE_RECETA` (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`)
+- [ ] T012 [P] [US1] Prueba «Sin existencia»: dado M4 informa existencia 0, cuando el cliente tiene el producto en la mano, entonces se vende con advertencia; M4 genera la alerta (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`) — La venta, la advertencia y el aviso pasan en M3. La alerta de inventario queda para M4.
+- [x] T013 [P] [US1] Prueba «Sin caja»: dado un cajero sin caja abierta, cuando intenta vender, entonces se rechaza con `CAJA_NO_ABIERTA` (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`)
+- [x] T014 [P] [US1] Prueba «M4 caído»: dado M4 no responde, cuando se intenta vender, entonces responde `424 FARMACIA_NO_DISPONIBLE` y no se registra nada (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`)
+- [x] T015 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/caja/registrar-venta-de-mostrador.service.spec.ts`)
+- [x] T016 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/caja/registrar-venta-de-mostrador.repository.spec.ts`) — Verificado por el orquestador el 15-dic-2026 con PostgreSQL y RabbitMQ: las 5 pruebas de `registrar-venta-de-mostrador.repository.spec.ts` pasan (100 de 100 en el módulo). Sin el `FOR SHARE` de la caja falla «venta simultánea con el cierre»; restaurado con el mismo SHA-256.
+- [x] T017 [P] [US1] Prueba de contrato: el sobre de `VENTA_MOSTRADOR_REGISTRADA` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/venta-mostrador-registrada.publicacion.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] `POST /api/ventas-mostrador` (Registra la venta y emite su factura): controller con `@Roles(CAJERO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `VENTA_SIN_ITEMS`, `CAJA_NO_ABIERTA`, `PRODUCTO_NO_ENCONTRADO`, `PRODUCTO_REQUIERE_RECETA`, `DATOS_ADQUIRIENTE_INCOMPLETOS`, `CONFIGURACION_FISCAL_INCOMPLETA`, `SIN_RESOLUCION_VIGENTE`, `FARMACIA_NO_DISPONIBLE`
-- [ ] T019 [US1] Consultar los productos a M4 antes de abrir la transacción; dentro de ella crear cargos, emitir con `EmisionFacturaService` (M3-010) y escribir el outbox
-- [ ] T020 [US1] Pantalla «Venta de mostrador» (`/caja/venta`) en `frontend/src/pages/caja/RegistrarVentaDeMostradorPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T018 [US1] `POST /api/ventas-mostrador` (Registra la venta y emite su factura): controller con `@Roles(CAJERO)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `VENTA_SIN_ITEMS`, `CAJA_NO_ABIERTA`, `PRODUCTO_NO_ENCONTRADO`, `PRODUCTO_REQUIERE_RECETA`, `DATOS_ADQUIRIENTE_INCOMPLETOS`, `CONFIGURACION_FISCAL_INCOMPLETA`, `SIN_RESOLUCION_VIGENTE`, `FARMACIA_NO_DISPONIBLE`
+- [x] T019 [US1] Consultar los productos a M4 antes de abrir la transacción; dentro de ella crear cargos, emitir con `EmisionFacturaService` (M3-010) y escribir el outbox
+- [x] T020 [US1] Pantalla «Venta de mostrador» (`/caja/venta`) en `frontend/src/pages/caja/RegistrarVentaDeMostradorPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica — Verificado por el orquestador el 15-dic-2026: `vite build` y Vitest pasan (15 archivos), con las 6 pruebas de la pantalla.
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -242,8 +244,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T021 [P] [US2] Prueba «Con NIT»: dado un cliente empresa, cuando se vende con adquiriente `OTRO` y su NIT, entonces la factura sale a su nombre (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`)
-- [ ] T022 [P] [US2] Prueba «Datos incompletos»: dado adquiriente `OTRO` sin documento, cuando se vende, entonces se rechaza con `DATOS_ADQUIRIENTE_INCOMPLETOS` (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`)
+- [x] T021 [P] [US2] Prueba «Con NIT»: dado un cliente empresa, cuando se vende con adquiriente `OTRO` y su NIT, entonces la factura sale a su nombre (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`)
+- [x] T022 [P] [US2] Prueba «Datos incompletos»: dado adquiriente `OTRO` sin documento, cuando se vende, entonces se rechaza con `DATOS_ADQUIRIENTE_INCOMPLETOS` (`test/e2e/registrar-venta-de-mostrador.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
@@ -256,9 +258,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T023 Cubrir con prueba y código: Por defecto el adquiriente es consumidor final.
-- [ ] T024 Cubrir con prueba y código: Anular la factura de una venta (M3-014) no devuelve productos al inventario: si regresan, farmacia registra un ajuste (M4-005) con motivo `DEVOLUCION_CLIENTE`.
-- [ ] T025 Cubrir con prueba y código: Los productos no llevan recargo.
+- [x] T023 Cubrir con prueba y código: Por defecto el adquiriente es consumidor final.
+- [ ] T024 Cubrir con prueba y código: Anular la factura de una venta (M3-014) no devuelve productos al inventario: si regresan, farmacia registra un ajuste (M4-005) con motivo `DEVOLUCION_CLIENTE`. — Se comprueba al implementar M3-014. M3-008 no modifica inventario.
+- [x] T025 Cubrir con prueba y código: Los productos no llevan recargo.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -266,11 +268,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T026 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T027 Verificar NFR-001 — Atomicidad: venta, factura y evento se guardan juntos o no se guarda nada.
-- [ ] T028 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T029 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-008-registrar-venta-de-mostrador.md` con `docs/test-case-template.md`
-- [ ] T030 Revisar la marca `// Feature M3-008` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T026 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T027 Verificar NFR-001 — Atomicidad: venta, factura y evento se guardan juntos o no se guarda nada. — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: «NFR-001 revierte cargos, factura, venta, outbox y numeración si falla el efecto» pasa.
+- [x] T028 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature — Verificado por el orquestador el 15-dic-2026: SC-001 con PostgreSQL y RabbitMQ («el relevo entrega en veterinaria.events el mismo sobre del outbox») y SC-002 en las pruebas locales.
+- [x] T029 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-008-registrar-venta-de-mostrador.md` con `docs/test-case-template.md`
+- [x] T030 Revisar la marca `// Feature M3-008` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -313,3 +315,13 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+
+### Decisiones de Orquestación para M3-008
+
+1. **Decisión de diseño (por confirmar con el equipo)**. La migración `20261220000000_registrar_venta_de_mostrador` crea la venta con UUID, clínica, sede, sesión, factura, autor y hora de PostgreSQL. Las dos claves foráneas usan NO ACTION y nombres explícitos en SQL y Prisma. La factura es única por clínica.
+2. **Decisión de diseño (por confirmar con el equipo)**. POST requiere CAJERO y sede. Una lista ausente, inválida o de más de 100 elementos, un UUID inválido o repetido y una cantidad que no sea texto decimal positivo de hasta dos decimales y que quepa en numeric(10,2) dan 400 DATOS_INVALIDOS. La lista vacía da VENTA_SIN_ITEMS. Consumidor final es el valor predeterminado. Otro sigue M3-010. FR-004 excluye TUTOR, que da 400 DATOS_INVALIDOS.
+3. **Decisión de diseño (por confirmar con el equipo)**. Validar, comprobar la caja de la sede y consultar cada producto a Farmacia antes de la transacción. Se propagan 404 y 424. Se rechaza la receta y se avisa por existencia insuficiente sin bloquear. No se consulta a Pacientes. En una sola transacción se vuelve a comprobar y bloquear la sesión abierta con FOR SHARE, se insertan los cargos y se emite con M3-010, incluida la siembra, el bloqueo ordenado de cargos y la numeración. Cada PRODUCTO nace PENDIENTE con precio, código, nombre e impuesto de Farmacia, fecha de servicio de PostgreSQL, origen VENTA_MOSTRADOR y sin tutor, mascota, hospitalización ni recargo. El UUID de venta y los UUID de línea se comparten con el aviso. Se guarda la venta y el outbox con hora de registro de la transacción, cantidades en texto, unidad del producto, reloj, zona y correlación del contexto. El 201 incluye ventaId, factura con número, id, total y saldo en texto y advertencias.
+4. **Decisión de diseño (por confirmar con el equipo)**. Para PRODUCTO_REQUIERE_RECETA se adopta el mensaje del plan «El producto requiere receta: se entrega por Farmacia.» por la errata de la especificación.
+5. **Decisión de diseño (por confirmar con el equipo)**. La ruta existente del outbox publica en `veterinaria.events`. Se contrasta el sobre con el contrato común y el lector de M4-010. El descuento y la alerta pertenecen a Farmacia.
+6. **Decisión de diseño (por confirmar con el equipo)**. La anulación se comprueba con M3-014. Una devolución física se tramita en Farmacia.
+7. **Decisión de diseño (por confirmar con el equipo)**. En `/caja/venta` el cajero usa la sede activa, ve un enlace a Mi caja si falta la apertura y busca con M3-007. No puede agregar productos con receta. Ve las advertencias antes de vender y en el resumen, elige consumidor final u otro y usa «Vender y facturar». «Cobrar» enlaza con `/caja/facturas/{facturaId}/pago` de M3-012.

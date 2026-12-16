@@ -1,5 +1,7 @@
 // Feature BASE
 // Feature M3-001
+// Feature M3-011
+// Feature M3-008
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -79,7 +81,7 @@ describe('acceso con inicio de sesión único', () => {
 
   it('con sesión y sin pantallas, muestra el aviso y el menú vacío', async () => {
     instalarFetch(sinSedes);
-    renderizarApp('/', sesionDePrueba({ roles: ['CAJERO'] }));
+    renderizarApp('/', sesionDePrueba({ roles: ['RECEPCIONISTA'] }));
     expect(await screen.findByText('Sin pantallas en Facturación')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
@@ -106,3 +108,19 @@ function yo() {
 function respuestaToken() {
   return { tokenAcceso: 'a.b.c', tipoToken: 'Bearer', expiraEn: 3600, usuario: yo() };
 }
+
+it.each([
+  ['CAJERO', 'Mi caja', '/caja', 'Arqueos de caja', '/caja/arqueos'],
+  ['CAJERO', 'Venta de mostrador', '/caja/venta', 'Arqueos de caja', '/caja/arqueos'],
+  ['ADMIN_CLINICA', 'Arqueos de caja', '/caja/arqueos', 'Venta de mostrador', '/caja/venta'],
+  ['ADMIN_CLINICA', 'Arqueos de caja', '/caja/arqueos', 'Mi caja', '/caja'],
+])(
+  'El menú y el acceso directo a caja respetan el rol %s',
+  async (rol, propia, ruta, ajena, denegada) => {
+    const llamadas = instalarFetch(sinSedes);
+    renderizarApp(denegada, sesionDePrueba({ roles: [rol] }));
+    expect(await screen.findByRole('link', { name: propia })).toHaveAttribute('href', ruta);
+    expect(screen.queryByRole('link', { name: ajena })).toBeNull();
+    expect(llamadas.some((p) => p.path.startsWith('/api/cajas/sesiones'))).toBe(false);
+  },
+);

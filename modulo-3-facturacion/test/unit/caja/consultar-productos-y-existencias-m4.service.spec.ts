@@ -1,4 +1,5 @@
 // Feature M3-007
+// Feature M3-008
 import { ConsultarProductosYExistenciasM4Service } from '../../../src/application/services/caja/consultar-productos-y-existencias-m4.service';
 import { DependenciaNoDisponibleError } from '../../../src/domain/errors/error-dominio';
 import { ProductoNoEncontradoError } from '../../../src/domain/errors/producto-no-encontrado.error';
@@ -35,6 +36,7 @@ describe('ProductoVendible', () => {
     { nombre: null },
     { presentacion: [] },
     { unidad: 12 },
+    { unidad: '   ' },
     { precioBase: '-0.01' },
     { precioBase: '1.001' },
     { precioBase: '1e2' },

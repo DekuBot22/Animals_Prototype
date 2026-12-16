@@ -30,3 +30,8 @@ Comprobar la consulta desde Caja sin guardar catálogo. Aplicación completa con
 | NFR-001 «al quinto fallo», «el 404 de negocio», «M4 caído» y entorno | Pasan. Timeout de 500 ms, cinco fallos abren, cero llamadas adicionales a 29 999 ms, una prueba exitosa a 30 000 ms simulados. Seis 404 de negocio mantienen cerrado el circuito. |
 
 **SC-001** Con las correcciones de la auditoría pasan 82 de 82 pruebas de la selección (unitarias y contrato) y 26 de 26 e2e (21 con el puerto simulado y los casos nuevos, más la pila completa con un servidor local). Rupturas de las correcciones en [implementación](../3-implementation/implementacion.md#correcciones-de-la-auditoría). Severidad crítica para sede incorrecta o precio supuesto y mayor para errores de traducción.
+
+<!-- Feature M3-008 -->
+## Regresión de la unidad de venta
+
+Pasan la unitaria de `productoVendibleDesde` en `test/unit/caja/consultar-productos-y-existencias-m4.service.spec.ts` y «unidad en blanco se traduce a 424» en `test/contract/s-m4-01.client.contract.spec.ts`. Con tres espacios en unidad, el cliente rechaza la respuesta y entrega FARMACIA_NO_DISPONIBLE.

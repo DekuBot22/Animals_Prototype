@@ -168,9 +168,9 @@ it('Muestra el error de carga y permite reintentar', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
   expect(await screen.findByDisplayValue('30.00')).toBeInTheDocument();
 });
-it('Un cajero no tiene enlace ni acceso directo', async () => {
+it('Un recepcionista no tiene enlace ni acceso directo', async () => {
   const llamadas = instalarFetch(rutas);
-  renderizarApp(ruta, sesionDePrueba({ roles: ['CAJERO'] }));
+  renderizarApp(ruta, sesionDePrueba({ roles: ['RECEPCIONISTA'] }));
   expect(await screen.findByText('Sin pantallas en Facturación')).toBeInTheDocument();
   expect(
     screen.queryByRole('link', { name: 'Recargos nocturno y festivo' }),

@@ -171,9 +171,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Datos»: dado M1 responde el tutor con correo y dirección, cuando se factura a nombre del tutor, entonces la factura copia esos datos (`test/contract/s-m1-01.client.contract.spec.ts`) — la copia en la factura se verifica con M3-010.
+- [x] T008 [P] [US1] Prueba «Datos»: dado M1 responde el tutor con correo y dirección, cuando se factura a nombre del tutor, entonces la factura copia esos datos (`test/contract/s-m1-01.client.contract.spec.ts`) — la copia en la factura y la ausencia de emisión se verifican con M3-010: «M3-009 T008: el adquiriente es el tutor y copia los datos vigentes de M1» en `test/unit/facturas/facturar-cuenta.service.spec.ts` y en `test/e2e/facturar-cuenta.e2e-spec.ts`.
 - [x] T009 [P] [US1] Prueba «No existe»: dado M1 responde `404 TUTOR_NO_ENCONTRADO`, cuando se factura, entonces se rechaza con `TUTOR_NO_ENCONTRADO` (`test/contract/s-m1-01.client.contract.spec.ts`)
-- [ ] T010 [P] [US1] Prueba «M1 caído»: dado M1 no responde, cuando se factura, entonces responde `424 PACIENTES_NO_DISPONIBLE` y no se emite nada (`test/contract/s-m1-01.client.contract.spec.ts`) — la copia en la factura se verifica con M3-010.
+- [x] T010 [P] [US1] Prueba «M1 caído»: dado M1 no responde, cuando se factura, entonces responde `424 PACIENTES_NO_DISPONIBLE` y no se emite nada (`test/contract/s-m1-01.client.contract.spec.ts`) — la copia en la factura y la ausencia de emisión se verifican con M3-010: «M3-009 T010: con M1 caído sale 424…» en `test/unit/facturas/facturar-cuenta.service.spec.ts` y en `test/e2e/facturar-cuenta.e2e-spec.ts`.
 - [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/facturas/consultar-paciente-y-tutor-m1.service.spec.ts`)
 - [x] T012 [P] [US1] Prueba de contrato del cliente de `S-M1-01` contra un stub con 200, 404, 5xx, timeout y cuerpo malformado (`test/contract/s-m1-01.client.contract.spec.ts`)
 
@@ -243,6 +243,6 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 4. Un id de ruta que no sea UUID devuelve el 404 de negocio sin llamar a M1.
 5. `GET /api/pacientes/tutores/{tutorId}` consulta `GET /api/tutores/{tutorId}` sin `X-Sede-Id`. Devuelve `tutorId`, `tipoDocumento`, `numeroDocumento`, `nombre`, `email`, `telefono`, `direccion`, `ciudad` y `aceptaRecordatorios`. El mensaje del 404 es «El tutor no existe en la clínica.».
 6. `PacientesPort.obtenerTutor(tutorId)` devuelve `DatosAdquiriente` para M3-010.
-7. T008 y T010 quedan abiertas. Se prueban cliente, caso de uso y endpoint. La copia al emitir y la ausencia de emisión ante un fallo se verifican con M3-010.
+7. T008 y T010 quedaron abiertas hasta M3-010, que las cierra con sus pruebas del caso de uso y del endpoint (15-dic-2026). Se prueban cliente, caso de uso y endpoint; la copia al emitir y la ausencia de emisión ante un fallo se verifican en M3-010.
 8. `FacturasModule` registra y exporta el puerto para M3-010. Se importa de forma aditiva en `AppModule` solo en M3.
 9. La consulta usa el transporte Axios de M3-007 (`consulta-externa.ts`), sin redirecciones. Exige un 200 exacto y un ErrorApi completo antes de aceptar un 404 como de negocio; `ClienteHttpBase` no cambia. Un 404 con otro código o sin ErrorApi cuenta como fallo para el circuito.

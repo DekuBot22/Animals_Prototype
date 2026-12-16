@@ -1,4 +1,5 @@
 // Feature M3-007
+// Feature M3-008
 import { invalido, logico, objeto, opcion, texto, uuid } from '../shared/campos-contrato';
 import { esDecimalTexto, esImporteTexto } from '../shared/decimal-texto';
 import { esFechaYmd } from '../shared/fechas';
@@ -47,6 +48,8 @@ function loteDesde(valor: unknown): LoteDisponible {
 export function productoVendibleDesde(valor: unknown): ProductoVendible {
   const p = objeto(valor, 'producto');
   if (!esImporteTexto(p.precioBase)) invalido('precioBase');
+  const unidad = texto(p.unidad, 'unidad');
+  if (!unidad.trim()) invalido('unidad');
   const manejaLote = logico(p.manejaLote, 'manejaLote');
   if (!Array.isArray(p.lotes) || (!manejaLote && p.lotes.length > 0)) invalido('lotes');
   return {
@@ -55,7 +58,7 @@ export function productoVendibleDesde(valor: unknown): ProductoVendible {
     nombre: texto(p.nombre, 'nombre'),
     presentacion: texto(p.presentacion, 'presentacion'),
     categoria: opcion(p.categoria, categorias, 'categoria'),
-    unidad: texto(p.unidad, 'unidad'),
+    unidad,
     requiereReceta: logico(p.requiereReceta, 'requiereReceta'),
     facturableEnAtencion: logico(p.facturableEnAtencion, 'facturableEnAtencion'),
     manejaLote,
