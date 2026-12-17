@@ -83,6 +83,8 @@ La unitaria de la última fila solo mira el texto del SQL. Para comprobar el efe
 3. Correr la integración con `-t "dos procesos simultáneos|dos reclamos simultáneos|plazo de 5 minutos"`. Debe fallar: sin `SKIP LOCKED` el segundo reclamo espera al primero o repite filas, y el proveedor recibe más de 100 envíos o los lotes no son de 50 distintos; sin el plazo, la fila queda reclamable de inmediato.
 4. Registrar el SHA-256 alterado, restaurar el original, comparar y repetir los casos en verde.
 
+Resultado del orquestador, 16-dic-2026: sin el plazo de 5 minutos falla «si un proceso muere tras reclamar». Sin `SKIP LOCKED` la integración seguía en verde; por eso se agregó «Filas bloqueadas» (sección siguiente y T028 del plan).
+
 ## Correcciones de la auditoría (hechas con M3-014)
 
 Todas con pruebas escritas. Lo verificado aquí (sin PostgreSQL, Mailpit ni Vite fuera del sandbox): Jest, e2e y Vitest; ver el informe de M3-014 para los números.
@@ -114,3 +116,5 @@ Aplicar por separado, guardar el SHA-256 alterado, restaurar los bytes originale
 
 1. En `prisma-transmision-documento.repository.ts`, quitar `FOR UPDATE SKIP LOCKED` de `reclamar` (dejar `FOR UPDATE`). Debe fallar «Filas bloqueadas»: `reclamar()` espera a la transacción abierta y pasa el límite de 2 s.
 2. En `guardar` del mismo archivo, quitar `AND estado = 'PENDIENTE' AND intentos = <reclamados>` del `WHERE`. Deben fallar las tres pruebas de la guarda de `guardar`.
+
+Resultado del orquestador, 16-dic-2026: sin `SKIP LOCKED` falla «Filas bloqueadas» y sin la guarda de `guardar` fallan sus 3 pruebas; restaurado y en verde (T028 del plan). El 17-dic-2026 la integración pasa completa con `pruebas-reales.ps1` (17 de 17; facturación 146 de 146).

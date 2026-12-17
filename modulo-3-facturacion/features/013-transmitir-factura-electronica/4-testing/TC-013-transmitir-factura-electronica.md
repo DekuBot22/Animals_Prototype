@@ -56,11 +56,11 @@ La integración necesita la migración `20261223000000_transmitir_factura_electr
 | «No aplica» en la hoja (Vitest) | Factura con `NO_APLICA` y con `ACEPTADA`. | «Estado DIAN: No aplica» y «Estado DIAN: Aceptada», nunca el código crudo. Pasan. |
 | Doble clic en «Reintentar» (Vitest) | Dos clics seguidos. | Una sola petición. Pasa; quitar `disabled` la rompe. |
 
-Pendientes con PostgreSQL: «Filas bloqueadas» (`SKIP LOCKED`) y las tres de la guarda de `guardar`, escritas en la integración; sus rupturas están en [la implementación](../3-implementation/implementacion.md#rupturas-para-el-orquestador-con-postgresql).
+Con PostgreSQL pasan «Filas bloqueadas» (`SKIP LOCKED`) y las tres de la guarda de `guardar`. Las rupturas, que el orquestador corrió el 16-dic-2026, están en [la implementación](../3-implementation/implementacion.md#rupturas-para-el-orquestador-con-postgresql).
 
 ## Pendiente con PostgreSQL y Mailpit (integración)
 
-Escritos en `test/integration/facturas/transmitir-factura-electronica.repository.spec.ts`; la marca la pone el orquestador.
+Escritos en `test/integration/facturas/transmitir-factura-electronica.repository.spec.ts`. El orquestador los corrió con `pruebas-reales.ps1` el 17-dic-2026 y pasan los 17 (facturación 146 de 146).
 
 | Prueba | Qué comprueba |
 |---|---|

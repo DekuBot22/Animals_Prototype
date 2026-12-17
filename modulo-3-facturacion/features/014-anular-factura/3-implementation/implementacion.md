@@ -53,7 +53,7 @@ Rutas desde `modulo-3-facturacion/`.
 
 ### Rupturas de la auditoría para el orquestador
 
-Se prepararon las alteraciones sobre copias en memoria y se contrastaron los SHA-256 con los originales intactos. **Falta ejecutar las pruebas con cada ruptura.** Para cada fila, copiar el archivo fuera del proyecto, guardar su SHA-256, aplicar solo el cambio indicado y registrar el SHA-256 alterado. Ejecutar la prueba, comprobar el fallo esperado, restaurar los bytes originales incluso si falla el comando, comparar el SHA-256 y repetir en verde.
+Se prepararon las alteraciones sobre copias en memoria y se contrastaron los SHA-256 con los originales intactos. **El orquestador las ejecutó el 17-dic-2026: las 5 fallan como se esperaba y los SHA-256 de las copias alteradas coinciden con los de la tabla. Cada archivo se restauró con su SHA-256 original.** Para cada fila, copiar el archivo fuera del proyecto, guardar su SHA-256, aplicar solo el cambio indicado y registrar el SHA-256 alterado. Ejecutar la prueba, comprobar el fallo esperado, restaurar los bytes originales incluso si falla el comando, comparar el SHA-256 y repetir en verde.
 
 Para la primera fila, con PostgreSQL de pruebas, ejecutar `npx jest --runInBand --runTestsByPath test/integration/facturas/anular-factura.repository.spec.ts`. Para las demás, desde `frontend/`, ejecutar `npx --no-install vitest run src/pages/facturas/AnularFacturaPage.test.tsx`.
 

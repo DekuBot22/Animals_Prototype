@@ -11,11 +11,11 @@ Las pruebas de pantalla están en [AnularFacturaPage.test.tsx](../../../frontend
 
 | Caso y prueba | Acción y resultado esperado | Verificación de esta entrega |
 |---|---|---|
-| T013, integración «Devolución tras anular» | Tras devolver y anular, repetir la devolución con «Devolución repetida». Se esperan 409 `PAGO_YA_DEVUELTO` y, al intentar pagar, 409 `FACTURA_ANULADA`. | [ ] PostgreSQL, lo marca el orquestador. |
-| Lista, «La lista muestra el indicador Anulada» | Consultar `FE-1` anulada con saldo cero y `estadoPago=PENDIENTE`. El indicador de la fila dice «Anulada» y la fila no contiene «Pendiente». | [ ] Vitest, lo marca el orquestador. |
-| Hoja, «La hoja muestra Estado: Anulada» | Abrir la misma factura. La hoja muestra «Estado: Anulada» y «Nota crédito NC-1», sin línea de estado de pago. | [ ] Vitest, lo marca el orquestador. |
-| Refacturación, «Refactura a una empresa con NIT y muestra el número de la factura nueva» | Verificar la frase con `FE-2`. El nombre corregido refleja la comprobación existente. No hay ruta de detalle ni enlace al reemplazo. | [ ] Vitest, lo marca el orquestador. |
-| «Un doble clic en Anular factura manda una sola petición» | Con observación válida, pulsar dos veces y enviar también el formulario durante la espera. El botón se deshabilita tras el primer clic, se registra un solo POST y aparece `NC-1`. | [ ] Vitest, lo marca el orquestador. |
+| T013, integración «Devolución tras anular» | Tras devolver y anular, repetir la devolución con «Devolución repetida». Se esperan 409 `PAGO_YA_DEVUELTO` y, al intentar pagar, 409 `FACTURA_ANULADA`. | [x] PostgreSQL. El orquestador la verificó el 17-dic-2026 (facturación 146 de 146); con «Otra vez» falla con 400 en vez de 409. |
+| Lista, «La lista muestra el indicador Anulada» | Consultar `FE-1` anulada con saldo cero y `estadoPago=PENDIENTE`. El indicador de la fila dice «Anulada» y la fila no contiene «Pendiente». | [x] Vitest. El orquestador la verificó el 17-dic-2026 (15 de 15) y su ruptura la hace fallar. |
+| Hoja, «La hoja muestra Estado: Anulada» | Abrir la misma factura. La hoja muestra «Estado: Anulada» y «Nota crédito NC-1», sin línea de estado de pago. | [x] Vitest. El orquestador la verificó el 17-dic-2026 (15 de 15) y su ruptura la hace fallar. |
+| Refacturación, «Refactura a una empresa con NIT y muestra el número de la factura nueva» | Verificar la frase con `FE-2`. El nombre corregido refleja la comprobación existente. No hay ruta de detalle ni enlace al reemplazo. | [x] Vitest. El orquestador la verificó el 17-dic-2026 (15 de 15) y su ruptura la hace fallar. |
+| «Un doble clic en Anular factura manda una sola petición» | Con observación válida, pulsar dos veces y enviar también el formulario durante la espera. El botón se deshabilita tras el primer clic, se registra un solo POST y aparece `NC-1`. | [x] Vitest. El orquestador la verificó el 17-dic-2026 (15 de 15) y su ruptura la hace fallar. |
 | «Ante VERSION_EN_CONFLICTO vuelve a leer la factura y avisa» | La prueba existente cubre la recarga y el aviso. El formulario se reinicia y pierde la observación. | Solo documentación. La prueba no comprueba la pérdida de la observación. |
 
 ## Objetivo y referencias
@@ -59,7 +59,7 @@ La integración necesita la migración `20261224000000_anular_factura` aplicada 
 
 ## Pendiente con PostgreSQL (integración)
 
-Escritos en `test/integration/facturas/anular-factura.repository.spec.ts`; la marca la pone el orquestador.
+Escritos en `test/integration/facturas/anular-factura.repository.spec.ts`. El orquestador los corrió con `pruebas-reales.ps1` el 17-dic-2026 y pasan los 9 (facturación 146 de 146).
 
 | Prueba | Qué comprueba |
 |---|---|
