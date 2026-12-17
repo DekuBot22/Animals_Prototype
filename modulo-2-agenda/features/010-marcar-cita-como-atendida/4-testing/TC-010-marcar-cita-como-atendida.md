@@ -48,3 +48,8 @@ Verificar el cierre automático y el registro de cada aviso en el inbox. Jest ej
 - Jest e2e aprobó 310 de 310 pruebas en 11 suites.
 - El orquestador verificó 76 de 76 pruebas con PostgreSQL y RabbitMQ el 12 de diciembre de 2026, incluidas las 12 de M2-010. Sin pendientes de integración.
 - Las rupturas controladas y sus comprobaciones de SHA-256 quedan en la implementación. [Rupturas controladas](../3-implementation/implementacion.md#rupturas-controladas)
+
+<!-- Feature M2-010 -->
+## Tramo de cierre 3
+
+En `topologia-modulo.integracion.spec.ts`, comprobar que `veterinaria.events` dirige `pacientes.atencion.finalizada` a `agenda.atencion-finalizada`. Comprobar también que `agenda.direct` enlaza esa cola, su `.retry.30s` y su `.dlq` por sus nombres exactos. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (agenda 203 de 203).

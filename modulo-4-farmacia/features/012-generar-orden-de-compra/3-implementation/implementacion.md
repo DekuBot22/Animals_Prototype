@@ -52,3 +52,10 @@
 | Unitarias de cierre de correo | Quitar el `try/catch` de `cerrarIntentoDeCorreo`. | Fallaron las dos unitarias nuevas. El envío exitoso rechazó con «Base de datos no disponible» y el caso de expiración se detuvo en ese mismo cierre. |
 
 Se restauraron los archivos byte por byte y se comparó su SHA-256 después de cada prueba.
+
+<!-- Feature M4-012 -->
+## Tramo de cierre 3
+
+`test/integration/compras/smtp-correo-proveedor.integracion.spec.ts` crea el adaptador con `TEST_SMTP_URL`, envía una orden a una dirección única y consulta la API indicada por `TEST_MAILPIT_URL`. La búsqueda por destinatario evita confundir mensajes anteriores.
+
+Pruebas omitidas en el cierre local. El orquestador la verificó con `pruebas-reales.ps1` y Mailpit el 17-dic-2026 (farmacia 125 de 125) y marcó T022.

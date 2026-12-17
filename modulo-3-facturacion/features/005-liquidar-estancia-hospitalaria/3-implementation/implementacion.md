@@ -62,3 +62,8 @@ Las pruebas de M3-005 no se modificaron. Con las correcciones pasan `test/unit/c
 ### Ruptura pendiente para Orquestación con PostgreSQL
 
 Guardar el archivo original y su SHA-256. En `prisma-estancia.repository.ts` quitar solo `ON CONFLICT (clinica_id, hospitalizacion_id) DO NOTHING`, conservando RETURNING. Con TEST_DATABASE_URL, ejecutar la integración anterior con `-t "Reenvío|concurrentes"`. Debe fallar el procesamiento del segundo eventoId por la clave repetida. Registrar el SHA-256 alterado, restaurar el original, comparar su SHA-256 y repetir los casos en verde.
+
+<!-- Feature M3-005 -->
+## Tramo de cierre 3
+
+Para T011 de la base, `test/integration/mensajeria/topologia-modulo.integracion.spec.ts` inicia `MensajeriaModule` con la configuración real. Consulta de forma pasiva los exchanges y las colas del consumidor y lee los enlaces desde la API de gestión en el puerto 15672. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (facturación 146 de 146).

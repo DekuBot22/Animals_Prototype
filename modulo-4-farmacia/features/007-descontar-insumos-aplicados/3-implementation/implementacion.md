@@ -155,3 +155,14 @@ Ninguna.
 `consumidor-base.ts` registra una advertencia si el canal impide devolver el mensaje con `nack`. RabbitMQ vuelve a entregar el mensaje pendiente cuando se cierra el canal. La prueba de integración cancela la suscripción y espera las entregas en curso antes de cerrar la conexión.
 
 Al retirar la protección, los dos casos nuevos de `consumidor-base.spec.ts` fallaron con `IllegalOperationError: Channel closed`. Uno simula el cierre al hacer `ack` y el otro al publicar. En ambos, el `nack` también falla. Tras restaurar el archivo byte por byte, pasaron los 13 casos de la suite. La integración con RabbitMQ 3.13 real pasó el 8-dic-2026 (`test/integration/mensajeria/rabbit.integracion.spec.ts`, 6 de 6).
+
+<!-- Feature M4-007 -->
+## Tramo de cierre 3
+
+`test/integration/mensajeria/topologia-modulo.integracion.spec.ts` comprueba T003 con la configuración de Farmacia y la API de gestión. `test/integration/mensajeria/consumidores-farmacia.integracion.spec.ts` inicia los módulos de eventos con Prisma, un reloj fijo y una clínica nueva por caso. En T020 mide desde que se inicia la publicación con confirmación de `ATENCION_FINALIZADA` en `veterinaria.events` hasta comprobar en PostgreSQL el registro del inbox, una `SALIDA_ATENCION` de −2 y la reducción del saldo de 10 a 8.
+
+En T012, la prueba envuelve el efecto de `procesar` y espera a que termine. Solo para el evento de prueba, lee la `SALIDA_ATENCION` y el saldo de 8 unidades con `clienteDe(tx)` y provoca SQLSTATE `40001` en esa misma transacción. Tras cada fallo compara lo leído con el estado persistido, que debe mostrar saldo de 10 unidades y ningún movimiento. Reinyecta cada reintento por `farmacia.direct` con sus cabeceras, sin esperar el TTL.
+
+Ruptura de T012. En una copia de la prueba, sustituir `await efecto(evento, tx)` por `await efecto(evento, evento.eventoId === sobre.eventoId ? (prisma as unknown as typeof tx) : tx)`. Conservar la lectura y el fallo en `tx`. Al primer reintento, `comprobarReversion` debe fallar porque persisten la salida y el descuento del lote. Restaurar la llamada original y repetir con los dos servicios.
+
+El orquestador la corrió el 17-dic-2026 con PostgreSQL y RabbitMQ. Con la ruptura fallan en `comprobarReversion` las 3 variantes de T012, una por consumidor, porque el efecto queda guardado. Restaurada con el SHA-256 igual, pasan (farmacia 125 de 125). T012 de la base quedó marcada.

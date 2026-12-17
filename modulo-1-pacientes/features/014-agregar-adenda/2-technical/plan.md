@@ -171,7 +171,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T004 [P] Modelo de dominio en `src/domain/model/clinica/`: `Adenda` con sus invariantes (sin NestJS ni Prisma)
 - [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `ADENDA_SOLO_FINALIZADA` → 409. Reutiliza `ATENCION_NO_ENCONTRADA` (M1-009)
 - [x] T006 Puerto de entrada `AgregarAdendaUseCase` y puertos de salida (acceso a datos de `adenda`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. `test/integration/clinica/agregar-adenda.repository.spec.ts` verificó la respuesta vacía para una clínica o atención sin datos con PostgreSQL 16 real el 8-dic-2026. Falta sembrar atenciones y adendas de dos clínicas y comprobar el aislamiento.
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. `test/integration/clinica/agregar-adenda.repository.spec.ts` verificó la respuesta vacía para una clínica o atención sin datos con PostgreSQL 16 real el 8-dic-2026. Cierre 2: escrita la prueba de aislamiento con dos clínicas (4 casos, con el UPDATE y el DELETE reales contra el disparador). El bloque pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Marcada por el orquestador: la corrida de verificación del 17-dic-2026, con las correcciones del cierre 2, da 139 de 143 (4 omitidas).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -190,7 +190,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T010 [P] [US1] Prueba «Texto corto»: dado un texto de 5 caracteres, cuando se envía, entonces se rechaza con el aviso de que uno o más campos no cumplen las reglas — técnico: `DATOS_INVALIDOS` (`test/e2e/agregar-adenda.e2e-spec.ts`)
 - [x] T011 [P] [US1] Prueba «Adenda inmutable»: dada una adenda ya guardada, cuando alguien intenta editarla o borrarla, entonces no se permite y la adenda queda tal como se guardó — técnico: no existen endpoints de edición ni de borrado (`test/e2e/agregar-adenda.e2e-spec.ts`)
 - [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/agregar-adenda.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/agregar-adenda.repository.spec.ts`). `test/integration/clinica/agregar-adenda.repository.spec.ts` verificó el índice, los CHECK, la FK, el disparador y la respuesta para una clínica sin datos con PostgreSQL 16 real el 8-dic-2026. Falta sembrar atenciones y adendas de dos clínicas y comprobar el aislamiento.
+- [x] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/agregar-adenda.repository.spec.ts`). `test/integration/clinica/agregar-adenda.repository.spec.ts` verificó el índice, los CHECK, la FK, el disparador y la respuesta para una clínica sin datos con PostgreSQL 16 real el 8-dic-2026. Cierre 2: escrita la prueba de aislamiento con dos clínicas (4 casos, con el UPDATE y el DELETE reales contra el disparador). El bloque pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Marcada por el orquestador: la corrida de verificación del 17-dic-2026, con las correcciones del cierre 2, da 139 de 143 (4 omitidas).
 
 ### Implementation for User Story 1
 
@@ -249,5 +249,5 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Notes
 
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
-- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
+- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del monorrepo.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.

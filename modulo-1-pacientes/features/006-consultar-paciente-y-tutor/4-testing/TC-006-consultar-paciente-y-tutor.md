@@ -75,3 +75,8 @@ Pruebas en `test/contract/s-m1-01.contract.spec.ts` (13), `test/e2e/consultar-pa
 3. Transferir a Luna a otro tutor (M1-004) y buscar por el nombre del tutor anterior: ya no aparece; por el nuevo, sí.
 4. Con dos clínicas, pegar el id de una mascota de la otra clínica en `/api/pacientes/{id}`: 404 «La mascota no existe en la clínica».
 5. Cuando existan M2-003 y M3-009: agendar y facturar consultando por `S-M1-01` con el token del usuario, y comprobar que un fallo de M1 llega como `424 PACIENTES_NO_DISPONIBLE`.
+
+<!-- Feature M1-006 -->
+## Tramo de cierre 3
+
+En «NFR-001/T019» se mantienen la siembra de 20.000 mascotas, las 40 consultas, el p95 inferior a 200 ms y la comprobación del índice trigram. El límite de Jest pasa a 120 s para el caso completo. Se omitió la repetición local sin `TEST_DATABASE_URL`. Se conserva el resultado anterior del orquestador.

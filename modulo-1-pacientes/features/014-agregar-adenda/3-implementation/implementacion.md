@@ -72,6 +72,18 @@ Archivos de la base (`// Feature BASE`) modificados: ninguno. Archivos de M1-013
 | Texto de 10 a 2000 (escenario «Texto corto», FR-001) | el mínimo pasó de 10 a 5 | 5 unitarias (5, 9 caracteres, espacios, emoji, servicio) y 2 e2e («Texto corto» y «Texto: 10 y 2000…») | Sí |
 | La historia muestra las adendas (SC-001) | el servicio de la historia dejó de leer las adendas | unit «SC-001…» y 4 e2e de adendas | Sí |
 
-## 6. Qué no se pudo verificar
+## 6. Qué no se pudo verificar en la implementación inicial
 
 PostgreSQL no existe en esta sesión: la migración **no se aplicó**; no se comprobó el `CHECK` de 10 a 2000, `DEFAULT now()`, el disparador que rechaza `UPDATE` y `DELETE` ni la llave `RESTRICT`. La prueba de integración (`test/integration/clinica/agregar-adenda.repository.spec.ts`: índice, `CHECK`, hora por defecto, llave, disparador y que no devuelve nada de una clínica sin datos) se omite sin `TEST_DATABASE_URL` y no se ejecutó; tampoco se sembraron dos clínicas para probar el aislamiento real ni un `UPDATE`/`DELETE` real contra el disparador. El frontend se probó con `fetch` simulado, no en un navegador. Por eso T002, T007, T013 y T019 del plan quedan `[ ]`.
+
+## 7. Cierre 2 (17-dic-2026): pruebas nuevas
+
+El bloque de aislamiento pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas).
+
+No se cambió código de `src/`. En `test/integration/clinica/agregar-adenda.repository.spec.ts` se agregó el bloque «aislamiento entre clínicas de la adenda» (4 casos): `crear` pone la hora de la base y `listarPorAtenciones` solo devuelve las adendas de la clínica (también con las dos atenciones a la vez); una adenda de la clínica B que cuelga de una atención de A no aparece en la lista de A; el orden de creación; y un UPDATE y un DELETE reales fallan con el disparador («Una adenda no se edita ni se borra») y la atención con adendas no se borra. Cierra T007 y T013.
+
+### Ruptura comprobada
+
+| Regla | Rotura | Resultado | Restaurado |
+| ------ | ------ | ------ | ------ |
+| Una adenda solo la ve su clínica | se quitó `clinicaId` del `where` de `listarPorAtenciones` en `prisma-adenda.repository.ts` | fallaron 2 de las 4 pruebas nuevas (las otras 2, orden y disparador, no dependen de ese filtro) | Sí, SHA-256 igual antes y después |

@@ -162,3 +162,14 @@ La ruptura del orden de candados y la de saldos bloqueados no las detecta ningun
 - La alerta «Existencia negativa» de la spec es de M4-011 (aún no existe): hoy el lote negativo se ve en el kárdex y en la consulta de existencias.
 - El publicador (M3-008) no existe: se trabajó contra el contrato y su ejemplo.
 - Sede desconocida: sin catálogo de sedes en M4 no hay forma de detectarla (hueco del contrato, reportado).
+
+<!-- Feature M4-010 -->
+## Tramo de cierre 3
+
+`test/integration/mensajeria/topologia-modulo.integracion.spec.ts` comprueba T003 con la configuración de Farmacia y la API de gestión. `test/integration/mensajeria/consumidores-farmacia.integracion.spec.ts` inicia los módulos de eventos con Prisma, un reloj fijo y una clínica nueva por caso. En T018 mide desde que se inicia la publicación con confirmación de `VENTA_MOSTRADOR_REGISTRADA` en `veterinaria.events` hasta comprobar en PostgreSQL el registro del inbox, una `SALIDA_VENTA` de −2 y la reducción del saldo de 10 a 8.
+
+En T012, la prueba envuelve el efecto de `procesar` y espera a que termine. Solo para el evento de prueba, lee la `SALIDA_VENTA` y el saldo de 8 unidades con `clienteDe(tx)` y provoca SQLSTATE `40001` en esa misma transacción. Tras cada fallo compara lo leído con el estado persistido, que debe mostrar saldo de 10 unidades, sin movimiento ni lote técnico nuevo. Reinyecta cada reintento por `farmacia.direct` con sus cabeceras, sin esperar el TTL.
+
+Ruptura de T012. En una copia de la prueba, sustituir `await efecto(evento, tx)` por `await efecto(evento, evento.eventoId === sobre.eventoId ? (prisma as unknown as typeof tx) : tx)`. Conservar la lectura y el fallo en `tx`. Al primer reintento, `comprobarReversion` debe fallar porque persisten la salida, el descuento y el lote técnico. Restaurar la llamada original y repetir con los dos servicios.
+
+El orquestador la corrió el 17-dic-2026 con PostgreSQL y RabbitMQ. Con la ruptura fallan en `comprobarReversion` las 3 variantes de T012, una por consumidor, porque el efecto queda guardado. Restaurada con el SHA-256 igual, pasan (farmacia 125 de 125). T012 de la base quedó marcada.

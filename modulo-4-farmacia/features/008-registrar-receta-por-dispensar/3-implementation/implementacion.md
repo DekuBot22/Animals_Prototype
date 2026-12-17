@@ -170,3 +170,14 @@ Ruptura comprobada con PostgreSQL 16 real (8-dic-2026, orquestador): en la prueb
 - No se probó con RabbitMQ real (ack, reintento con TTL de 30 s, DLQ): se usó el doble de mensajería de las e2e.
 - **Hueco del contrato (lección 12), menor**: `docs/contratos-integracion.md` no dice si un `itemId` puede repetirse dentro de un aviso ni si un `recetaId` puede repetirse entre clínicas; se tomó la opción más simple (`DATOS_INVALIDOS` / revisión manual). No bloquea la feature.
 - El listado y la búsqueda de recetas son de M4-009.
+
+<!-- Feature M4-008 -->
+## Tramo de cierre 3
+
+`test/integration/mensajeria/topologia-modulo.integracion.spec.ts` comprueba T004 con la configuración de Farmacia y la API de gestión. `test/integration/mensajeria/consumidores-farmacia.integracion.spec.ts` inicia los módulos de eventos con Prisma, un reloj fijo y una clínica nueva por caso. En T016 mide desde que se inicia la publicación con confirmación de `RECETA_EMITIDA` en `veterinaria.events` hasta leer el inbox y la receta `PENDIENTE` con 14 tabletas por dispensar en PostgreSQL.
+
+En T012, la prueba envuelve el efecto de `procesar` y espera a que termine. Solo para el evento de prueba, lee la receta `PENDIENTE` y su ítem con `clienteDe(tx)` y provoca SQLSTATE `40001` en esa misma transacción. Tras cada fallo comprueba que no se guardaron la receta ni su ítem. Reinyecta cada reintento por `farmacia.direct` con sus cabeceras, sin esperar el TTL.
+
+Ruptura de T012. En una copia de la prueba, sustituir `await efecto(evento, tx)` por `await efecto(evento, evento.eventoId === sobre.eventoId ? (prisma as unknown as typeof tx) : tx)`. Conservar la lectura y el fallo en `tx`. Al primer reintento, `comprobarReversion` debe fallar porque persisten la receta y su ítem. Restaurar la llamada original y repetir con los dos servicios.
+
+El orquestador la corrió el 17-dic-2026 con PostgreSQL y RabbitMQ. Con la ruptura fallan en `comprobarReversion` las 3 variantes de T012, una por consumidor, porque el efecto queda guardado. Restaurada con el SHA-256 igual, pasan (farmacia 125 de 125). T012 de la base quedó marcada.

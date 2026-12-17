@@ -65,3 +65,10 @@ Cada nombre identifica una prueba de `test/e2e/generar-orden-de-compra.e2e-spec.
 | Crítico | Una recepción deja inventario y orden en estados distintos o una clínica accede a las órdenes de otra. |
 | Alto | Se pierde un consecutivo al enviar sin correo, falla la numeración o se cierra una recepción incompleta. |
 | Menor | Los datos se conservan y el problema afecta solo la presentación. |
+
+<!-- Feature M4-012 -->
+## Tramo de cierre 3
+
+«T022» en `smtp-correo-proveedor.integracion.spec.ts` exige un único mensaje, remitente y proveedor correctos, asunto con número de orden y cuerpo en español con dirección, dos productos, un costo opcional y observaciones. El adaptador entrega el detalle en texto plano, sin adjuntos.
+
+Pruebas omitidas en el cierre local. El orquestador la verificó con `pruebas-reales.ps1` y Mailpit el 17-dic-2026 (farmacia 125 de 125) y marcó T022.

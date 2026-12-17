@@ -1,4 +1,5 @@
 // Feature M2-012
+// Feature M2-002
 import { randomUUID } from 'node:crypto';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { Prisma } from '@prisma/client';
@@ -309,6 +310,15 @@ describeConBaseDeDatos('Ingreso a hospitalización en PostgreSQL', () => {
     },
     20_000,
   );
+
+  it('M2-002 T011: un ingreso posterior al cambio de tarifa guarda 90.000 en su tramo', async () => {
+    await administrar(a).editar(jaulaId, 1, { ...CAMPOS_JAULA, tarifaNoche: '90000.00' });
+    const { tramoId } = await ingreso(a);
+    const tramo = await prisma.tramoHospitalizacion.findFirstOrThrow({
+      where: { clinicaId: a, id: tramoId, jaulaId },
+    });
+    expect(tramo.tarifaNoche.toFixed(2)).toBe('90000.00');
+  });
 
   it('Tarifa y categoría congeladas en PostgreSQL tras editar la jaula', async () => {
     const { tramoId } = await ingreso(a);

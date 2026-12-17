@@ -40,3 +40,8 @@ El contrato común no especifica todos los límites aplicados por Facturación. 
 ## Revisión de M3-005
 
 Se comparte IMPUESTOS con los demás lectores y se ordenan las importaciones de CargosModule. Se conserva la cobertura de categorías válidas e inválidas sin modificar las pruebas.
+
+<!-- Feature M3-005 -->
+## Tramo de cierre 3
+
+En `topologia-modulo.integracion.spec.ts`, comprobar que `veterinaria.events` dirige `agenda.alta.registrada` a `facturacion.alta-registrada`. Comprobar también que `facturacion.direct` enlaza esa cola, su `.retry.30s` y su `.dlq` por sus nombres exactos. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (facturación 146 de 146).

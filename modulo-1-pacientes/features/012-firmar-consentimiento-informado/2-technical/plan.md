@@ -204,7 +204,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T004 [P] Modelo de dominio en `src/domain/model/clinica/`: `ConsentimientoInformado` con sus invariantes (sin NestJS ni Prisma)
 - [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `FIRMA_INVALIDA` → 400, `CONSENTIMIENTO_NO_ENCONTRADO` → 404, `CONSENTIMIENTO_REQUERIDO` → 409. Reutiliza `ATENCION_NO_EDITABLE` (M1-009), `NO_ES_AUTOR` (M1-009), `LINEA_NO_ENCONTRADA` (M1-010)
 - [x] T006 Puerto de entrada `FirmarConsentimientoInformadoUseCase` y puertos de salida (acceso a datos de `consentimiento`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Los filtros Prisma están cubiertos por arquitectura y dobles. `test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts` verificó el índice, los CHECK y la cascada con PostgreSQL 16 real el 8-dic-2026. Falta probar el aislamiento con datos de dos clínicas.
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Los filtros Prisma están cubiertos por arquitectura y dobles. `test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts` verificó el índice, los CHECK y la cascada con PostgreSQL 16 real el 8-dic-2026. Cierre 2: escrita la prueba de aislamiento con dos clínicas (3 casos). El bloque pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Marcada por el orquestador: la corrida de verificación del 17-dic-2026, con las correcciones del cierre 2, da 139 de 143 (4 omitidas).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -222,7 +222,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T009 [P] [US1] Prueba «Firma»: dado el tutor presente, cuando firma en la tableta el texto de cirugía, entonces se guarda el texto aceptado, la firma, el firmante y la hora; ya se puede finalizar (`test/e2e/firmar-consentimiento-informado.e2e-spec.ts`)
 - [x] T010 [P] [US1] Prueba «Firma inválida»: dada una imagen de 500 KB, cuando se envía, entonces se rechaza con `FIRMA_INVALIDA` (`test/e2e/firmar-consentimiento-informado.e2e-spec.ts`)
 - [x] T011 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/firmar-consentimiento-informado.service.spec.ts`)
-- [ ] T012 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts`). `test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts` verificó el índice, los CHECK y la cascada con PostgreSQL 16 real el 8-dic-2026. Falta una prueba con datos de dos clínicas que verifique el aislamiento.
+- [x] T012 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts`). `test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts` verificó el índice, los CHECK y la cascada con PostgreSQL 16 real el 8-dic-2026. Cierre 2: escrita la prueba de aislamiento con dos clínicas (3 casos). El bloque pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Marcada por el orquestador: la corrida de verificación del 17-dic-2026, con las correcciones del cierre 2, da 139 de 143 (4 omitidas).
 
 ### Implementation for User Story 1
 
@@ -285,7 +285,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Notes
 
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
-- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
+- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del monorrepo.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
 - Decisión de diseño (por confirmar con el equipo): la columna `firmante_parentesco` se renombró a `firmante_tipo` (`TUTOR` | `AUTORIZADO`) y se agregó `relacion_con_tutor`, opcional, para el parentesco o la relación del firmante autorizado con el tutor.
 - Decisión de diseño (por confirmar con el equipo): firma el tutor o la persona que él autorice en el momento; se guarda el tipo de firmante (tutor o autorizado) y, si es autorizado, su parentesco o relación con el tutor como texto libre (opcional); el texto de cada tipo es fijo en esta versión (no se configura por clínica) y el veterinario puede completarlo antes de firmar.

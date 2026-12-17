@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Agregar adenda (M1-014)
-**Creado**: 2026-12-03  **Enlace a spec/plan**: [spec](../1-functional/agregar_adenda.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Aislamiento entre clínicas y revisión manual de pantalla pendientes.
+**Creado**: 2026-12-03  **Enlace a spec/plan**: [spec](../1-functional/agregar_adenda.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Revisión manual de pantalla pendiente.
 
 #### Resumen de la prueba
 
@@ -50,11 +50,18 @@ Verificar que un veterinario agrega una adenda a una atención finalizada con su
 | 13 | OpenAPI (T018) | `/docs-json` documenta solo el `POST` con rol y errores 400, 404 y 409 | e2e «OpenAPI» | Pasa |
 | 14 | Arquitectura | Marca, sin cambiar ni borrar, el servicio solo lee la atención y no usa outbox, `where` con `clinicaId`, la historia solo lee adendas, migración con CHECK, `now()`, disparador y RESTRICT | `marca-y-aislamiento.spec.ts` (bloque M1-014) | Pasa |
 | 15 | Pantalla | Adendas bajo la atención con autor y hora de la clínica y sin botones de editar o borrar; el administrador las ve sin poder agregar; solo las atenciones ofrecen «Agregar adenda»; guardar envía el texto y relee la historia; el aviso de la API sale junto al campo y conserva el texto; error del servidor y «Cancelar» | `ConsultarHistoriaClinicaPage.test.tsx` (bloque «adendas (M1-014)») | Pasa |
-| 16 | CHECK, hora `now()`, disparador de inmutabilidad, llave RESTRICT, índice y aislamiento en PostgreSQL | — | `test/integration/clinica/agregar-adenda.repository.spec.ts` | Pasan las cuatro pruebas con PostgreSQL 16 real el 8-dic-2026, incluida la consulta sin datos. Falta una prueba de aislamiento con datos de dos clínicas. |
+| 16 | CHECK, hora `now()`, disparador de inmutabilidad, llave RESTRICT, índice y aislamiento en PostgreSQL | — | `test/integration/clinica/agregar-adenda.repository.spec.ts` | Pasan las cuatro pruebas con PostgreSQL 16 real el 8-dic-2026, incluida la consulta sin datos. Véase el caso 17. |
 
 #### Resultados de la última corrida (salida de Jest y Vitest)
 - Unitarias de la feature: 19 pasan (más 3 nuevas en `consultar-historia-clinica.service.spec.ts`: 18 en ese archivo). e2e de la feature: 13 pasan (más 1 nueva en `consultar-historia-clinica`: 15). Arquitectura, bloque M1-014: 7 pasan. Integración: 4 pasan con PostgreSQL 16 real el 8-dic-2026. Frontend de la historia: 18 pasan (6 de adendas).
 - Suite completa: `npm test` 1065 pasan, 106 omitidas (integración); `npm run test:e2e` 499 pasan; frontend 212 pasan.
 
 #### Pendiente de verificar en un entorno real
-Probar el aislamiento con atenciones y adendas de dos clínicas y revisar la pantalla en un navegador.
+Revisar la pantalla en un navegador.
+
+<!-- // Feature M1-014 -->
+#### Cierre 2 (17-dic-2026): pruebas nuevas
+
+| # | Escenario | Resultado esperado | Prueba | Estado |
+| ------ | ------ | ------ | ------ | ------ |
+| 17 | T007 y T013: aislamiento con atenciones y adendas de dos clínicas | Cada clínica solo ve sus adendas; un UPDATE y un DELETE reales fallan con el disparador | `agregar-adenda.repository.spec.ts`, bloque «aislamiento entre clínicas de la adenda» (4 casos) | La prueba pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). El orquestador decide la marca `[x]` |

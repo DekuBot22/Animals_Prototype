@@ -87,3 +87,12 @@ Ver la sección 7 de `implementacion.md`: no tocar vencidos (fallan 3 unitarias 
 1. **Verificado**. Migraciones aplicadas con `prisma migrate deploy`. La integración en `test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (12 pruebas).
 2. Con RabbitMQ y M4 vivos: publicar el ejemplo del contrato, ver las salidas en el kárdex de los lotes; publicarlo otra vez y comprobar que no cambia; publicar uno con un producto ajeno y ver el mensaje en `farmacia.venta-mostrador-registrada.dlq` con `REVISION_MANUAL` en `evento_procesado`.
 3. Cuando exista M3-008, repetir 2 con el aviso real de una venta de mostrador; cuando exista M4-011, comprobar la alerta «Existencia negativa» tras un faltante.
+
+<!-- Feature M4-010 -->
+## Tramo de cierre 3
+
+- T003 en `topologia-modulo.integracion.spec.ts` comprueba `farmacia.venta-mostrador-registrada`, sus colas `.retry.30s` y `.dlq` y los cuatro enlaces con los dos exchanges.
+- T018 en `consumidores-farmacia.integracion.spec.ts` exige `PROCESADO` y una `SALIDA_VENTA` de −2 y el saldo del lote de 10 a 8 en menos de 5 s.
+- T012 en la misma suite debe observar la `SALIDA_VENTA` y el saldo de 8 unidades dentro de la transacción antes del error `40001` en cada una de las seis entregas. Tras cada fallo debe comprobar saldo de 10 unidades, sin movimiento ni lote técnico nuevo. Los reintentos del 1 al 5 deben llegar sin registro confirmado en el inbox. Tras el sexto fallo, la DLQ y `evento_procesado` deben coincidir en `REVISION_MANUAL` y `REINTENTOS_AGOTADOS`.
+
+El orquestador la ejecutó el 17-dic-2026 con PostgreSQL y RabbitMQ: pasa (farmacia 125 de 125), y con el efecto fuera de la transacción del inbox falla.

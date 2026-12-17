@@ -59,3 +59,8 @@ Se ejecutó la prueba indicada por cada ruptura. Jest devolvió código 1 y una 
 | Quitar la comprobación de aplicación repetida | «Reenvío con otro eventoId». La entrega repetida consultó el orden y avanzó hacia el reemplazo. | `d3a83ecfc7114534844fd146516c2694254dd3b3a111bf4e98f5fd9377e240b4` |
 | Quitar la comprobación de aplicación repetida en la integración | «Reenvío» con PostgreSQL y RabbitMQ. El inbox del segundo evento devolvió `null` cuando la prueba esperaba `PROCESADO`. Falló en 95 ms, tras la primera entrega. | `d3a83ecfc7114534844fd146516c2694254dd3b3a111bf4e98f5fd9377e240b4` |
 | Devolver el contacto sin normalizar | «Contacto del tutor». Fallaron las tres aserciones del caso de uso al recibir `""`, `"   "` y los valores con espacios en los extremos. | `6282d12253bde4a1c7abfdb08be64d297927ecdb39ab34b2c4ede91e6f8c2ed9` |
+
+<!-- Feature M2-016 -->
+## Tramo de cierre 3
+
+Para T011 de la base, `test/integration/mensajeria/topologia-modulo.integracion.spec.ts` inicia `MensajeriaModule` con la configuración real. Consulta de forma pasiva los exchanges y las colas del consumidor y lee los enlaces desde la API de gestión en el puerto 15672. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (agenda 203 de 203).

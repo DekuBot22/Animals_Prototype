@@ -50,7 +50,7 @@ Pruebas en `test/e2e/configurar-especies-y-esquemas-de-vacunas.e2e-spec.ts` (40 
 | US1-4 Reactivar especie: vuelve a ofrecerse | e2e «Reactivar especie: una especie desactivada deja de ofrecerse y al reactivarla vuelve, con sus razas»; frontend «reactivar una especie inactiva la envía como activa» | Pasa (parte «mascotas» pendiente de M1-004) |
 | US2-1 Guardar esquema: Múltiple (21 días) y Rabia (365) vigente, con su código | e2e «Guardar esquema: dada la especie Canino, guardar Múltiple (cada 21 días) y Rabia (cada 365 días)…»; frontend «guarda el esquema con la versión leída…» | Pasa |
 | US2-2 Código repetido: «Dos dosis del esquema tienen el mismo código», el esquema anterior sigue igual | e2e «Código repetido: un esquema con dos dosis Rabia se rechaza…»; frontend «un código repetido se marca en la fila y no llama al servidor» | Pasa |
-| US2-3 Cambio de intervalo: las próximas dosis ya calculadas no cambian | e2e «Cambio de intervalo: las próximas dosis ya calculadas no cambian…»; SC-002 | Pasa (parte «vacunas aplicadas» pendiente de M1-010) |
+| US2-3 Cambio de intervalo: las próximas dosis ya calculadas no cambian | e2e «Cambio de intervalo: las próximas dosis ya calculadas no cambian…»; SC-002 | Pasa. Véase SC-002 con vacunas aplicadas en el cierre 2 |
 | Caso límite: reemplazo completo; quitar una dosis la marca inactiva | e2e «El esquema se reemplaza completo en una sola operación…»; frontend «quitar una dosis…» y «Reincorporar» | Pasa |
 | Caso límite: especie inactiva no se ofrece, las existentes la conservan | e2e «Una especie inactiva no se ofrece para mascotas nuevas…» | Pasa |
 | Caso límite: dosis sin intervalo es la última | e2e «Una dosis sin intervalo es la última del esquema…» | Pasa |
@@ -64,3 +64,10 @@ Raza duplicada sin `toLowerCase()`: fallaron 3 pruebas e2e. Dosis retirada que q
 #### Pruebas manuales pendientes
 1. **Verificado**. Migraciones aplicadas con `prisma migrate deploy`. La integración en `test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (13 pruebas).
 2. Entrar por M0 (SSO), abrir «Especies y vacunas», crear una especie y una raza duplicada con otra capitalización, guardar un esquema con dos pestañas abiertas para ver el conflicto de versión.
+
+<!-- // Feature M1-001 -->
+#### Cierre 2 (17-dic-2026): SC-002 sobre la fecha guardada
+
+| Escenario | Prueba | Estado |
+| ------ | ------ | ------ |
+| SC-002 (T032): reemplazar el esquema (por el caso de uso y directo con los accesos a datos Prisma) no cambia la próxima dosis ya guardada en `vacuna_aplicada` ni en `atencion_insumo` | `configurar-especies-y-esquemas-de-vacunas.repository.spec.ts` «SC-002 (T032)» | La prueba pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). El orquestador decide la marca `[x]` |

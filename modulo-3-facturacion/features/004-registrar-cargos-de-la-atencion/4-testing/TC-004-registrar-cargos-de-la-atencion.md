@@ -45,3 +45,12 @@ Para repetir los escenarios en PostgreSQL se necesita la migración aplicada y T
 Rupturas de las dos correcciones (quitar el tope del importe y aceptar el carácter nulo), con su prueba y sus SHA-256, en [implementación](../3-implementation/implementacion.md#correcciones-de-la-auditoría-importe-fuera-de-rango-y-carácter-nulo).
 
 **Severidad crítica** para mezcla de clínicas, duplicados, pérdida de cargos o importes alterados. **Mayor** para rechazo, reintento o plazo incorrectos. Registrar la prueba, la entrega y el estado del inbox al informar una falla.
+
+<!-- Feature M3-004 -->
+## Tramo de cierre 3
+
+T012 en `registrar-cargos-de-la-atencion.consumer.spec.ts` debe observar los dos cargos de la atención dentro de la transacción antes del error `40001` en cada una de las seis entregas. Tras cada fallo debe comprobar cero cargos. Los reintentos del 1 al 5 deben llegar sin registro confirmado en el inbox. Tras el sexto fallo, la DLQ y `evento_procesado` deben coincidir en `REVISION_MANUAL` y `REINTENTOS_AGOTADOS`.
+
+El orquestador la ejecutó el 17-dic-2026 con PostgreSQL y RabbitMQ: pasa (facturación 146 de 146), y con el efecto fuera de la transacción del inbox falla.
+
+En `topologia-modulo.integracion.spec.ts`, comprobar que `veterinaria.events` dirige `pacientes.atencion.finalizada` a `facturacion.atencion-finalizada`. Comprobar también que `facturacion.direct` enlaza esa cola, su `.retry.30s` y su `.dlq` por sus nombres exactos. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (facturación 146 de 146).

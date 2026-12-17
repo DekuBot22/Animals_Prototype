@@ -61,6 +61,18 @@ Cambios en archivos de M1-009 (aditivos): puerto y registro de extensiones (comp
 | El vencimiento cuenta desde el día de la clínica | `emitir` usa `ahora.toISOString().slice(0,10)` (día UTC) | e2e: 3 (Receta emitida, El vencimiento cuenta desde el día de la clínica, Impresión); unitaria y contrato: 5 | Sí: 27 e2e + 20 unitarias + 12 contrato pasan |
 | La regla rechaza una receta sin ítems antes de finalizar | se quitó la verificación de `ReglaRecetaConAlMenosUnItem` | unitaria «la regla no dice nada si no hay receta, y rechaza la que quedó sin ítems o sin tarjeta» (el e2e no llega a ese camino: el PUT ya rechaza listas vacías) | Sí |
 
-## 6. Qué no se pudo verificar
+## 6. Qué no se pudo verificar en la implementación inicial
 
 PostgreSQL y RabbitMQ no existen en esta sesión: la migración se validó con `prisma validate` y `prisma generate` (motores falsos) pero **no se aplicó**; la prueba de integración (`test/integration/clinica/emitir-receta.repository.spec.ts`) se omite sin `TEST_DATABASE_URL` y no se ejecutó (solo comprueba índices, CHECK y cascada del catálogo; el aislamiento por clínica se cubre por la prueba de arquitectura y los dobles). Los dobles no modelan concurrencia real: la carrera se simula cambiando la receta antes del bloqueo. El frontend se probó con `fetch` simulado, no en un navegador ni imprimiendo.
+
+## 7. Cierre 2 (17-dic-2026): pruebas nuevas
+
+El bloque de seis casos pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas).
+
+No se cambió código de `src/`. En `test/integration/clinica/emitir-receta.repository.spec.ts` se agregó el bloque «aislamiento entre clínicas de la receta» (6 casos, apoyado en `test/support/sembrar-clinica.ts`): `buscar`, `buscarPorAtencion` y los ítems de una clínica no ven la receta de la otra; `guardarBorrador`, `emitir` y `eliminarBorrador` con la clínica ajena no cambian nada (con la propia, sí); dos clínicas pueden emitir el mismo `RX-000001`; `reemplazar` ítems con la clínica ajena falla y no toca los de la dueña; `crear` guarda la clínica indicada en los datos de la receta. En ese caso, el filtro de lectura lo aplica `buscar`. El orquestador revisa T008 y T015.
+
+### Ruptura comprobada
+
+| Regla | Rotura | Resultado | Restaurado |
+| ------ | ------ | ------ | ------ |
+| La receta solo se lee y se emite en su clínica | se quitó `clinicaId` del `where` de `buscar` y de `emitir` en `prisma-receta.repository.ts` | fallaron 3 de las 6 pruebas nuevas (lectura ajena, emisión ajena y la consulta con `buscar` posterior a `crear`) | Sí, SHA-256 igual antes y después |

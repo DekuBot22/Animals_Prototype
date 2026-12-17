@@ -73,3 +73,16 @@ Cada una se aplicó, se corrió `npx jest --runInBand test/unit/cargos/registrar
 |---|---|---|---|
 | `cargo.ts`: se quitó la llamada a `exigirImporteDeLinea` en `cargosDeAtencion`. Fallaron 6 pruebas: los cuatro casos de «rechaza el … antes de insertar», «una línea que se desborda deja sin cargos a las demás» y «importe fuera de rango queda RECHAZADO en la DLQ». | `73115e3a2923ad80dccad12bbf2191ced65aec4b405e0083e77f7363445bc6c9` | `1121692ba06eef0e1b49be2abaff6870da614caff62ba96846657c7212d85011` | `73115e3a2923ad80dccad12bbf2191ced65aec4b405e0083e77f7363445bc6c9` |
 | `campos-evento.ts`: `texto()` aceptó el carácter nulo. Fallaron 12 pruebas, las de cada campo de texto de los dos lectores y las dos de contrato «carácter nulo en un texto». | `a73aef699244be0eaa745a2ca68af7b68da83cd1188428d66d793828b0ad3565` | `46515ac34f2fb3eb1f13cbd6b0842022834f3ca700ef9aefa44d260967da06de` | `a73aef699244be0eaa745a2ca68af7b68da83cd1188428d66d793828b0ad3565` |
+
+<!-- Feature M3-004 -->
+## Tramo de cierre 3
+
+`test/integration/cargos/registrar-cargos-de-la-atencion.consumer.spec.ts` incorpora el agotamiento de reintentos de T012 de la base.
+
+En T012, la prueba envuelve el efecto de `procesar` y espera a que termine. Solo para el evento de prueba, lee los dos cargos de la atención con `clienteDe(tx)` y provoca SQLSTATE `40001` en esa misma transacción. Tras cada fallo compara lo leído con el estado persistido, que debe mostrar cero cargos. Reinyecta cada reintento por `facturacion.direct` con sus cabeceras, sin esperar el TTL.
+
+Ruptura de T012. En una copia de la prueba, sustituir `await efecto(evento, tx)` por `await efecto(evento, evento.eventoId === sobre.eventoId ? (prisma as unknown as typeof tx) : tx)`. Conservar la lectura y el fallo en `tx`. Al primer reintento, `comprobarReversion` debe fallar porque persisten los dos cargos. Restaurar la llamada original y repetir con los dos servicios.
+
+El orquestador la corrió el 17-dic-2026 con PostgreSQL y RabbitMQ. Con la ruptura, T012 falla en `comprobarReversion` porque persisten los dos cargos. Restaurada con el SHA-256 igual, pasa (facturación 146 de 146). T012 de la base quedó marcada.
+
+Para T011 de la base, `test/integration/mensajeria/topologia-modulo.integracion.spec.ts` elimina las colas de prueba y sus enlaces antes de iniciar `MensajeriaModule` con el `MODULO` real, sin `AppModule`. Consulta de forma pasiva los exchanges y las colas del consumidor y lee los enlaces desde la API de gestión en el puerto 15672. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (facturación 146 de 146).

@@ -40,3 +40,8 @@ Para repetir los escenarios con PostgreSQL se necesita la migración de M3-004 a
 | Transporte con RabbitMQ | Publicar el ejemplo en `veterinaria.events` con `farmacia.productos.dispensados`. Publicar otro sin `clinicaId`. | Pasa con RabbitMQ: queda el cargo y el segundo termina en `facturacion.productos-dispensados.dlq` como `RECHAZADO`. |
 
 **Severidad crítica** para mezcla de clínicas, duplicados, pérdida de cargos, recargo en un producto o importes alterados. **Mayor** para rechazo, reintento o plazo incorrectos. Registrar la prueba, la entrega y el estado del inbox al informar una falla.
+
+<!-- Feature M3-006 -->
+## Tramo de cierre 3
+
+En `topologia-modulo.integracion.spec.ts`, comprobar que `veterinaria.events` dirige `farmacia.productos.dispensados` a `facturacion.productos-dispensados`. Comprobar también que `facturacion.direct` enlaza esa cola, su `.retry.30s` y su `.dlq` por sus nombres exactos. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (facturación 146 de 146).

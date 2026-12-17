@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Firmar consentimiento informado (M1-012)
-**Creado**: 2026-12-03  **Enlace a spec/plan**: [spec](../1-functional/firmar_consentimiento_informado.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Aislamiento entre clínicas y prueba manual del lienzo pendientes.
+**Creado**: 2026-12-03  **Enlace a spec/plan**: [spec](../1-functional/firmar_consentimiento_informado.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Prueba manual del lienzo pendiente.
 
 #### Resumen de la prueba
 
@@ -57,3 +57,10 @@ Verificar que el veterinario registra el consentimiento firmado (texto, firmante
 
 #### Pendiente de verificar en un entorno real
 Firmar en una tableta real y comprobar el tamaño del PNG, imprimir la hoja y confirmar los textos con la clínica.
+
+<!-- // Feature M1-012 -->
+#### Cierre 2 (17-dic-2026): pruebas nuevas
+
+| # | Escenario | Resultado esperado | Prueba | Estado |
+| ------ | ------ | ------ | ------ | ------ |
+| 20 | T007 y T012: aislamiento con datos de dos clínicas | `crear`, `buscar`, `listarPorAtencion` y `contarPorAtencion` solo leen y escriben lo de su clínica | `firmar-consentimiento-informado.repository.spec.ts`, bloque «aislamiento entre clínicas del consentimiento» (3 casos) | La prueba pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). El orquestador decide la marca `[x]` |

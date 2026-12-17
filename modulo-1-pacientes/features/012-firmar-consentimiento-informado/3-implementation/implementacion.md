@@ -59,6 +59,18 @@ No registra ningún efecto. No se editó el código de M1-009 ni de M1-010/M1-01
 | No se finaliza sin consentimiento (SC-001) | la regla compara `=== -1` en vez de `=== 0` | e2e: 6 (Bloqueo sin firma, SC-001, Se exige por servicio, Quitar el servicio, El bloqueo no cambia nada, Firma inválida); unitaria: 1 | Sí: 25 e2e y 8 unitarias pasan |
 | La firma es un PNG de hasta 200 KB | se quitó el tope de longitud base64 y el tope de bytes se multiplicó por 4 | e2e: 2 (Firma inválida 500 KB y límites); unitaria: 1 | Sí |
 
-## 6. Qué no se pudo verificar
+## 6. Qué no se pudo verificar en la implementación inicial
 
 PostgreSQL y RabbitMQ no existen en esta sesión: la migración se validó con `prisma validate` y `prisma generate` (motores falsos) pero **no se aplicó**; la prueba de integración (`test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts`) se omite sin `TEST_DATABASE_URL` y no se ejecutó (comprueba índice, CHECK y cascada; el CHECK de la firma en bytea no se ejercitó). El lienzo de firma se probó con un `canvas` simulado: no se probó con dedo, lápiz ni ratón en un navegador real, ni la impresión. Los dobles no modelan concurrencia real.
+
+## 7. Cierre 2 (17-dic-2026): pruebas nuevas
+
+El bloque de aislamiento pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas).
+
+No se cambió código de `src/`. En `test/integration/clinica/firmar-consentimiento-informado.repository.spec.ts` se agregó el bloque «aislamiento entre clínicas del consentimiento» (3 casos): `crear` guarda la firma PNG en su clínica; `buscar`, `listarPorAtencion` y `contarPorAtencion` con la clínica ajena (y los ids de la otra) no devuelven nada, y la lista no trae la imagen; varios consentimientos se cuentan y se listan en orden solo para su clínica. Cierra T007 y T012.
+
+### Ruptura comprobada
+
+| Regla | Rotura | Resultado | Restaurado |
+| ------ | ------ | ------ | ------ |
+| Un consentimiento solo lo ve su clínica | se quitó `clinicaId` del `where` de `listarPorAtencion` y de `contarPorAtencion` en `prisma-consentimiento.repository.ts` | fallaron 2 de las 3 pruebas nuevas (la otra, `crear`/`buscar`, no usa esos dos `where`) | Sí, SHA-256 igual antes y después |

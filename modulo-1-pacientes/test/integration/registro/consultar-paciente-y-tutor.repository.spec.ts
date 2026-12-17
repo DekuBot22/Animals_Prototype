@@ -197,5 +197,5 @@ describeConBaseDeDatos('PostgreSQL: consultar paciente y tutor (M1-006)', () => 
       `EXPLAIN SELECT 1 FROM mascota WHERE lower(f_sin_tildes(nombre || ' ' || numero_historia || ' ' || coalesce(microchip, ''))) LIKE '%mascota 1177%' ESCAPE '!'`,
     );
     expect(plan.map((p) => p['QUERY PLAN']).join('\n')).toContain('idx_mascota_busqueda_trgm');
-  });
+  }, 120_000);
 });

@@ -69,6 +69,23 @@ Archivos de la base (`// Feature BASE`) modificados: ninguno.
 
 Intento descartado: quitar la comprobación `estado !== 'FINALIZADA'` de `registroDeAtencion` no hizo fallar nada, porque un borrador siempre tiene `finalizadaEn` nulo y la otra condición lo rechaza igual; es una defensa redundante, no una regla sin prueba.
 
-## 6. Qué no se pudo verificar
+## 6. Qué no se pudo verificar en la implementación inicial
 
 PostgreSQL no existe en esta sesión: la migración (solo índices) **no se aplicó** y la prueba de integración (`test/integration/clinica/consultar-historia-clinica.repository.spec.ts`: índices y que el acceso a datos no devuelve nada de otra clínica) se omite sin `TEST_DATABASE_URL` y no se ejecutó. Tampoco se midió el p95 < 400 ms con 200 atenciones (NFR-001): lo que sí se probó es que la primera página pide solo 20 registros a cada fuente, con 200 atenciones, y que las páginas recorren todo sin repetir ni saltar. La siembra de datos de dos clínicas contra la base real queda pendiente. Las adendas en la historia tampoco se probaron contra PostgreSQL (la tabla es de la migración de M1-014, sin aplicar). El frontend se probó con `fetch` simulado, no en un navegador.
+
+## 7. Cierre 2 (17-dic-2026): pruebas nuevas
+
+El bloque original de aislamiento y rendimiento pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). La primera página registró un p95 de 16,5 ms (límite 400 ms).
+
+Después de esa corrida se añadió un consentimiento de B ligado a una atención finalizada de A. Se comprueban el total y los identificadores de A para detectar la pérdida del filtro de clínica del consentimiento aunque se conserve el de la atención. Esta ampliación queda pendiente de ejecución con PostgreSQL.
+
+No se cambió código de `src/`. En `test/integration/clinica/consultar-historia-clinica.repository.spec.ts`:
+
+- **Aislamiento (T006), 2 casos.** Dos clínicas con filas sobre la MISMA mascota (la clínica B tiene atenciones, vacuna, receta emitida, consentimiento y peso que apuntan a la mascota de A): cada clínica ve solo las suyas en las cuatro fuentes y en la curva de peso, y el consentimiento de una atención en borrador no entra (FR-004). Una clínica sin datos no recibe nada.
+- **Rendimiento (T016), 1 caso.** Mascota con 200 atenciones finalizadas y 10 vacunas (con sus 10 atenciones), más 100 atenciones de otra clínica; `ConsultarHistoriaClinicaService` con el acceso a datos real de PostgreSQL; 1 consulta de calentamiento y 30 medidas; p95 < 400 ms (con `timeout` de 60 s). El cálculo usa `test/support/p95.ts`.
+
+### Rupturas comprobadas
+
+| Regla | Rotura | Resultado | Restaurado |
+| ------ | ------ | ------ | ------ |
+| La historia solo lee lo de su clínica | se quitó `clinicaId` del `where` de `atenciones` en `prisma-historia-clinica.repository.ts` | fallaron las 2 pruebas de aislamiento | Sí, SHA-256 igual antes y después |

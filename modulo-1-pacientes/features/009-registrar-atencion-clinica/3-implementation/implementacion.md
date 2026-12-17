@@ -103,3 +103,20 @@ Si cualquier paso falla, la transacción se revierte completa: la atención sigu
 ## 4. Nota 2026-12-04: insumos sin lote
 
 El contrato admite `loteId` y `codigoLote` en `null` en `insumos[]` de `ATENCION_FINALIZADA` cuando el producto no maneja lote (decisión de diseño por confirmar con el equipo; detalle en `010-registrar-servicios-e-insumos-aplicados/3-implementation/implementacion.md`, sección 5). El sobre de M1-009 los publica en `null` para esos insumos. Su prueba de contrato (`test/contract/atencion-finalizada.publicacion.spec.ts`) acepta `null` solo en esos dos campos de los insumos y siempre juntos; en cualquier otro campo obligatorio, `null` sigue siendo error. La copia del contrato de esta feature se actualizó con la raíz.
+
+## 5. Cierre 2 (17-dic-2026): rendimiento con PostgreSQL
+
+El bloque de rendimiento pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Con `test/support/p95.ts` se comparte el cálculo con historia y carnet. El p95 fue de 18,3 ms al guardar el borrador (límite 300 ms) y 40,1 ms al finalizar (límite 500 ms).
+
+No se cambió código de `src/`. Archivo nuevo `test/integration/clinica/registrar-atencion-clinica.rendimiento.spec.ts` (T043, NFR-002):
+
+- Arma `RegistrarAtencionClinicaService` con `TransaccionPrisma`, el acceso a datos Prisma, `FabricaSobres` con `ContextoPeticionService`, `OutboxRepository` (outbox real) y las extensiones de M1-010, M1-011 y M1-012 enchufadas como en `ClinicaModule` (vacunas aplicadas con su aviso, receta y consentimientos).
+- **Guardar un borrador:** 1 guardado de calentamiento y 30 guardados seguidos de un mismo borrador con su versión; p95 < 300 ms.
+- **Finalizar una atención:** 31 atenciones sembradas, cada una con un servicio y una vacuna; 1 de calentamiento y 30 medidas; p95 < 500 ms. Además comprueba lo que se midió: 31 finalizadas, 31 precios congelados, 31 vacunas aplicadas y, en el outbox, 31 `ATENCION_FINALIZADA` y 31 `VACUNA_APLICADA`.
+- Cada prueba tiene su `timeout` explícito (60 s y 120 s). La corrida imprime el p95 medido con `console.info`.
+
+### Ruptura comprobada
+
+| Regla | Rotura | Resultado | Restaurado |
+| ------ | ------ | ------ | ------ |
+| El guardado y la finalización caben en el presupuesto | se agregó una espera de 400 ms antes del `updateMany` de `guardar` en `prisma-atencion.repository.ts` | fallaron las 2 pruebas: guardar un borrador p95 de 494,7 ms (límite 300) y finalizar p95 de 553,2 ms (límite 500) | Sí, SHA-256 igual antes y después |

@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Registrar servicios e insumos aplicados (M1-010)
-**Creado**: 2026-12-01  **Enlace a spec/plan**: [spec](../1-functional/registrar_servicios_e_insumos_aplicados.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado con dobles en memoria; falta PostgreSQL y RabbitMQ reales)
+**Creado**: 2026-12-01  **Enlace a spec/plan**: [spec](../1-functional/registrar_servicios_e_insumos_aplicados.md) · [plan](../2-technical/plan.md)  **Estado**: Integración con PostgreSQL verificada en el cierre 2. RabbitMQ pendiente.
 
 #### Resumen de la prueba
 
@@ -51,7 +51,7 @@ Verificar que el veterinario agrega y quita servicios e insumos en su borrador; 
 | 13 | Autoría, rol, sede, clínica, sin token | `NO_ES_AUTOR`, `PROHIBIDO`, `SEDE_NO_PERMITIDA`, `ATENCION_NO_ENCONTRADA`, `NO_AUTENTICADO` | e2e | Pasa |
 | 14 | M1-002 T010, T020, T021 (parte de atención) | Precio por tamaño, precio vigente al finalizar, archivado no se ofrece | e2e | Pasa |
 | 15 | Sección en pantalla | Agregar/quitar, vacuna exige dosis, avisos, solo lectura | `ServiciosEInsumosAplicados.test.tsx` | Pasa |
-| 16 | Aislamiento por clínica, índice único, CHECK, bloqueo de fila en PostgreSQL | — | integración | Pasa la comprobación del índice y los CHECK con PostgreSQL 16 real el 8-dic-2026. Quedan pendientes el aislamiento entre clínicas y el bloqueo de fila en esta prueba. |
+| 16 | Aislamiento por clínica, índice único, CHECK, bloqueo de fila en PostgreSQL | — | integración | Pasa la comprobación del índice y los CHECK con PostgreSQL 16 real el 8-dic-2026. El caso 26 cubre el aislamiento y el bloqueo del borrador. |
 | 17 | Insumo sin manejo de lote (jeringa) sin `loteId` o con `null` | 201; la línea queda con `loteId` y `codigoLote` nulos | e2e + unitaria `elegirLote` | Pasa |
 | 18 | Producto sin manejo de lote con `loteId` | 400 `DATOS_INVALIDOS`, campo `loteId`; no se guarda | e2e + unitaria | Pasa |
 | 19 | Producto con lote sin `loteId` (ausente, `null` o mal escrito); una vacuna sin `loteId` | 400 `DATOS_INVALIDOS`, campo `loteId` | e2e + unitaria | Pasa |
@@ -62,4 +62,14 @@ Verificar que el veterinario agrega y quita servicios e insumos en su borrador; 
 | 24 | Migración `20261204001600_insumo_sin_lote` y CHECK `atencion_insumo_lote_chk` aplicados en PostgreSQL real | — | `test/integration/clinica/registrar-servicios-e-insumos-aplicados.repository.spec.ts` (describe «CHECK atencion_insumo_lote_chk») | Pasa con PostgreSQL 16 real el 8-dic-2026. |
 
 #### Pendiente de verificar en un entorno real
-Probar el aislamiento con datos de dos clínicas, publicar por RabbitMQ real y probar la sección con el navegador.
+Publicar por RabbitMQ real y probar la sección con el navegador.
+
+<!-- // Feature M1-010 -->
+#### Cierre 2 (17-dic-2026): pruebas nuevas
+
+| # | Escenario | Resultado esperado | Prueba | Estado |
+| ------ | ------ | ------ | ------ | ------ |
+| 25 | T014: el caso de uso con puertos simulados | Se comprueban la clase, el código, el estado HTTP y el mensaje de los diez errores del plan, la suma del mismo lote sin distinguir mayúsculas, el orden de errores y de llamadas (Farmacia fuera de la transacción, bloqueo antes de escribir) y la reversión si la escritura falla | `test/unit/clinica/registrar-servicios-e-insumos-aplicados.service.spec.ts` (60 pruebas) | Pasa (`npx jest --runInBand`) |
+| 26 | T008 y T015: aislamiento con datos de dos clínicas | Cada acceso a datos solo lee y escribe lo de su clínica; con los ids de la otra no ve ni cambia nada | `registrar-servicios-e-insumos-aplicados.repository.spec.ts`, bloque «aislamiento entre clínicas de lo aplicado» (6 casos) | La prueba pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). El orquestador decide la marca `[x]` |
+
+Rupturas: ver `implementacion.md`, sección 7.

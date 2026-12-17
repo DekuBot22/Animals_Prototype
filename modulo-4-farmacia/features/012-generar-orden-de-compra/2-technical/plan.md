@@ -356,7 +356,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T019 [US1] `POST /api/ordenes-compra/{ordenId}/envio` (Envía la orden al proveedor): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ORDEN_NO_ENCONTRADA`, `ORDEN_NO_EDITABLE`, `PROVEEDOR_SIN_EMAIL`, `VERSION_EN_CONFLICTO`
 - [x] T020 [US1] `POST /api/ordenes-compra/{ordenId}/cancelacion` (Cancela): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `ORDEN_NO_ENCONTRADA`, `ORDEN_NO_EDITABLE`, `VERSION_EN_CONFLICTO`
 - [x] T021 [US1] `GET /api/ordenes-compra` (Lista órdenes): controller con `@Roles(ADMIN_CLINICA, AUX_FARMACIA)` → caso de uso → acceso a datos
-- [ ] T022 [US1] Puerto `CorreoProveedor` con adaptador SMTP (Mailpit en local) y plantilla en español
+- [x] T022 [US1] Puerto `CorreoProveedor` con adaptador SMTP (Mailpit en local) y plantilla en español. Prueba de cierre en `test/integration/compras/smtp-correo-proveedor.integracion.spec.ts`. Marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 con Mailpit (farmacia 125 de 125).
 - [x] T023 [US1] Pantalla «Órdenes de compra» (`/compras/ordenes`) en `frontend/src/pages/compras/GenerarOrdenDeCompraPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.

@@ -65,3 +65,8 @@ Cada caso publica el aviso en RabbitMQ, espera al consumidor y comprueba el resu
 | Crítica | Dos avisos pendientes para la misma dosis o modificaciones en otra clínica. |
 | Mayor | Fecha local incorrecta, reemplazo omitido o reenvío que cambia el aviso. |
 | Menor | Una diferencia en el formato del diagnóstico que conserva el rechazo y su causa. |
+
+<!-- Feature M2-016 -->
+## Tramo de cierre 3
+
+En `topologia-modulo.integracion.spec.ts`, comprobar que `veterinaria.events` dirige `pacientes.vacuna.aplicada` a `agenda.vacuna-aplicada`. Comprobar también que `agenda.direct` enlaza esa cola, su `.retry.30s` y su `.dlq` por sus nombres exactos. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (agenda 203 de 203).

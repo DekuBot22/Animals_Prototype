@@ -83,3 +83,12 @@ Ver la sección 7 de `implementacion.md`: la idempotencia por `recetaId` (fallan
 #### Pruebas manuales pendientes
 1. **Verificado**. Migraciones aplicadas con `prisma migrate deploy`. La integración en `test/integration/dispensacion/registrar-receta-por-dispensar.consumer.spec.ts` pasó con PostgreSQL 16 real el 8-dic-2026 (14 pruebas).
 2. Con RabbitMQ y M4 vivos: publicar el ejemplo del contrato y ver la receta `PENDIENTE` con su ítem; publicarlo otra vez (con otro `eventoId`) y comprobar que no cambia nada; publicar uno con un ítem sin `productoId` y ver «se compra afuera»; publicar uno con cantidad 0 y ver el mensaje en `farmacia.receta-emitida.dlq` con `RECHAZADO` en `evento_procesado`.
+
+<!-- Feature M4-008 -->
+## Tramo de cierre 3
+
+- T004 en `topologia-modulo.integracion.spec.ts` comprueba `farmacia.receta-emitida`, sus colas `.retry.30s` y `.dlq` y los cuatro enlaces con los dos exchanges.
+- T016 en `consumidores-farmacia.integracion.spec.ts` exige `PROCESADO` y la receta `PENDIENTE` con 14 tabletas por dispensar en menos de 5 s.
+- T012 en la misma suite debe observar la receta `PENDIENTE` y su ítem dentro de la transacción antes del error `40001` en cada una de las seis entregas. Tras cada fallo debe comprobar que no se guardaron la receta ni su ítem. Los reintentos del 1 al 5 deben llegar sin registro confirmado en el inbox. Tras el sexto fallo, la DLQ y `evento_procesado` deben coincidir en `REVISION_MANUAL` y `REINTENTOS_AGOTADOS`.
+
+El orquestador la ejecutó el 17-dic-2026 con PostgreSQL y RabbitMQ: pasa (farmacia 125 de 125), y con el efecto fuera de la transacción del inbox falla.

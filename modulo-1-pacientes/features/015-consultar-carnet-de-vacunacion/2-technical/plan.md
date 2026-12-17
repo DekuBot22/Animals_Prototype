@@ -137,7 +137,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T003 [P] Modelo de dominio en `src/domain/model/clinica/`: `Carnet` con sus invariantes (sin NestJS ni Prisma)
 - [x] T004 [P] Reutiliza los errores de dominio `MASCOTA_NO_ENCONTRADA` (M1-004); no crea errores nuevos
 - [x] T005 Puerto de entrada `ConsultarCarnetDeVacunacionUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. `test/integration/clinica/consultar-carnet-de-vacunacion.repository.spec.ts` verificó la respuesta vacía para una clínica o mascota sin datos con PostgreSQL 16 real el 8-dic-2026. Falta sembrar vacunas de dos clínicas y comprobar el aislamiento.
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. `test/integration/clinica/consultar-carnet-de-vacunacion.repository.spec.ts` verificó la respuesta vacía para una clínica o mascota sin datos con PostgreSQL 16 real el 8-dic-2026. Cierre 2: escritas la prueba de aislamiento con dos clínicas (2 casos) y la medición de p95 (carnet de una mascota con 40 vacunas y un esquema de 5 dosis, 30 consultas, p95 de 12,6 ms contra el límite de 300 ms). El bloque pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Marcada por el orquestador: la corrida de verificación del 17-dic-2026, con las correcciones del cierre 2, da 139 de 143 (4 omitidas).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -182,7 +182,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 - [x] T018 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T019 Verificar NFR-001 — Rendimiento: el carnet se abre de forma inmediata para la recepción. — *técnico*: p95 < 300 ms. `test/integration/clinica/consultar-carnet-de-vacunacion.repository.spec.ts` verificó la existencia del índice con PostgreSQL 16 real el 8-dic-2026. La e2e cumple el límite con datos en memoria. Falta medir el p95 del carnet sobre PostgreSQL real.
+- [x] T019 Verificar NFR-001 — Rendimiento: el carnet se abre de forma inmediata para la recepción. — *técnico*: p95 < 300 ms. `test/integration/clinica/consultar-carnet-de-vacunacion.repository.spec.ts` verificó la existencia del índice con PostgreSQL 16 real el 8-dic-2026. La e2e cumple el límite con datos en memoria. Cierre 2: escritas la prueba de aislamiento con dos clínicas (2 casos) y la medición de p95 (carnet de una mascota con 40 vacunas y un esquema de 5 dosis, 30 consultas, p95 de 12,6 ms contra el límite de 300 ms). El bloque pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Marcada por el orquestador: la corrida de verificación del 17-dic-2026, con las correcciones del cierre 2, da 139 de 143 (4 omitidas).
 - [x] T020 Medir los criterios de éxito SC-001 con las pruebas de esta feature
 - [x] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-015-consultar-carnet-de-vacunacion.md` con `docs/test-case-template.md`
 - [x] T022 Revisar la marca `// Feature M1-015` en todos los archivos y que `npm test` y `npm run lint` pasen
@@ -217,6 +217,6 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Notes
 
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
-- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
+- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del monorrepo.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
 - Decisión de diseño (por confirmar con el equipo): la fecha sugerida de la primera dosis es la fecha de nacimiento más la edad mínima del esquema y la de cada dosis siguiente es la fecha de la anterior más su intervalo. Una dosis pendiente está «Vencida» si su fecha sugerida ya pasó, «Próxima» si cae dentro de los próximos 30 días y «Al día» si falta más; el carnet está al día cuando no tiene dosis próximas ni vencidas. Si la mascota no tiene fecha de nacimiento, la primera dosis queda pendiente sin fecha sugerida y como «Próxima», para que el veterinario la revise.

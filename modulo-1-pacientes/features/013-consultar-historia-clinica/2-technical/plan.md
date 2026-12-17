@@ -136,7 +136,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T003 [P] Modelo de dominio en `src/domain/model/clinica/`: `HistoriaClinica` con sus invariantes (sin NestJS ni Prisma)
 - [x] T004 [P] Reutiliza los errores de dominio `MASCOTA_NO_ENCONTRADA` (M1-004); no crea errores nuevos
 - [x] T005 Puerto de entrada `ConsultarHistoriaClinicaUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. `test/integration/clinica/consultar-historia-clinica.repository.spec.ts` verificó la respuesta vacía para una clínica o mascota sin datos con PostgreSQL 16 real el 8-dic-2026. Falta sembrar datos de dos clínicas y comprobar el aislamiento.
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. `test/integration/clinica/consultar-historia-clinica.repository.spec.ts` verificó la respuesta vacía para una clínica o mascota sin datos con PostgreSQL 16 real el 8-dic-2026. Cierre 2: escritas la prueba de aislamiento con dos clínicas (2 casos) y la medición de p95 (primera página con 220 registros, 30 consultas, p95 de 16,5 ms contra el límite de 400 ms). El bloque pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Marcada por el orquestador: la corrida de verificación del 17-dic-2026, con las correcciones del cierre 2, da 139 de 143 (4 omitidas). La ampliación que vincula un consentimiento de B a una atención de A pasa en esa corrida.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -178,7 +178,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 - [x] T015 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T016 Verificar NFR-001 — Rendimiento: la primera página de la historia se abre de forma inmediata aunque la mascota tenga muchas atenciones. — *técnico*: primera página p95 < 400 ms con 200 atenciones. `test/integration/clinica/consultar-historia-clinica.repository.spec.ts` verificó los índices con PostgreSQL 16 real el 8-dic-2026. Los dobles cubren la primera página con 200 atenciones. Falta medir el p95 sobre PostgreSQL real.
+- [x] T016 Verificar NFR-001 — Rendimiento: la primera página de la historia se abre de forma inmediata aunque la mascota tenga muchas atenciones. — *técnico*: primera página p95 < 400 ms con 200 atenciones. `test/integration/clinica/consultar-historia-clinica.repository.spec.ts` verificó los índices con PostgreSQL 16 real el 8-dic-2026. Los dobles cubren la primera página con 200 atenciones. Cierre 2: escritas la prueba de aislamiento con dos clínicas (2 casos) y la medición de p95 (primera página con 220 registros, 30 consultas, p95 de 16,5 ms contra el límite de 400 ms). El bloque pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Marcada por el orquestador: la corrida de verificación del 17-dic-2026, con las correcciones del cierre 2, da 139 de 143 (4 omitidas).
 - [x] T017 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
 - [x] T018 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-013-consultar-historia-clinica.md` con `docs/test-case-template.md`
 - [x] T019 Revisar la marca `// Feature M1-013` en todos los archivos y que `npm test` y `npm run lint` pasen
@@ -215,5 +215,5 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Notes
 
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
-- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
+- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del monorrepo.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.

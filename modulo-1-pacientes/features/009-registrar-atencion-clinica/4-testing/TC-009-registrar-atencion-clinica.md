@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Registrar atención clínica (M1-009)
-**Creado**: 2026-12-01  **Enlace a spec/plan**: [spec](../1-functional/registrar_atencion_clinica.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. RabbitMQ, rendimiento y pruebas manuales pendientes.
+**Creado**: 2026-12-01  **Enlace a spec/plan**: [spec](../1-functional/registrar_atencion_clinica.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. RabbitMQ y pruebas manuales pendientes.
 
 #### Resumen de la prueba
 
@@ -33,7 +33,7 @@ Verificar que el veterinario abre, edita, descarta y finaliza una atención; que
 * Servicios e insumos de una atención los agrega M1-010 (no existe): las pruebas de M1-009 los siembran con el acceso a datos en memoria (desde M1-010 existen `POST/DELETE /api/atenciones/{id}/servicios|insumos`, y su prueba e2e agrega las líneas por la API; las de M1-009 se conservan tal cual).
 * M2-010, M3-004 y M4-007 no existen: se prueba que el aviso correcto queda en el outbox y cumple el contrato, no lo que los consumidores hacen con él.
 * Reloj fijo: 22:55 del 1 de dic de 2026 en Bogotá (sin dependencia de la hora real).
-* Rendimiento (NFR-002) no medido.
+* Rendimiento (NFR-002) medido en el cierre 2.
 
 ##### Precondiciones
 * **Automático**: Node 22; `npm test`, `npm run test:e2e`, y en `frontend/` `npm test`.
@@ -57,7 +57,7 @@ Verificar que el veterinario abre, edita, descarta y finaliza una atención; que
 | Seguridad (roles, sede, otra clínica), validación, OpenAPI | e2e «Validación, permisos y aislamiento» y «OpenAPI y contrato» | Pasa |
 | Contrato `ATENCION_FINALIZADA` | `test/contract/atencion-finalizada.publicacion.spec.ts`: lee la raíz, 37 campos con rutas anidadas, sobre igual al ejemplo, copia de la feature igual a la raíz, la comprobación detecta desvíos | Pasa |
 | Pantalla | Vitest (17): permisos, lista vacía/con datos/con error, apertura, evolución sin hospitalización, guardar, finalizar, sin servicios, conflicto de versión, solo lectura | Pasa |
-| Integración con PostgreSQL | archivo escrito | **No ejecutado** |
+| Integración con PostgreSQL | pruebas de integración y rendimiento | Véanse las corridas del 8 y el 17 de diciembre |
 
 **Reglas críticas verificadas rompiéndolas** (se rompió, la prueba falló, se restauró): quitar la comprobación del autor (falló «Otro veterinario…»); resolver el precio con otro tamaño (fallaron «Finalizar…» y «Precio por tamaño…»); cambiar la cantidad del aviso a número (fallaron 5 del contrato).
 
@@ -77,3 +77,8 @@ Verificar que el veterinario abre, edita, descarta y finaliza una atención; que
 #### Resultado de la última corrida
 
 Backend: `npm test` 922 pasan, 95 omitidas (integración), 52 de 62 suites; `npm run test:e2e` 366 de 366 (41 nuevas); `npm run lint`, `npm run typecheck`, `npm run build` y `prettier --check` limpios. Frontend: `npm test` 164 de 164 (17 nuevas) y `npm run build` en verde. Los números salen de la salida de Jest y Vitest.
+
+<!-- // Feature M1-009 -->
+#### Cierre 2 (17-dic-2026): rendimiento sobre PostgreSQL
+
+La fila 6 de los pasos manuales («Medir guardar borrador p95 < 300 ms y finalizar p95 < 500 ms») queda cubierta por una prueba automática: `test/integration/clinica/registrar-atencion-clinica.rendimiento.spec.ts` (2 pruebas, con la transacción y el outbox reales). Guardar un borrador: p95 de 18,3 ms (límite 300 ms). Finalizar una atención con un servicio y una vacuna: p95 de 40,1 ms (límite 500 ms). La prueba pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). El orquestador decide la marca `[x]`.

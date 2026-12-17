@@ -57,3 +57,8 @@ Cada alteración se ejecutó con Jest en serie y produjo el fallo indicado. Se r
 | Conservar las demás columnas | «ATENDIDA bloquea por clínica y UUID y actualiza solo atención, estado, versión y auditoría» | `99e611fa2c98fd6c688cd1dd6144dbef482ddc0bda7e1f1d48e5228fff251447` |
 | Quitar `CitasEventosModule` de `AppModule.imports` | «resuelve AtencionFinalizadaConsumer desde AppModule con RabbitMQ desactivado». Nest dejó de resolver el consumidor. | `8d939585748092f33f28ee3c2308255f2137c118f4d61e2de24de1ff1d9bbab7` |
 | Quitar la condición de origen y versión | Fallaron «rechaza el sobre con moduloOrigen distinto de PACIENTES sin reintentar ni tocar la agenda» y «rechaza el sobre con version distinta de 1 sin reintentar ni tocar la agenda». Ambos avisos siguieron sin publicación en la DLQ. | `578e903a1c94026212b08cdf2e442146bdf74bbdb6ad77ea03776e8eae5df66c` |
+
+<!-- Feature M2-010 -->
+## Tramo de cierre 3
+
+Para T011 de la base, `test/integration/mensajeria/topologia-modulo.integracion.spec.ts` inicia `MensajeriaModule` con la configuración real. Consulta de forma pasiva los exchanges y las colas del consumidor y lee los enlaces desde la API de gestión en el puerto 15672. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (agenda 203 de 203).

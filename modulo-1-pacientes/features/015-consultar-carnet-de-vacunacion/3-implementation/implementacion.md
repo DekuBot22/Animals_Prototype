@@ -71,6 +71,21 @@ Archivos de la base (`// Feature BASE`) modificados: ninguno. Archivos de featur
 | El estado usa el día local de la clínica (caso límite) | `hoy` salía de `toISOString()` (UTC) en el servicio | 1 unitaria y 1 e2e de fecha local | Sí |
 | Sin fecha de nacimiento la primera dosis es `PROXIMA` (caso límite) | `estadoDeDosis(null, …)` devolvía `AL_DIA` | 2 unitarias y 1 e2e | Sí |
 
-## 6. Qué no se pudo verificar
+## 6. Qué no se pudo verificar en la implementación inicial
 
 PostgreSQL no existe en esta sesión: no hay migración nueva (la lectura usa el índice de M1-013, también sin aplicar), la prueba de integración (`test/integration/clinica/consultar-carnet-de-vacunacion.repository.spec.ts`: el índice y que `listarPorMascota` no devuelve nada de una clínica o mascota sin datos) se omite sin `TEST_DATABASE_URL` y no se ejecutó, y el p95 < 300 ms (NFR-001) solo se midió con el acceso a datos en memoria. La siembra de dos clínicas con vacunas contra la base real queda pendiente. La impresión se probó con `window.print` simulado: el aspecto de la hoja impresa no se revisó en un navegador.
+
+## 7. Cierre 2 (17-dic-2026): pruebas nuevas
+
+El bloque de aislamiento y rendimiento pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). El p95 del carnet fue de 12,6 ms (límite 300 ms).
+
+No se cambió código de `src/`. En `test/integration/clinica/consultar-carnet-de-vacunacion.repository.spec.ts`:
+
+- **Aislamiento (T006), 2 casos.** `listarPorMascota` con vacunas de dos clínicas, también con vacunas de la clínica B que apuntan a la mascota de A: cada clínica ve solo las suyas y en orden de aplicación; la próxima dosis y la hora de aplicación vuelven tal como se escribieron.
+- **Rendimiento (T019), 1 caso.** Mascota con 40 vacunas aplicadas, esquema de 5 dosis y otras 40 vacunas de otra clínica; `ConsultarCarnetDeVacunacionService` con el acceso a datos real; 1 consulta de calentamiento y 30 medidas; p95 < 300 ms (con `timeout` de 120 s). El cálculo usa `test/support/p95.ts`.
+
+### Ruptura comprobada
+
+| Regla | Rotura | Resultado | Restaurado |
+| ------ | ------ | ------ | ------ |
+| El carnet solo lee las vacunas de su clínica | se quitó `clinicaId` del `where` de `listarPorMascota` en `prisma-vacuna-aplicada.repository.ts` | falló la prueba de aislamiento (la de próxima dosis no depende de ese filtro) | Sí, SHA-256 igual antes y después |

@@ -51,3 +51,10 @@ Las rupturas deliberadas y la restauración verificada por SHA-256 se registran 
 El cierre local de Agenda registró 311 pruebas Jest aprobadas y 33 omitidas en 30 suites aprobadas y 5 omitidas. Las e2e registraron 98 pruebas aprobadas en 5 suites, incluidas las 18 de M2-002. Vitest aprobó 59 pruebas en 9 archivos, incluidas las 15 de la pantalla, al ejecutar `startVitest` con la configuración del proyecto cargada directamente desde Node. El comando `npm test` del frontend quedó bloqueado por permisos de esbuild al resolver `vite.config.ts`.
 
 Orquestación corrió la integración con PostgreSQL tras la vuelta 1: 6 de 6 casos de jaulas y 32 de 32 pruebas de integración de Agenda en 5 suites.
+
+<!-- Feature M2-002 -->
+## Tramo de cierre 3
+
+«M2-002 T011» en `registrar-ingreso-a-hospitalizacion.repository.spec.ts` comprueba que el tramo creado después de editar la jaula guarda `90000.00`. Complementa el historial y la conservación de la tarifa anterior en el tramo abierto.
+
+Pruebas omitidas en el cierre local. El orquestador la verificó con `pruebas-reales.ps1` el 17-dic-2026 (agenda 203 de 203) y marcó T011.

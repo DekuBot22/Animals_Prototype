@@ -1,3 +1,4 @@
+<!-- Feature M4-008 -->
 # Implementation Plan: Registrar receta por dispensar
 
 **Date**: 2026-11-26  
@@ -157,7 +158,7 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 - [ ] T001 Crear la rama `feature/M4-008-registrar-receta-por-dispensar` desde `develop` (la ejecuta el usuario)
 - [x] T002 Migración Prisma `<fecha>_registrar_receta_por_dispensar` con `receta_por_dispensar`, `receta_item_por_dispensar` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera). Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/dispensacion/registrar-receta-por-dispensar.consumer.spec.ts` («Escenario «Receta»: con amoxicilina del catálogo queda PENDIENTE con su ítem dispensable y todo pendiente», «auditoría 1a: el mismo itemId en dos recetas se guarda en las dos (PK propia, único por clínica+receta+itemId)», «migración: los CHECK impiden un estado desconocido, dispensado de más y «se compra afuera» incoherente», «migración: la pendiente debe cuadrar con prescrita menos dispensada (M4-009 actualiza ambas juntas)»).
 - [x] T003 Registrar en `src/infrastructure/config/dispensacion.module.ts` los tokens de los puertos de esta feature y sus adaptadores (`DispensacionModule` y `DispensacionEventosModule`, importados en `app.module.ts`; el arranque del `AppModule` real en `app-completa.e2e-spec.ts` y la e2e de la feature comprueban el cableado)
-- [ ] T004 Declarar en la topología la cola `farmacia.receta-emitida`, `farmacia.receta-emitida.retry.30s` y `farmacia.receta-emitida.dlq`, enlazada a `pacientes.receta.emitida`. `test/integration/mensajeria/rabbit.integracion.spec.ts` verificó la topología de prueba de Agenda con RabbitMQ 3.13 real el 8-dic-2026. La configuración de esta cola ya está cubierta en e2e. Falta verificar en el broker real la declaración y el enlace de las tres colas de Farmacia para este evento.
+- [x] T004 Declarar en la topología la cola `farmacia.receta-emitida`, `farmacia.receta-emitida.retry.30s` y `farmacia.receta-emitida.dlq`, enlazada a `pacientes.receta.emitida`. `test/integration/mensajeria/rabbit.integracion.spec.ts` verificó la topología de prueba de Agenda con RabbitMQ 3.13 real el 8-dic-2026. La configuración de esta cola ya está cubierta en e2e. Falta verificar en el broker real la declaración y el enlace de las tres colas de Farmacia para este evento. Prueba de cierre en `test/integration/mensajeria/topologia-modulo.integracion.spec.ts`. Marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (farmacia 125 de 125).
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -212,7 +213,7 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T016 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s. El e2e cumple el límite con mensajería en memoria. `test/integration/dispensacion/registrar-receta-por-dispensar.consumer.spec.ts` verificó el efecto con PostgreSQL 16 real el 8-dic-2026. Falta medir la latencia de punta a punta con RabbitMQ y PostgreSQL reales.
+- [x] T016 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s. El e2e cumple el límite con mensajería en memoria. `test/integration/dispensacion/registrar-receta-por-dispensar.consumer.spec.ts` verificó el efecto con PostgreSQL 16 real el 8-dic-2026. Falta medir la latencia de punta a punta con RabbitMQ y PostgreSQL reales. Prueba de cierre en `test/integration/mensajeria/consumidores-farmacia.integracion.spec.ts`. Marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (farmacia 125 de 125), en 42 ms.
 - [x] T017 Medir los criterios de éxito SC-001 con las pruebas de esta feature
 - [x] T018 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-008-registrar-receta-por-dispensar.md` con `docs/test-case-template.md`
 - [x] T019 Revisar la marca `// Feature M4-008` en todos los archivos y que `npm test` y `npm run lint` pasen

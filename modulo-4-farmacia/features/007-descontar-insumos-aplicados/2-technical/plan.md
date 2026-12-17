@@ -1,3 +1,4 @@
+<!-- Feature M4-007 -->
 # Implementation Plan: Descontar insumos aplicados
 
 **Date**: 2026-11-26  
@@ -120,7 +121,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [ ] T001 Crear la rama `feature/M4-007-descontar-insumos-aplicados` desde `develop` (la ejecuta el usuario)
 - [x] T002 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T003 Declarar en la topología la cola `farmacia.atencion-finalizada`, `farmacia.atencion-finalizada.retry.30s` y `farmacia.atencion-finalizada.dlq`, enlazada a `pacientes.atencion.finalizada`. `test/integration/mensajeria/rabbit.integracion.spec.ts` verificó la topología de prueba de Agenda con RabbitMQ 3.13 real el 8-dic-2026. La configuración de esta cola ya está cubierta en e2e. Falta verificar en el broker real la declaración y el enlace de las tres colas de Farmacia para este evento.
+- [x] T003 Declarar en la topología la cola `farmacia.atencion-finalizada`, `farmacia.atencion-finalizada.retry.30s` y `farmacia.atencion-finalizada.dlq`, enlazada a `pacientes.atencion.finalizada`. `test/integration/mensajeria/rabbit.integracion.spec.ts` verificó la topología de prueba de Agenda con RabbitMQ 3.13 real el 8-dic-2026. La configuración de esta cola ya está cubierta en e2e. Falta verificar en el broker real la declaración y el enlace de las tres colas de Farmacia para este evento. Prueba de cierre en `test/integration/mensajeria/topologia-modulo.integracion.spec.ts`. Marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (farmacia 125 de 125).
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -180,7 +181,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T020 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s. El e2e cumple el límite con mensajería en memoria. `test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts` verificó el efecto con PostgreSQL 16 real el 8-dic-2026. Falta medir la latencia de punta a punta con RabbitMQ y PostgreSQL reales.
+- [x] T020 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s. El e2e cumple el límite con mensajería en memoria. `test/integration/inventario/descontar-insumos-aplicados.consumer.spec.ts` verificó el efecto con PostgreSQL 16 real el 8-dic-2026. Falta medir la latencia de punta a punta con RabbitMQ y PostgreSQL reales. Prueba de cierre en `test/integration/mensajeria/consumidores-farmacia.integracion.spec.ts`. Marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (farmacia 125 de 125), en 89 ms.
 - [x] T021 Medir los criterios de éxito SC-001 con las pruebas de esta feature
 - [x] T022 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-007-descontar-insumos-aplicados.md` con `docs/test-case-template.md`
 - [x] T023 Revisar la marca `// Feature M4-007` en todos los archivos y que `npm test` y `npm run lint` pasen

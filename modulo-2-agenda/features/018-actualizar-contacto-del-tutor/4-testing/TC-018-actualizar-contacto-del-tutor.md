@@ -60,3 +60,8 @@ Las pruebas de los escenarios y casos límite están en `test/integration/record
 #### Límites y severidad
 
 Las pruebas republicaron las cinco entregas con sus cabeceras para llegar al agotamiento y verificar `REVISION_MANUAL`. La declaración de topología comprueba el TTL de 30 s y la ruta de retorno. El reproceso comprueba la transición a `PROCESADO` al volver a entregar el evento con el mismo id. Un envío posterior al retiro, un cambio en una clínica ajena o una divergencia entre el inbox y sus copias son defectos críticos.
+
+<!-- Feature M2-018 -->
+## Tramo de cierre 3
+
+En `topologia-modulo.integracion.spec.ts`, comprobar que `veterinaria.events` dirige `pacientes.tutor.actualizado` a `agenda.tutor-actualizado`. Comprobar también que `agenda.direct` enlaza esa cola, su `.retry.30s` y su `.dlq` por sus nombres exactos. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (agenda 203 de 203).

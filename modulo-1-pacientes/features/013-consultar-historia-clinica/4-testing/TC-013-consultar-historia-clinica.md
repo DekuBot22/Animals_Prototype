@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Consultar historia clínica (M1-013)
-**Creado**: 2026-12-03  **Enlace a spec/plan**: [spec](../1-functional/consultar_historia_clinica.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Aislamiento entre clínicas y medición de rendimiento pendientes. Actualizado con M1-014 (adendas)
+**Creado**: 2026-12-03  **Enlace a spec/plan**: [spec](../1-functional/consultar_historia_clinica.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Aislamiento y rendimiento medidos en el cierre 2. Falta ejecutar el caso ampliado de consentimientos. Actualizado con M1-014 (adendas)
 
 #### Resumen de la prueba
 
@@ -52,8 +52,8 @@ Verificar que el veterinario y el administrador de la clínica ven la historia d
 | 15 | OpenAPI (T015) | `/docs-json` documenta el endpoint con roles, parámetros y errores | e2e «OpenAPI» | Pasa |
 | 16 | Arquitectura | Marca, sin escritura, `where` con `clinicaId`, nunca por tutor, solo lo definitivo, migración sin tablas | `marca-y-aislamiento.spec.ts` (bloque M1-013) | Pasa |
 | 17 | Pantalla | Encabezado, orden, fechas de la clínica, detalle, enlaces a hojas solo para el veterinario, filtros con la consulta exacta, rango invertido, estados vacío/carga/error con «Reintentar», fallecida, ruta protegida, no se edita nada (lo único que se agrega es una adenda, M1-014) | `ConsultarHistoriaClinicaPage.test.tsx` | Pasa |
-| 18 | Índices y aislamiento entre clínicas en PostgreSQL | — | `test/integration/clinica/consultar-historia-clinica.repository.spec.ts` | Pasan los índices y la consulta sin datos con PostgreSQL 16 real el 8-dic-2026. Falta una prueba con datos de dos clínicas. |
-| 19 | NFR-001: p95 < 400 ms con 200 atenciones sobre la base real | — | medición manual | **Pendiente** |
+| 18 | Índices y aislamiento entre clínicas en PostgreSQL | — | `test/integration/clinica/consultar-historia-clinica.repository.spec.ts` | Pasan los índices y la consulta sin datos con PostgreSQL 16 real el 8-dic-2026. Véase el caso 22. |
+| 19 | NFR-001: p95 < 400 ms con 200 atenciones sobre la base real | — | medición automática | Véase el caso 23 |
 | 20 | Adendas en la historia (M1-014, FR-001, SC-001) | Cada atención trae sus `adendas` con autor y hora de la clínica, de la más antigua a la más reciente; vacías si no tiene; los otros registros no llevan el campo; no cuentan en el total; las de otra clínica no salen; con `tipo=VACUNA` no salen | e2e «Adendas (M1-014)…» + unit «M1-014 · adendas en la historia» (3) + `agregar-adenda.e2e-spec.ts` | Pasa |
 | 21 | Pantalla: adendas (M1-014) | Adendas bajo la atención con autor y hora, sin botones de editar o borrar; «Agregar adenda» solo para el veterinario y solo en atenciones | `ConsultarHistoriaClinicaPage.test.tsx` (bloque «adendas (M1-014)») | Pasa |
 
@@ -62,4 +62,12 @@ Verificar que el veterinario y el administrador de la clínica ven la historia d
 - Suite completa (tras M1-014): `npm test` 1065 pasan, 106 omitidas (integración); `npm run test:e2e` 499 pasan; frontend 212 pasan.
 
 #### Pendiente de verificar en un entorno real
-Probar el aislamiento con datos de dos clínicas, medir el p95 de la primera página con 200 atenciones (y con varias recetas y vacunas), y revisar la pantalla en un navegador.
+Verificar el consentimiento de B vinculado a una atención finalizada de A, medir la variante con varias recetas y vacunas y revisar la pantalla en un navegador.
+
+<!-- // Feature M1-013 -->
+#### Cierre 2 (17-dic-2026): pruebas nuevas
+
+| # | Escenario | Resultado esperado | Prueba | Estado |
+| ------ | ------ | ------ | ------ | ------ |
+| 22 | T006: aislamiento con datos de dos clínicas sobre la misma mascota | Cada clínica ve solo sus atenciones, vacunas, recetas, consentimientos y curva de peso. A debe excluir también el consentimiento de B ligado a una atención de A | `consultar-historia-clinica.repository.spec.ts`, bloque «aislamiento de la historia entre clínicas» (2 casos) | La prueba original pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). La ampliación con el consentimiento cruzado queda pendiente de ejecución |
+| 23 | T016, NFR-001: p95 de la primera página con 200 atenciones | p95 < 400 ms (30 consultas) | mismo archivo, bloque «rendimiento de la historia» | Con un p95 de 16,5 ms, la prueba pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). El orquestador decide la marca `[x]` |

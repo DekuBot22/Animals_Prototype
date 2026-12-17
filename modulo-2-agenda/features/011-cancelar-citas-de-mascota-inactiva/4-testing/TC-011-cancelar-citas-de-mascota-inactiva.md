@@ -57,3 +57,8 @@ SC-001 requiere medir entregas de recordatorios con M2-017. Los casos TC-011-01,
 | Crítica | Cancelación de una cita ajena, cancelación durante la atención o programación de un aviso para la mascota fallecida. |
 | Mayor | Historial ausente, constancia duplicada o alta marcada con un motivo incorrecto. |
 | Menor | Diferencia de formato que conserva el diagnóstico y el resultado del procesamiento. |
+
+<!-- Feature M2-011 -->
+## Tramo de cierre 3
+
+En `topologia-modulo.integracion.spec.ts`, comprobar que `veterinaria.events` dirige `pacientes.mascota.inactivada` a `agenda.mascota-inactivada`. Comprobar también que `agenda.direct` enlaza esa cola, su `.retry.30s` y su `.dlq` por sus nombres exactos. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (agenda 203 de 203).

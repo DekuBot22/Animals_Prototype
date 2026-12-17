@@ -72,3 +72,10 @@ Cada variante se ejecutó por separado con Jest y la prueba pertinente. Se resta
 | `src/application/services/hospitalizacion/gestionar-jaulas-y-tarifas-de-estancia.service.ts` | `D8DB1B121DE1D112C5E6610A72D5975E075C250EE80921F2470B935240B997B6` |
 
 En esta auditoría, `test/support/jaulas.ts` dio SHA-256 `A996E568C34BD805E1BDEED92ED56F98C76753EBCA0C0203DD99EC5B4C98EE96` antes y después de cada una de las dos rupturas en memoria.
+
+<!-- Feature M2-002 -->
+## Tramo de cierre 3
+
+`test/integration/hospitalizacion/registrar-ingreso-a-hospitalizacion.repository.spec.ts` añade «M2-002 T011». El administrador cambia de 80.000 a 90.000 la tarifa de una jaula libre. El veterinario registra el ingreso con el reloj fijo de la suite. La lectura de PostgreSQL filtra por clínica, jaula e identificador del tramo.
+
+Pruebas omitidas en el cierre local. El orquestador la verificó con `pruebas-reales.ps1` el 17-dic-2026 (agenda 203 de 203) y marcó T011.

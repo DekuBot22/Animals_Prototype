@@ -125,7 +125,19 @@ Ninguna en el backend. El frontend usa las mismas versiones exactas que M0.
 | Raza duplicada sin distinguir mayúsculas (FR-004) | `claveDeNombreDeRaza` sin `toLowerCase()` | Fallaron 3 e2e («Raza duplicada» ×2 y «Desactivar raza») y 2 unitarias | Sí; 58 unitarias y 40 e2e verdes |
 | Quitar una dosis la marca inactiva, no la borra ni la deja activa (BR-001) | `retirada()` devolvía `activa: true` | Falló 1 e2e («El esquema se reemplaza completo…») y 2 unitarias | Sí |
 
-## 7. Pendiente
+## 7. Pendiente en la implementación inicial
 
 - La migración y la prueba de integración no se han ejecutado contra un PostgreSQL real (solo `prisma validate` con motores falsos).
 - Las partes «las mascotas conservan la raza» y «vacunas ya aplicadas» de la spec dependen de M1-004 y M1-010; aquí se prueban con el cálculo de la próxima dosis.
+
+## 8. Cierre 2 (17-dic-2026): SC-002 con la fecha guardada
+
+SC-002 pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas).
+
+No se cambió código de `src/`. En `test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts` se agregó «SC-002 (T032)»: se inserta una `vacuna_aplicada` (y su línea de insumo) con `proxima_dosis_fecha = 2027-12-01` y se reemplaza el esquema de la especie cuatro veces con otros intervalos (21, 30, 60 y 90 días), luego sacando la dosis del esquema (queda inactiva) y por último directo con `PrismaEsquemaVacunacionRepository.guardar` y `PrismaEsquemaDosisRepository.guardar`. Después de cada reemplazo comprueba que el esquema sí cambió y que la fecha de la vacuna aplicada, la de la línea y la que lee `PrismaVacunaAplicadaRepository.listarPorMascota` son idénticas a las de antes. La e2e anterior calculaba la fecha dentro de la propia prueba y no demostraba nada.
+
+### Ruptura comprobada
+
+| Regla | Rotura | Resultado | Restaurado |
+| ------ | ------ | ------ | ------ |
+| Un cambio de esquema no altera próximas dosis ya calculadas (SC-002, BR-002) | `PrismaEsquemaDosisRepository.guardar` actualiza `proxima_dosis_fecha` de las vacunas aplicadas de la clínica | falló la prueba «SC-002 (T032)» | Sí, SHA-256 igual antes y después |

@@ -390,7 +390,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T030 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores (cubierto por la prueba e2e de `/docs-json`)
 - [x] T031 Verificar NFR-001 — Consistencia: el reemplazo del esquema es atómico.
-- [ ] T032 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature. Los criterios están cubiertos en e2e y unitarias. `test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts` verificó con PostgreSQL 16 real el 8-dic-2026 la siembra inicial de las seis especies (SC-001). Falta comprobar SC-002 sobre próximas dosis ya calculadas con la base real. La medición de rendimiento mencionada en la nota previa sigue sin evidencia y la spec no fija un límite para estos criterios.
+- [x] T032 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature. Los criterios están cubiertos en e2e y unitarias. `test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts` verificó con PostgreSQL 16 real el 8-dic-2026 la siembra inicial de las seis especies (SC-001). La medición de rendimiento mencionada en la nota previa sigue sin evidencia y la spec no fija un límite para estos criterios. Cierre 2: escrita la prueba de SC-002 con la fecha guardada en la base (`test/integration/catalogos/configurar-especies-y-esquemas-de-vacunas.repository.spec.ts`, «SC-002 (T032)»). El bloque pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Marcada por el orquestador: la corrida de verificación del 17-dic-2026, con las correcciones del cierre 2, da 139 de 143 (4 omitidas).
 - [x] T033 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-001-configurar-especies-y-esquemas-de-vacunas.md` con `docs/test-case-template.md`
 - [x] T034 Revisar la marca `// Feature M1-001` en todos los archivos y que `npm test` y `npm run lint` pasen
 
@@ -419,5 +419,5 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Notes
 
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
-- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
+- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del monorrepo.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.

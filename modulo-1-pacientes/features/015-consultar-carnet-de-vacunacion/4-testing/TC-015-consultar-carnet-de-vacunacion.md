@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Consultar carnet de vacunación (M1-015)
-**Creado**: 2026-12-03  **Enlace a spec/plan**: [spec](../1-functional/consultar_carnet_de_vacunacion.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Aislamiento entre clínicas, medición de rendimiento y revisión de impresión pendientes.
+**Creado**: 2026-12-03  **Enlace a spec/plan**: [spec](../1-functional/consultar_carnet_de_vacunacion.md) · [plan](../2-technical/plan.md)  **Estado**: Integración aprobada con PostgreSQL 16 real el 8-dic-2026. Revisión de impresión pendiente.
 
 #### Resumen de la prueba
 
@@ -49,15 +49,23 @@ Verificar que recepción, veterinario y administrador abren el carnet de una mas
 | 12 | Solo lectura | No cambia el almacén de vacunas ni escribe en el outbox; el servicio no usa transacción ni outbox | e2e «el carnet es de solo lectura…» + arquitectura | Pasa |
 | 13 | Mascota fallecida | Se consulta igual | unit | Pasa |
 | 14 | Dosis inactivas, repetidas y fuera de esquema | No son pendientes; la última aplicación cuenta | unit | Pasa |
-| 15 | NFR-001 (T019) | p95 de 50 consultas con 30 vacunas < 300 ms con el acceso a datos en memoria | e2e «NFR-001…» | Pasa (en memoria; sobre PostgreSQL **no medido**) |
+| 15 | NFR-001 (T019) | p95 de 50 consultas con 30 vacunas < 300 ms con el acceso a datos en memoria | e2e «NFR-001…» | Pasa en memoria. Véase el caso 21 para PostgreSQL |
 | 16 | OpenAPI (T018) | `/docs-json` documenta el endpoint con roles y errores 403 y 404 | e2e «T018…» | Pasa |
 | 17 | Arquitectura | Marca, solo `GET`, roles, dominio sin NestJS ni Prisma, sin `new Date()`, `where` con `clinicaId` | `marca-y-aislamiento.spec.ts` (bloque M1-015) | Pasa |
 | 18 | Pantalla | Fecha en la zona de la clínica, estados con su etiqueta, carnet al día, sin fecha, estados vacío, de carga y de error con «Reintentar», ruta protegida, solo lectura | `ConsultarCarnetDeVacunacionPage.test.tsx` | Pasa |
-| 19 | Índice y aislamiento en PostgreSQL | `idx_vacuna_aplicada_historia` existe; `listarPorMascota` no devuelve datos de otra clínica | `test/integration/clinica/consultar-carnet-de-vacunacion.repository.spec.ts` | Pasan la comprobación de existencia del índice y la consulta sin datos con PostgreSQL 16 real el 8-dic-2026. Falta una prueba del aislamiento con vacunas de dos clínicas. |
+| 19 | Índice y aislamiento en PostgreSQL | `idx_vacuna_aplicada_historia` existe; `listarPorMascota` no devuelve datos de otra clínica | `test/integration/clinica/consultar-carnet-de-vacunacion.repository.spec.ts` | Pasan la comprobación de existencia del índice y la consulta sin datos con PostgreSQL 16 real el 8-dic-2026. Véase el caso 20. |
 
 #### Resultados de la última corrida (salida de Jest y Vitest)
 - Unitarias de la feature: 23 pasan. e2e de la feature: 14 pasan. Arquitectura, bloque M1-015: 5 pasan. Integración: 2 pasan con PostgreSQL 16 real el 8-dic-2026. Frontend del carnet: 10 pasan.
 - Suite completa: `npm test` 1093 pasan, 108 omitidas (integración); `npm run test:e2e` 513 pasan; frontend 222 pasan; `typecheck`, `lint`, `build` y `prettier --check` limpios.
 
 #### Pendiente de verificar en un entorno real
-Probar el aislamiento con vacunas de dos clínicas, medir el p95 sobre una mascota con muchas vacunas y revisar en un navegador la hoja impresa (membrete, tablas y que el menú lateral no salga).
+Revisar en un navegador la hoja impresa (membrete, tablas y que el menú lateral no salga).
+
+<!-- // Feature M1-015 -->
+#### Cierre 2 (17-dic-2026): pruebas nuevas
+
+| # | Escenario | Resultado esperado | Prueba | Estado |
+| ------ | ------ | ------ | ------ | ------ |
+| 20 | T006: aislamiento con vacunas de dos clínicas | Cada clínica ve solo sus vacunas, en orden de aplicación | `consultar-carnet-de-vacunacion.repository.spec.ts`, bloque «aislamiento del carnet entre clínicas» (2 casos) | La prueba pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). El orquestador decide la marca `[x]` |
+| 21 | T019, NFR-001: p95 del carnet sobre PostgreSQL | p95 < 300 ms (40 vacunas, 5 dosis, 30 consultas) | mismo archivo, bloque «rendimiento del carnet» | Con un p95 de 12,6 ms, la prueba pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). El orquestador decide la marca `[x]` |

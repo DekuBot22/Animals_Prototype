@@ -16,16 +16,24 @@ import { DosisDuplicadaError } from '../../../src/domain/errors/dosis-duplicada.
 import { EspecieDuplicadaError } from '../../../src/domain/errors/especie-duplicada.error';
 import { VersionEnConflictoError } from '../../../src/domain/errors/error-dominio';
 import { RazaDuplicadaError } from '../../../src/domain/errors/raza-duplicada.error';
+import { DosisEsquema } from '../../../src/domain/model/catalogos/esquema-vacunacion';
 import type { UsuarioAutenticado } from '../../../src/domain/model/shared/claims-token';
 import type { EsquemaDosisRepositoryPort } from '../../../src/domain/ports/out/catalogos/esquema-dosis.repository.port';
 import { PrismaEspecieRepository } from '../../../src/infrastructure/adapters/out/persistence/catalogos/prisma-especie.repository';
 import { PrismaEsquemaDosisRepository } from '../../../src/infrastructure/adapters/out/persistence/catalogos/prisma-esquema-dosis.repository';
 import { PrismaEsquemaVacunacionRepository } from '../../../src/infrastructure/adapters/out/persistence/catalogos/prisma-esquema-vacunacion.repository';
 import { PrismaRazaRepository } from '../../../src/infrastructure/adapters/out/persistence/catalogos/prisma-raza.repository';
+import { PrismaVacunaAplicadaRepository } from '../../../src/infrastructure/adapters/out/persistence/clinica/prisma-vacuna-aplicada.repository';
 import { TransaccionPrisma } from '../../../src/infrastructure/adapters/out/persistence/transaccion-prisma.adapter';
 import { crearVerificadorFiltroClinica } from '../../../src/infrastructure/adapters/out/persistence/verificador-filtro-clinica';
 import { GeneradorIdCrypto } from '../../../src/infrastructure/adapters/out/sistema/generador-id-crypto';
 import { describeConBaseDeDatos, TEST_DATABASE_URL } from '../../support/integracion';
+import {
+  datosDeVacuna,
+  sembrarAtencion,
+  sembrarClinica,
+  sembrarInsumo,
+} from '../../support/sembrar-clinica';
 
 const ADMIN_ID = 'a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0';
 
@@ -381,6 +389,100 @@ describeConBaseDeDatos('PostgreSQL: especies y esquemas de vacunas (M1-001)', ()
     });
     // El esquema de A sigue intacto.
     expect((await servicio.obtenerEsquema(actorDe(a), caninoA.especieId)).nombre).toBe('Esquema A');
+  });
+
+  it('SC-002 (T032): reemplazar el esquema no mueve la próxima dosis ya guardada, ni en la vacuna aplicada ni en su línea', async () => {
+    // Una clínica con su mascota y su vacuna aplicada, con la próxima dosis YA calculada (2027-12-01).
+    const c = await sembrarClinica(admin);
+    const actor = actorDe(c.clinicaId);
+    const canino = await especieDe(c.clinicaId, 'CANINO');
+    expect(canino.especieId).toBe(c.especieId);
+    let esquema = await servicio.reemplazarEsquema(actor, canino.especieId, {
+      nombre: 'Esquema canino',
+      dosis: [dosis('RABIA', 1, 365)],
+    });
+    const aplicadaEn = new Date('2026-12-02T03:55:00Z');
+    const proxima = new Date('2027-12-01T00:00:00Z');
+    const atencionId = await sembrarAtencion(admin, c, { finalizadaEn: aplicadaEn });
+    const insumoLineaId = await sembrarInsumo(admin, c, atencionId, { proximaDosisFecha: proxima });
+    const vacuna = datosDeVacuna(c, atencionId, insumoLineaId, {
+      aplicadaEn,
+      proximaDosisFecha: proxima,
+    });
+    await admin.vacunaAplicada.create({ data: vacuna });
+
+    const acceso = new PrismaVacunaAplicadaRepository(app);
+    const leer = async () => ({
+      vacuna: await admin.vacunaAplicada.findUniqueOrThrow({ where: { id: vacuna.id } }),
+      linea: await admin.atencionInsumo.findUniqueOrThrow({ where: { id: insumoLineaId } }),
+      porElAcceso: (await acceso.listarPorMascota(c.clinicaId, c.mascotaId)).map((v) => [
+        v.id,
+        v.proximaDosisFecha,
+      ]),
+    });
+    const antes = await leer();
+    expect(antes.porElAcceso).toEqual([[vacuna.id, '2027-12-01']]);
+
+    // Se reemplaza el esquema varias veces con otro intervalo: el esquema sí cambia, la fecha guardada no.
+    for (const intervalo of [21, 30, 60, 90]) {
+      esquema = await servicio.reemplazarEsquema(actor, canino.especieId, {
+        nombre: 'Esquema canino',
+        version: esquema.version,
+        dosis: [dosis('RABIA', 1, intervalo)],
+      });
+      const guardada = await admin.esquemaDosis.findFirstOrThrow({
+        where: { clinicaId: c.clinicaId, codigo: 'RABIA' },
+      });
+      expect(guardada.intervaloDias).toBe(intervalo);
+      expect(await leer()).toEqual(antes);
+    }
+
+    // También si la dosis sale del esquema (queda inactiva) y si se reemplaza directo con los accesos a datos.
+    esquema = await servicio.reemplazarEsquema(actor, canino.especieId, {
+      nombre: 'Esquema canino',
+      version: esquema.version,
+      dosis: [dosis('OTRA', 1, 10)],
+    });
+    expect(
+      (
+        await admin.esquemaDosis.findFirstOrThrow({
+          where: { clinicaId: c.clinicaId, codigo: 'RABIA' },
+        })
+      ).activa,
+    ).toBe(false);
+    expect(await leer()).toEqual(antes);
+
+    const cabeceras = new PrismaEsquemaVacunacionRepository(app);
+    const dosisRepo = new PrismaEsquemaDosisRepository(app);
+    await new TransaccionPrisma(app).ejecutar(async (tx) => {
+      const cabecera = (await cabeceras.buscarPorEspecie(c.clinicaId, c.especieId, tx))!;
+      expect(
+        await cabeceras.guardar(
+          {
+            id: cabecera.id,
+            clinicaId: c.clinicaId,
+            especieId: c.especieId,
+            nombre: 'Esquema reemplazado a mano',
+            version: cabecera.version,
+          },
+          ADMIN_ID,
+          tx,
+        ),
+      ).toBe(true);
+      const actuales = await dosisRepo.listar(c.clinicaId, cabecera.id, tx);
+      await dosisRepo.guardar(
+        c.clinicaId,
+        cabecera.id,
+        actuales.map((d) => new DosisEsquema({ ...d, intervaloDias: 7, activa: true })),
+        tx,
+      );
+    });
+    expect(
+      (await admin.esquemaDosis.findMany({ where: { clinicaId: c.clinicaId } })).every(
+        (d) => d.intervaloDias === 7 && d.activa,
+      ),
+    ).toBe(true);
+    expect(await leer()).toEqual(antes);
   });
 
   it('el verificador de aislamiento detecta una consulta sin clinicaId (la prueba no es vacía)', async () => {

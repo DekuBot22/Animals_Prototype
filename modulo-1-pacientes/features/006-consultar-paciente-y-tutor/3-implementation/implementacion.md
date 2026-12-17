@@ -142,3 +142,8 @@ Ninguna, ni en el backend ni en el frontend.
 - No se probó contra M2 ni M3 reales (M2-003 y M3-009 no existen aún): el contrato se prueba del lado proveedor contra `docs/contratos-integracion.md`.
 - La pantalla se probó con `fetch` simulado, no contra el backend vivo ni con M0 real.
 - T001 (la rama) la crea el usuario.
+
+<!-- Feature M1-006 -->
+## Tramo de cierre 3
+
+`test/integration/registro/consultar-paciente-y-tutor.repository.spec.ts` da 120 s a T019, incluido el tiempo de siembra. `beforeAll` construye clientes y el servicio. `afterAll` desconecta el cliente administrativo. Ninguno siembra ni borra datos.

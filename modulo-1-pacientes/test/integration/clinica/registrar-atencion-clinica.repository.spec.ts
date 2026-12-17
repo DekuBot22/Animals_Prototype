@@ -4,8 +4,8 @@
 // acceso a datos de la atención clínica contra la migración 20261201000900. Comprueba lo que los
 // dobles en memoria no pueden: el índice único parcial de la cita (también en una carrera), el
 // control de versión y el `estado = 'BORRADOR'` en la escritura, el borrado en cascada de un
-// borrador, los CHECK de la migración y el aislamiento entre clínicas. Se omite sin
-// TEST_DATABASE_URL (en esta sesión no hubo PostgreSQL: NO se ejecutó).
+// borrador, los CHECK de la migración y el aislamiento entre clínicas.
+// Se omite sin TEST_DATABASE_URL.
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { CitaYaTieneAtencionError } from '../../../src/domain/errors/cita-ya-tiene-atencion.error';

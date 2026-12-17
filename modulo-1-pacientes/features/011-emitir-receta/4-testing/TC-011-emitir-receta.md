@@ -1,5 +1,5 @@
 ### Especificación del caso de prueba: Emitir receta (M1-011)
-**Creado**: 2026-12-01  **Enlace a spec/plan**: [spec](../1-functional/emitir_receta.md) · [plan](../2-technical/plan.md)  **Estado**: En proceso (automático ejecutado con dobles en memoria; falta PostgreSQL y RabbitMQ reales)
+**Creado**: 2026-12-01  **Enlace a spec/plan**: [spec](../1-functional/emitir_receta.md) · [plan](../2-technical/plan.md)  **Estado**: Integración con PostgreSQL verificada en el cierre 2. RabbitMQ pendiente.
 
 #### Resumen de la prueba
 
@@ -56,3 +56,10 @@ Verificar que el veterinario arma la receta en su borrador; que al finalizar rec
 
 #### Pendiente de verificar en un entorno real
 Publicar por RabbitMQ real, probar la sección y la impresión con el navegador y el consumidor `M4-008`.
+
+<!-- // Feature M1-011 -->
+#### Cierre 2 (17-dic-2026): pruebas nuevas
+
+| # | Escenario | Resultado esperado | Prueba | Estado |
+| ------ | ------ | ------ | ------ | ------ |
+| 18 | T008 y T015: aislamiento con datos de dos clínicas | `buscar`, `buscarPorAtencion`, ítems, `guardarBorrador`, `emitir` y `eliminarBorrador` respetan la clínica. `crear` escribe la clínica indicada en la receta sin aplicar un filtro. Dos clínicas emiten el mismo `RX-000001` | `emitir-receta.repository.spec.ts`, bloque «aislamiento entre clínicas de la receta» (6 casos) | La prueba pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). El orquestador decide la marca `[x]` |

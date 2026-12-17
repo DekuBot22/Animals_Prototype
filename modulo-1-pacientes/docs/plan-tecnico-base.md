@@ -247,8 +247,8 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 - [x] T007 [P] `ErrorApi` y `ExceptionFilter` global: errores de dominio tipados → 400 (datos inválidos o faltantes), 401 (sin token, token inválido o credenciales/usuario no válidos), 403 (rol o sede no permitidos), 404 (recurso inexistente en la clínica), 409 (conflicto con el estado actual, incluida `VERSION_EN_CONFLICTO`); fallas de dependencia → 424 (el módulo consultado no respondió a tiempo, respondió 5xx o su circuito está abierto); el resto → 422 `ERROR_INESPERADO`; nunca 5xx
 - [x] T008 [P] Prisma: `PrismaService`, `prisma/schema.prisma`, Prisma Migrate y helper de transacciones; middleware de prueba que verifica el filtro por `clinica_id`
 - [x] T009 Migración base con `contador_consecutivo`, `outbox_evento`. Migración aplicada con `prisma migrate deploy`. Resultado verificado con PostgreSQL 16 real el 8-dic-2026 en `test/integration/persistencia/outbox-inbox-consecutivo.integracion.spec.ts` («evento_id es único: el mismo sobre no entra dos veces», «numera desde 1 por clínica y tipo, sin mezclar»).
-- [ ] T010 Outbox: adaptador de acceso a datos `OutboxRepository.agregar(sobre)` dentro de la transacción y relevo `@nestjs/schedule` cada segundo con *publisher confirms*, reintentos y registro de `ultimo_error`. Verificado con PostgreSQL 16 real el 8-dic-2026 el relevo, reintento y `ultimo_error` en `test/integration/persistencia/outbox-inbox-consecutivo.integracion.spec.ts` con un publicador simulado. `test/integration/mensajeria/rabbit.integracion.spec.ts` verificó por separado la publicación con confirmación con RabbitMQ 3.13 real el 8-dic-2026. Falta probar el relevo conectado al broker real, incluida su recuperación tras una falla.
-- [ ] T011 Conexión RabbitMQ con `amqplib` (reconexión, `assertExchange` de `veterinaria.events`). `test/integration/mensajeria/rabbit.integracion.spec.ts` verificó la conexión inicial y la declaración de `veterinaria.events` con RabbitMQ 3.13 real el 8-dic-2026. Falta verificar la reconexión tras una caída.
+- [x] T010 Outbox: adaptador de acceso a datos `OutboxRepository.agregar(sobre)` dentro de la transacción y relevo `@nestjs/schedule` cada segundo con *publisher confirms*, reintentos y registro de `ultimo_error`. Verificado con PostgreSQL 16 real el 8-dic-2026 el relevo, reintento y `ultimo_error` en `test/integration/persistencia/outbox-inbox-consecutivo.integracion.spec.ts` con un publicador simulado. `test/integration/mensajeria/rabbit.integracion.spec.ts` verificó por separado la publicación con confirmación con RabbitMQ 3.13 real el 8-dic-2026. Falta probar el relevo conectado al broker real, incluida su recuperación tras una falla. Cierre 3: `test/integration/mensajeria/reconexion-rabbit.integracion.spec.ts` (BASE) prueba el relevo real con PostgreSQL y RabbitMQ después de una caída del broker: una sola entrega y `publicado_en`. Marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (139 de 143, 4 omitidas).
+- [x] T011 Conexión RabbitMQ con `amqplib` (reconexión, `assertExchange` de `veterinaria.events`). `test/integration/mensajeria/rabbit.integracion.spec.ts` verificó la conexión inicial y la declaración de `veterinaria.events` con RabbitMQ 3.13 real el 8-dic-2026. Falta verificar la reconexión tras una caída. Cierre 3: la reconexión tras un cierre forzado desde la API de gestión se verifica en `test/integration/mensajeria/reconexion-rabbit.integracion.spec.ts` (BASE). Marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026, y sin `programarReconexion()` falla con «No hubo reconexión».
 - [x] T012 Cliente HTTP base (`@nestjs/axios` + `opossum`) que reenvía `Authorization`, `X-Modulo-Cliente: PACIENTES`, `X-Correlacion-Id` y `X-Sede-Id`, y traduce fallas a `424 <MODULO>_NO_DISPONIBLE`
 - [x] T013 [P] Health checks (`@nestjs/terminus`) de base de datos y RabbitMQ; OpenAPI en `/docs`
 - [x] T014 [P] Pruebas de arquitectura en `test/architecture/` (reglas 1 a 5 y marca `Feature MN-NNN`)
@@ -260,7 +260,7 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 3: Fase global 1 — Catálogos, datos maestros y servicios REST
 
-- [ ] T016 [M1-001 Configurar especies y esquemas de vacunas](../features/001-configurar-especies-y-esquemas-de-vacunas/2-technical/plan.md)
+- [x] T016 [M1-001 Configurar especies y esquemas de vacunas](../features/001-configurar-especies-y-esquemas-de-vacunas/2-technical/plan.md)
 - [x] T017 [M1-002 Gestionar servicios y precio base](../features/002-gestionar-servicios-y-precio-base/2-technical/plan.md) M1-002 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 - [x] T018 [M1-003 Gestionar tutores](../features/003-gestionar-tutores/2-technical/plan.md) M1-003 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 - [x] T019 [M1-004 Gestionar mascotas](../features/004-gestionar-mascotas/2-technical/plan.md) (depende de M1-001, M1-003) M1-004 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
@@ -275,10 +275,10 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 4: Fase global 2 — Flujo de consulta, receta y venta de mostrador
 
-- [ ] T024 [M1-009 Registrar atención clínica](../features/009-registrar-atencion-clinica/2-technical/plan.md) (depende de M1-002, M1-004)
-- [ ] T025 [M1-010 Registrar servicios e insumos aplicados](../features/010-registrar-servicios-e-insumos-aplicados/2-technical/plan.md) (depende de M1-009, M1-008, M1-001, M1-007)
-- [ ] T026 [M1-011 Emitir receta](../features/011-emitir-receta/2-technical/plan.md) (depende de M1-009, M1-008)
-- [ ] T027 [M1-012 Firmar consentimiento informado](../features/012-firmar-consentimiento-informado/2-technical/plan.md) (depende de M1-009, M1-010)
+- [x] T024 [M1-009 Registrar atención clínica](../features/009-registrar-atencion-clinica/2-technical/plan.md) (depende de M1-002, M1-004)
+- [x] T025 [M1-010 Registrar servicios e insumos aplicados](../features/010-registrar-servicios-e-insumos-aplicados/2-technical/plan.md) (depende de M1-009, M1-008, M1-001, M1-007)
+- [x] T026 [M1-011 Emitir receta](../features/011-emitir-receta/2-technical/plan.md) (depende de M1-009, M1-008)
+- [x] T027 [M1-012 Firmar consentimiento informado](../features/012-firmar-consentimiento-informado/2-technical/plan.md) (depende de M1-009, M1-010)
 
 **Checkpoint**: Flujos 1, 3 y 4 de punta a punta.
 
@@ -286,9 +286,9 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 5: Fase global 3 — Hospitalización, recordatorios, contacto del tutor y cierre
 
-- [ ] T028 [M1-013 Consultar historia clínica](../features/013-consultar-historia-clinica/2-technical/plan.md) (depende de M1-009, M1-010, M1-011, M1-012)
-- [ ] T029 [M1-014 Agregar adenda](../features/014-agregar-adenda/2-technical/plan.md) (depende de M1-013)
-- [ ] T030 [M1-015 Consultar carnet de vacunación](../features/015-consultar-carnet-de-vacunacion/2-technical/plan.md) (depende de M1-010, M1-001)
+- [x] T028 [M1-013 Consultar historia clínica](../features/013-consultar-historia-clinica/2-technical/plan.md) (depende de M1-009, M1-010, M1-011, M1-012)
+- [x] T029 [M1-014 Agregar adenda](../features/014-agregar-adenda/2-technical/plan.md) (depende de M1-013)
+- [x] T030 [M1-015 Consultar carnet de vacunación](../features/015-consultar-carnet-de-vacunacion/2-technical/plan.md) (depende de M1-010, M1-001)
 
 **Checkpoint**: Flujos 2 y 5 de punta a punta.
 
@@ -342,6 +342,12 @@ flowchart TD
 - Una feature que consume un evento o un servicio de otro módulo se prueba con el ejemplo del contrato mientras ese módulo no lo tenga.
 
 ## Notes
+
+### Tramo de cierre 3
+
+- T011. `test/integration/mensajeria/reconexion-rabbit.integracion.spec.ts` identifica su conexión por UUID, elimina solo la cola principal de prueba y fuerza el cierre desde la API de gestión. Exige un canal nuevo, la cola redeclarada y una entrega confirmada por su enlace. Requiere `TEST_RABBITMQ_URL`. Marcada por el orquestador el 17-dic-2026.
+- T010. Con `TEST_DATABASE_URL` adicional, el segundo caso agrega el evento después de la caída, ejecuta dos ciclos del relevo con PostgreSQL y RabbitMQ y exige una sola entrega, un intento y `publicado_en`. Marcada por el orquestador el 17-dic-2026.
+- Ruptura: sin la llamada a `programarReconexion()` en `alPerderConexion()`, la espera del canal nuevo falla con «No hubo reconexión». El orquestador la corrió el 17-dic-2026 en M4 (el archivo BASE es idéntico en los 5 módulos): fallan las 2 pruebas de reconexión; restaurado con el SHA-256 igual.
 
 - Ante un conflicto entre este plan y una spec, gana la spec; entre módulos, gana `contratos-integracion.md`.
 - Tablero de casos de uso: https://claude.ai/artifact/5F8TTpvt1nu8qs822bqPQ2

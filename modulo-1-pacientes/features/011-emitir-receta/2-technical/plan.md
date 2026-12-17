@@ -243,7 +243,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T005 [P] Modelo de dominio en `src/domain/model/clinica/`: `Receta`, `ItemReceta` con sus invariantes (sin NestJS ni Prisma)
 - [x] T006 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `RECETA_SIN_ITEMS` → 400, `VENCIMIENTO_RECETA_INVALIDO` → 400, `RECETA_NO_ENCONTRADA` → 404. Reutiliza `ATENCION_NO_EDITABLE` (M1-009), `NO_ES_AUTOR` (M1-009)
 - [x] T007 Puerto de entrada `EmitirRecetaUseCase` y puertos de salida (acceso a datos de `receta`, `receta_item`)
-- [ ] T008 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Los filtros Prisma están cubiertos por arquitectura. `test/integration/clinica/emitir-receta.repository.spec.ts` verificó índices, CHECK y cascada con PostgreSQL 16 real el 8-dic-2026. Falta probar el aislamiento con datos de dos clínicas.
+- [x] T008 Adaptadores Prisma que filtran las consultas, actualizaciones y eliminaciones por `clinica_id`, con prueba de integración de aislamiento entre clínicas. Los filtros Prisma están cubiertos por arquitectura. `test/integration/clinica/emitir-receta.repository.spec.ts` verificó índices, CHECK y cascada con PostgreSQL 16 real el 8-dic-2026. Cierre 2: el bloque de seis casos comprueba el aislamiento de las lecturas y los cambios con dos clínicas. `crear` guarda la clínica indicada en la receta y no aplica un filtro. El bloque pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Marcada por el orquestador: la corrida de verificación del 17-dic-2026, con las correcciones del cierre 2, da 139 de 143 (4 omitidas).
 - [x] T009 Mapeador `SobreEvento<RecetaEmitidaDatos>` con los campos del contrato (importes como texto, fechas con offset, `zonaHoraria` del token) y escritura en `outbox_evento`
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
@@ -263,7 +263,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T012 [P] [US1] Prueba «Receta vacía»: dada una receta sin ítems, cuando se finaliza la atención, entonces se rechaza con `RECETA_SIN_ITEMS` (`test/e2e/emitir-receta.e2e-spec.ts`)
 - [x] T013 [P] [US1] Prueba «Vencimiento fuera de rango»: dada una receta en borrador, cuando se pide que venza en 120 días, entonces se rechaza con `VENCIMIENTO_RECETA_INVALIDO` (`test/e2e/emitir-receta.e2e-spec.ts`)
 - [x] T014 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/clinica/emitir-receta.service.spec.ts`)
-- [ ] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/emitir-receta.repository.spec.ts`). `test/integration/clinica/emitir-receta.repository.spec.ts` verificó índices, CHECK y cascada con PostgreSQL 16 real el 8-dic-2026. Falta una prueba con datos de dos clínicas que verifique el aislamiento.
+- [x] T015 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/clinica/emitir-receta.repository.spec.ts`). `test/integration/clinica/emitir-receta.repository.spec.ts` verificó índices, CHECK y cascada con PostgreSQL 16 real el 8-dic-2026. Cierre 2: el bloque de seis casos comprueba el aislamiento de las lecturas y los cambios con dos clínicas. `crear` guarda la clínica indicada en la receta y no aplica un filtro. El bloque pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Marcada por el orquestador: la corrida de verificación del 17-dic-2026, con las correcciones del cierre 2, da 139 de 143 (4 omitidas).
 - [x] T016 [P] [US1] Prueba de contrato: el sobre de `RECETA_EMITIDA` escrito en el outbox coincide con el esquema y el ejemplo del contrato (`test/contract/receta-emitida.publicacion.spec.ts`)
 
 ### Implementation for User Story 1
@@ -351,5 +351,5 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Notes
 
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
-- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
+- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del monorrepo.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.

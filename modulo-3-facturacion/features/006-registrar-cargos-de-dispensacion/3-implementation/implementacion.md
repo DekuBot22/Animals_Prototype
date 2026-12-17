@@ -57,3 +57,8 @@ La de `origenId` tomado de `sedeId` ya la detectan las pruebas locales, pero la 
 
 1. En `src/domain/model/cargos/cargo-dispensacion.ts`, cambiar `origenId: dispensacion.dispensacionId,` por `origenId: dispensacion.sedeId,`. Las dos entregas del escenario comparten sede y `lineaId`, así que el segundo `INSERT` choca con la clave única, `ON CONFLICT DO NOTHING` lo descarta y quedan menos de 3 cargos. SHA-256 inicial `7de02db3dd61659c3d3c01491064c3463c512f31fdff583fc5a4b8c81907f623`.
 2. Para «Reenvío» y el aislamiento, valen las dos de M3-004: quitar `ON CONFLICT (...) DO NOTHING` en `prisma-cargo.repository.ts` (falla «Reenvío») y quitar el filtro por clínica de la clave (falla «Aislamiento entre clínicas»).
+
+<!-- Feature M3-006 -->
+## Tramo de cierre 3
+
+Para T011 de la base, `test/integration/mensajeria/topologia-modulo.integracion.spec.ts` inicia `MensajeriaModule` con la configuración real. Consulta de forma pasiva los exchanges y las colas del consumidor y lee los enlaces desde la API de gestión en el puerto 15672. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (facturación 146 de 146).

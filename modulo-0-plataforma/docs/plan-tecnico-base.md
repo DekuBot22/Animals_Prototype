@@ -272,5 +272,10 @@ flowchart TD
 
 ## Notes
 
+### Tramo de cierre 3
+
+- `test/integration/mensajeria/reconexion-rabbit.integracion.spec.ts` identifica su conexión por UUID, elimina solo la cola principal de prueba y fuerza el cierre desde la API de gestión. Exige un canal nuevo, la cola redeclarada y una entrega confirmada por su enlace. Requiere `TEST_RABBITMQ_URL`. M0 usa una configuración de prueba para ejercitar la conexión común. Omite el relevo porque el módulo real carece de outbox.
+- Ruptura: sin la llamada a `programarReconexion()` en `alPerderConexion()`, la espera del canal nuevo falla con «No hubo reconexión». El orquestador la corrió el 17-dic-2026 en M4 (el archivo BASE es idéntico en los 5 módulos): fallan las 2 pruebas de reconexión; restaurado con el SHA-256 igual. En M0 la prueba de reconexión pasa con `pruebas-reales.ps1` (64 de 74, 10 omitidas: outbox e inbox, que M0 no usa).
+
 - Ante un conflicto entre este plan y una spec, gana la spec; entre módulos, gana `contratos-integracion.md`.
 - Tablero de casos de uso: https://claude.ai/artifact/CfjfFFt4w7aV6uHshnMhE3

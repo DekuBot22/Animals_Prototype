@@ -1,3 +1,4 @@
+<!-- Feature M4-010 -->
 # Implementation Plan: Descontar productos vendidos
 
 **Date**: 2026-11-26  
@@ -105,7 +106,7 @@ test/
 
 - [ ] T001 Crear la rama `feature/M4-010-descontar-productos-vendidos` desde `develop` (la ejecuta el usuario)
 - [x] T002 Registrar en `src/infrastructure/config/inventario.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T003 Declarar en la topología la cola `farmacia.venta-mostrador-registrada`, `farmacia.venta-mostrador-registrada.retry.30s` y `farmacia.venta-mostrador-registrada.dlq`, enlazada a `facturacion.venta-mostrador.registrada`. `test/integration/mensajeria/rabbit.integracion.spec.ts` verificó la topología de prueba de Agenda con RabbitMQ 3.13 real el 8-dic-2026. La configuración de esta cola ya está cubierta en e2e y contrato. Falta verificar en el broker real la declaración y el enlace de las tres colas de Farmacia para este evento.
+- [x] T003 Declarar en la topología la cola `farmacia.venta-mostrador-registrada`, `farmacia.venta-mostrador-registrada.retry.30s` y `farmacia.venta-mostrador-registrada.dlq`, enlazada a `facturacion.venta-mostrador.registrada`. `test/integration/mensajeria/rabbit.integracion.spec.ts` verificó la topología de prueba de Agenda con RabbitMQ 3.13 real el 8-dic-2026. La configuración de esta cola ya está cubierta en e2e y contrato. Falta verificar en el broker real la declaración y el enlace de las tres colas de Farmacia para este evento. Prueba de cierre en `test/integration/mensajeria/topologia-modulo.integracion.spec.ts`. Marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (farmacia 125 de 125).
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -163,7 +164,7 @@ test/
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T018 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s. El e2e cumple el límite con mensajería en memoria. `test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts` verificó el efecto con PostgreSQL 16 real el 8-dic-2026. Falta medir la latencia de punta a punta con RabbitMQ y PostgreSQL reales.
+- [x] T018 Verificar NFR-001 — El aviso se procesa de inmediato, sin que nadie tenga que esperar. — *técnico*: el evento se procesa en menos de 5 s. El e2e cumple el límite con mensajería en memoria. `test/integration/inventario/descontar-productos-vendidos.consumer.spec.ts` verificó el efecto con PostgreSQL 16 real el 8-dic-2026. Falta medir la latencia de punta a punta con RabbitMQ y PostgreSQL reales. Prueba de cierre en `test/integration/mensajeria/consumidores-farmacia.integracion.spec.ts`. Marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (farmacia 125 de 125), en 66 ms.
 - [x] T019 Medir los criterios de éxito SC-001 con las pruebas de esta feature
 - [x] T020 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-010-descontar-productos-vendidos.md` con `docs/test-case-template.md`
 - [x] T021 Revisar la marca `// Feature M4-010` en todos los archivos y que `npm test` y `npm run lint` pasen

@@ -21,7 +21,10 @@ import { PrismaFestivoRepository } from '../../../src/infrastructure/adapters/ou
 import { PrismaReglaRecargoRepository } from '../../../src/infrastructure/adapters/out/persistence/configuracion/prisma-regla-recargo.repository';
 import { EventoProcesadoRepository } from '../../../src/infrastructure/adapters/out/persistence/evento-procesado.repository';
 import { PrismaService } from '../../../src/infrastructure/adapters/out/persistence/prisma.service';
-import { TransaccionPrisma } from '../../../src/infrastructure/adapters/out/persistence/transaccion-prisma.adapter';
+import {
+  clienteDe,
+  TransaccionPrisma,
+} from '../../../src/infrastructure/adapters/out/persistence/transaccion-prisma.adapter';
 import { avisoAtencion } from '../../support/atencion-finalizada';
 import {
   describeConBaseDeDatos,
@@ -62,6 +65,7 @@ async function hasta(condicion: () => boolean | Promise<boolean>) {
 describeConBaseDeDatos('M3-004 con PostgreSQL', () => {
   let prisma: PrismaService;
   let consumidor: ConsumidorDirecto;
+  let procesador: ProcesarEventoService;
   let conexion: ConexionRabbit;
   let recargos: RecargosService;
   let clinicaId: string;
@@ -77,7 +81,7 @@ describeConBaseDeDatos('M3-004 con PostgreSQL', () => {
       new PrismaFestivoRepository(prisma),
       tx,
     );
-    const procesador = new ProcesarEventoService(tx, new EventoProcesadoRepository(prisma), {
+    procesador = new ProcesarEventoService(tx, new EventoProcesadoRepository(prisma), {
       esErrorPermanente(error) {
         fallos.push(error);
         return esErrorPermanentePrisma(error);
@@ -454,6 +458,80 @@ describeConBaseDeDatos('M3-004 con PostgreSQL', () => {
         { tipo: 'PRODUCTO', origenLinea: sobre.datos.insumos[0].lineaId },
       ]);
     }, 15000);
+    it('T012: revierte los cargos en cada entrega y guarda REVISION_MANUAL tras cinco reintentos', async () => {
+      const sobre = aviso();
+      const procesar = procesador.procesar.bind(procesador);
+      const cargosAntesDelFallo: number[] = [];
+      jest.spyOn(procesador, 'procesar').mockImplementation((contenido, opciones, efecto) =>
+        procesar(contenido, opciones, async (evento, tx) => {
+          await efecto(evento, tx);
+          if (evento.eventoId !== sobre.eventoId) return;
+          const db = clienteDe(tx);
+          cargosAntesDelFallo.push(await db.cargo.count({ where: { clinicaId } }));
+          await db.$executeRaw`DO $$ BEGIN RAISE EXCEPTION 'could not serialize access due to concurrent update' USING ERRCODE = '40001'; END $$`;
+        }),
+      );
+      async function comprobarReversion(entrega: number) {
+        expect(cargosAntesDelFallo).toHaveLength(entrega);
+        expect(cargosAntesDelFallo[entrega - 1]).toBe(2);
+        expect(await cargos()).toEqual([]);
+      }
+      const lectura = await conexion.crearCanal();
+      async function cabeceras(cola: string) {
+        let headers: Record<string, unknown> = {};
+        await hasta(async () => {
+          const mensaje = await lectura.get(cola, { noAck: false });
+          if (!mensaje || mensaje.properties.messageId !== sobre.eventoId) return false;
+          expect(JSON.parse(mensaje.content.toString())).toEqual(sobre);
+          headers = mensaje.properties.headers ?? {};
+          lectura.ack(mensaje);
+          return true;
+        });
+        return headers;
+      }
+      try {
+        const contenido = Buffer.from(JSON.stringify(sobre));
+        const propiedades = {
+          messageId: sobre.eventoId,
+          persistent: true,
+          contentType: 'application/json',
+        };
+        await publicarConfirmado(
+          canal,
+          'veterinaria.events',
+          'pacientes.atencion.finalizada',
+          contenido,
+          propiedades,
+        );
+        for (let intento = 1; intento <= 5; intento++) {
+          const headers = await cabeceras(colas.reintento);
+          expect(headers['x-retry-count']).toBe(intento);
+          await comprobarReversion(intento);
+          expect(
+            await prisma.eventoProcesado.findUnique({ where: { eventoId: sobre.eventoId } }),
+          ).toBeNull();
+          // Simula el vencimiento del TTL sin alterar la cuenta del consumidor.
+          await publicarConfirmado(canal, 'facturacion.direct', colas.principal, contenido, {
+            ...propiedades,
+            headers,
+          });
+        }
+        expect(await cabeceras(colas.dlq)).toMatchObject({
+          'x-retry-count': 5,
+          'x-estado': 'REVISION_MANUAL',
+          'x-codigo-error': 'REINTENTOS_AGOTADOS',
+        });
+        expect(await registro(sobre.eventoId)).toMatchObject({
+          cola: colas.principal,
+          estado: 'REVISION_MANUAL',
+          codigoError: 'REINTENTOS_AGOTADOS',
+        });
+        await comprobarReversion(6);
+      } finally {
+        // Devuelve al broker las entregas ajenas que quedaron sin confirmar.
+        await lectura.close();
+      }
+    }, 30_000);
     it('Sin clinicaId llega a facturacion.atencion-finalizada.dlq como RECHAZADO', async () => {
       const sobre = aviso();
       Reflect.deleteProperty(sobre, 'clinicaId');

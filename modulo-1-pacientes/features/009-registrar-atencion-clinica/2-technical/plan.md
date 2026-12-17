@@ -424,7 +424,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T041 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores (`/docs-json` verificado en el e2e)
 - [x] T042 Verificar NFR-001 — Confiabilidad: el evento sale si y solo si la atención quedó finalizada (outbox). (e2e: si el outbox falla, la atención sigue en borrador, sin precio congelado y sin cambio de peso)
-- [ ] T043 Verificar NFR-002 — Rendimiento: guardar un borrador y finalizar una atención se sienten inmediatos para el veterinario. — *técnico*: guardar borrador p95 < 300 ms; finalizar p95 < 500 ms. `test/integration/clinica/registrar-atencion-clinica.repository.spec.ts` verificó el guardado y lectura de una atención con PostgreSQL 16 real el 8-dic-2026. Faltan las mediciones de p95 de guardado de borrador y finalización.
+- [x] T043 Verificar NFR-002 — Rendimiento: guardar un borrador y finalizar una atención se sienten inmediatos para el veterinario. — *técnico*: guardar borrador p95 < 300 ms; finalizar p95 < 500 ms. `test/integration/clinica/registrar-atencion-clinica.repository.spec.ts` verificó el guardado y lectura de una atención con PostgreSQL 16 real el 8-dic-2026. Cierre 2: escrita la medición con la transacción y el outbox reales (`test/integration/clinica/registrar-atencion-clinica.rendimiento.spec.ts`): guardar un borrador p95 de 18,3 ms contra 300 ms y finalizar una atención (con servicio, vacuna y las extensiones de M1-010, M1-011 y M1-012) p95 de 40,1 ms contra 500 ms. El bloque pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). Marcada por el orquestador: la corrida de verificación del 17-dic-2026, con las correcciones del cierre 2, da 139 de 143 (4 omitidas).
 - [x] T044 Verificar NFR-003 — Integridad: cada línea de servicio o insumo lleva un identificador propio y estable, para que M3 y M4 no procesen dos veces la misma línea. — *técnico*: `lineaId` único; idempotencia en M3 y M4 (e2e: cada línea con su `lineaId` en el aviso (dos servicios iguales son dos líneas))
 - [x] T045 Medir los criterios de éxito SC-001, SC-002, SC-003 con las pruebas de esta feature (SC-001 (un solo aviso aunque dos peticiones lleguen a la vez), SC-002 (lo finalizado no cambia) y SC-003 (un cambio posterior de precio no toca lo finalizado) medidos en el e2e)
 - [x] T046 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-009-registrar-atencion-clinica.md` con `docs/test-case-template.md`
@@ -466,6 +466,6 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Notes
 
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
-- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
+- Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del monorrepo.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
 - La navegación desde M2 llega con `?mascotaId=…&citaId=…` o `?mascotaId=…&hospitalizacionId=…` (ver plataforma, Frontend).

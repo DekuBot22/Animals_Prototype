@@ -57,3 +57,8 @@ M2-018 cambió `cancelarAvisos` para bloquear los avisos por id antes de cancela
 ## Verificación pendiente entre features
 
 La integración de M2-013 comprobó `requiereAlta: true` en el tablero después del ingreso de M2-012 y el procesamiento de `MASCOTA_INACTIVADA`. La corrida del orquestador aplicó las ocho migraciones con `prisma migrate deploy` y verificó la cancelación de una urgencia en sala y su historial. El alta y el cobro de M2-015 y la tasa de envíos de M2-017 quedan pendientes.
+
+<!-- Feature M2-011 -->
+## Tramo de cierre 3
+
+Para T011 de la base, `test/integration/mensajeria/topologia-modulo.integracion.spec.ts` inicia `MensajeriaModule` con la configuración real. Consulta de forma pasiva los exchanges y las colas del consumidor y lee los enlaces desde la API de gestión en el puerto 15672. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (agenda 203 de 203).
