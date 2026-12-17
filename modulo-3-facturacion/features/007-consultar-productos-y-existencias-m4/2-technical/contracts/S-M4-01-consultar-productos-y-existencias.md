@@ -11,7 +11,7 @@
 ### `GET /api/productos`
 
 - **Roles**: `VETERINARIO`, `CAJERO`, `AUX_FARMACIA`, `ADMIN_CLINICA`
-- **Parámetros**: `q`, `categoria`, `soloConExistencia` (por defecto `false`), `pagina`, `tamanoPagina`; sede en `X-Sede-Id`
+- **Parámetros**: `q` (máximo 100 caracteres; si pasa, 400 `DATOS_INVALIDOS`), `categoria`, `soloConExistencia` (por defecto `false`), `pagina`, `tamanoPagina`; sede en `X-Sede-Id`
 
 **Respuesta 200**:
 

@@ -68,7 +68,7 @@ En el cierre conjunto de M3-010 y M3-011 pasaron 760 de 856 pruebas de Jest con 
 
 ## Caso de auditoría de fechas
 
-En `facturar-cuenta.e2e-spec.ts`, «fecha extrema» pasa en ambos filtros. GET /api/facturas con desde o hasta igual a 9999-12-31 responde 400 DATOS_INVALIDOS e identifica el campo.
+En `facturar-cuenta.e2e-spec.ts`, «fecha extrema» pasa en ambos filtros. GET /api/facturas con desde o hasta igual a 9999-12-31 responde 400 DATOS_INVALIDOS e identifica el campo. Al aceptar indebidamente ambos límites, los dos casos detectaron el 200.
 
 <!-- Feature M3-008 -->
 ### Regresión de emisión
@@ -79,7 +79,7 @@ La e2e «Venta» de M3-008 pasa con adquiriente consumidor final, tutor nulo, IV
 <!-- Feature M3-012 -->
 ## Regresiones de venta y pago
 
-- Pasa «fecha histórica de Bogotá en desde» en `facturar-cuenta.e2e-spec.ts`. Con 1800-01-01 se obtiene 400 DATOS_INVALIDOS y el campo desde. Pasa «EmisionFacturaService emite VENTA_MOSTRADOR sin tutor» en `facturar-cuenta.service.spec.ts`.
+- Pasa «fecha histórica de Bogotá en desde» en `facturar-cuenta.e2e-spec.ts`. Con `desde=1800-01-01` se obtiene 200. Pasa «EmisionFacturaService emite VENTA_MOSTRADOR sin tutor» en `facturar-cuenta.service.spec.ts`.
 - Pasan «Pago total», «Pago mixto» y «Devolución» en `registrar-pago.e2e-spec.ts`. El detalle coincide con la lista, incluido el pago devuelto. Los casos anteriores sin movimientos siguen recibiendo una lista vacía.
 - En `RegistrarPagoPage.test.tsx` queda para Vitest el enlace «Cobrar» del cajero y su ausencia para administrador, factura anulada o saldo cero.
 

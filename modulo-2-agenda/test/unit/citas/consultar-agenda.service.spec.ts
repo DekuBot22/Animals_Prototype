@@ -25,13 +25,17 @@ it('Hasta anterior a desde se rechaza en el dominio', () => {
   expect(() => new Agenda('2026-12-21', '2026-12-20', zonaHoraria)).toThrow(DatosInvalidosError);
 });
 
+it('Acepta desde el 1800-01-01 en Bogotá', () => {
+  expect(() => new Agenda('1800-01-01', '1800-01-02', 'America/Bogota')).not.toThrow();
+});
+
 it.each([
-  ['desde', '1800-01-01', '1800-01-02'],
-  ['hasta', '9999-12-30', '9999-12-31'],
+  ['desde', '2011-12-30', '2011-12-31', 'Pacific/Apia'],
+  ['hasta', '9999-12-30', '9999-12-31', 'America/Bogota'],
 ])(
   'Rechaza %s si no se puede calcular su límite en la zona de la clínica',
-  (campo, desde, hasta) => {
-    expect(() => new Agenda(desde, hasta, 'America/Bogota')).toThrow(
+  (campo, desde, hasta, zona) => {
+    expect(() => new Agenda(desde, hasta, zona)).toThrow(
       expect.objectContaining({
         name: 'DatosInvalidosError',
         detalles: [expect.objectContaining({ campo })],

@@ -1,6 +1,6 @@
 // Feature M2-001
 import { FranjaSuperpuestaError } from '../../errors/horarios.error';
-import { fechaConOffset, inicioDelDiaLocal, desplazamientoMinutos } from '../shared/fechas';
+import { fechaLocal, inicioDelDiaLocal, desplazamientoMinutos } from '../shared/fechas';
 import { rangosSeCruzan, type Rango } from './bloqueo';
 import { Franja, type DatosFranja } from './franja';
 
@@ -46,8 +46,7 @@ export function horarioCubre(
   const medianocheSiguiente =
     fin.dia === inicio.dia + 1 &&
     fin.minuto === 0 &&
-    rango.fin.getTime() ===
-      inicioDelDiaLocal(fechaConOffset(rango.fin, zona).slice(0, 10), zona).getTime();
+    rango.fin.getTime() === inicioDelDiaLocal(fechaLocal(rango.fin, zona), zona).getTime();
   if (fin.dia !== inicio.dia && !medianocheSiguiente) return false;
   const limite = medianocheSiguiente ? 1440 : fin.minuto;
   if (limite < inicio.minuto) return false;

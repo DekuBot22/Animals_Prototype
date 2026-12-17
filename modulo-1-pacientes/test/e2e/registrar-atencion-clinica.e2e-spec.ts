@@ -1,4 +1,5 @@
 // Feature M1-009
+// Feature M2-012
 // Registrar atención clínica, de punta a punta: la app de M1 con el módulo REAL del contexto
 // `clinica` (controller, casos de uso, guards RS256, adaptador del outbox con la fábrica de sobres
 // real, registro neutro de extensiones) y los contextos `registro` y `catalogos` que usa, con el
@@ -210,6 +211,29 @@ afterAll(async () => {
 });
 beforeEach(() => {
   m1.dobles.reiniciar();
+});
+
+// Feature M2-012
+it('El detalle enlaza el ingreso a hospitalización con la mascota y la atención', async () => {
+  const { atencionId, mascota, version } = await atencionNueva();
+  const destino =
+    'https://agenda.test/m2/hospitalizacion/ingreso?mascotaId=' +
+    encodeURIComponent(mascota.mascotaId) +
+    '&atencionId=' +
+    encodeURIComponent(atencionId);
+  const detalle = async () => (await ver(dra(), atencionId).expect(200)).body;
+  expect((await detalle()).urlIngresoHospitalizacion).toBe(destino);
+  agregarServicio(atencionId, await servicioNuevo());
+  await finalizar(dra(), atencionId, { version }).expect(200);
+  expect((await detalle()).urlIngresoHospitalizacion).toBe(destino);
+
+  const { body } = await request(m1.url).get('/docs-json').expect(200);
+  expect(
+    body.components.schemas.AtencionDetalleDto.properties.urlIngresoHospitalizacion,
+  ).toMatchObject({
+    type: 'string',
+    format: 'uri',
+  });
 });
 
 describe('Historia 1: el veterinario registra y finaliza una atención', () => {

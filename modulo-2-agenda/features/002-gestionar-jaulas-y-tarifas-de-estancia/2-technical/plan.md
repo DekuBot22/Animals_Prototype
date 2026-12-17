@@ -351,7 +351,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T031 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
 - [x] T032 Verificar NFR-001 — Los importes se manejan como decimales exactos.
-- [ ] T033 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature **Pendiente.** SC-001 comprobado en local. SC-002 depende de tramos abiertos de M2-012 y M2-014.
+- [x] T033 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature **Pendiente.** SC-001 comprobado en local. SC-002 depende de tramos abiertos de M2-012 y M2-014. Cerrada por el orquestador el 16-dic-2026: SC-002 con la tarifa congelada al ingreso y cobrada al alta (`registrar-alta-hospitalaria.repository.spec.ts` y `registrar-ingreso-a-hospitalizacion.repository.spec.ts`, agenda 199 de 199).
 - [x] T034 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-002-gestionar-jaulas-y-tarifas-de-estancia.md` con `docs/test-case-template.md`
 - [x] T035 Revisar la marca `// Feature M2-002` en todos los archivos y que `npm test` y `npm run lint` pasen
 

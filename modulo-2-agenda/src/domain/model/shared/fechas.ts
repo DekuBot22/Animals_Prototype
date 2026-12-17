@@ -30,36 +30,51 @@ export function desplazamientoMinutos(instante: Date, zona: string): number {
     .formatToParts(instante)
     .find((p) => p.type === 'timeZoneName')?.value;
   if (!parte || parte === 'GMT') return 0;
-  const m = /^GMT([+-])(\d{2}):(\d{2})$/.exec(parte);
+  const m = /^GMT([+-])(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(parte);
   if (!m) throw new RangeError(`Offset no reconocido para la zona ${zona}: ${parte}`);
-  const minutos = Number(m[2]) * 60 + Number(m[3]);
+  const minutos = Number(m[2]) * 60 + Number(m[3]) + Number(m[4] ?? 0) / 60;
   return m[1] === '-' ? -minutos : minutos;
 }
 
 export function formatearOffset(minutos: number): string {
-  const signo = minutos < 0 ? '-' : '+';
-  const abs = Math.abs(minutos);
+  const redondeado = Math.round(minutos);
+  const signo = redondeado < 0 ? '-' : '+';
+  const abs = Math.abs(redondeado);
   const hh = String(Math.floor(abs / 60)).padStart(2, '0');
   const mm = String(abs % 60).padStart(2, '0');
   return `${signo}${hh}:${mm}`;
 }
 
-/** `2026-12-01T15:30:00-05:00`: fecha-hora ISO 8601 con offset de la zona dada (sin milisegundos). */
+/**
+ * `2026-12-01T15:30:00-05:00`: fecha-hora ISO 8601 con offset de la zona dada (sin milisegundos).
+ * Con offsets históricos con segundos (antes de 1914 en muchas zonas), el texto ISO redondea
+ * el offset al minuto. `fechaLocal` y `horaLocal` usan el valor exacto. En los segundos cercanos
+ * a la medianoche local, `fechaConOffset(...).slice(0, 10)` puede diferir de `fechaLocal`.
+ * Para obtener la fecha local, usa `fechaLocal`.
+ */
 export function fechaConOffset(instante: Date, zona: string = ZONA_HORARIA_POR_DEFECTO): string {
   if (Number.isNaN(instante.getTime())) throw new RangeError('Fecha inválida');
-  const desplazamiento = desplazamientoMinutos(instante, zona);
+  // ISO admite minutos enteros. Aplicar el mismo redondeo a la hora y al sufijo.
+  const desplazamiento = Math.round(desplazamientoMinutos(instante, zona));
   const local = new Date(instante.getTime() + desplazamiento * 60_000);
   return `${local.toISOString().slice(0, 19)}${formatearOffset(desplazamiento)}`;
 }
 
+// Los límites del calendario local sí necesitan los segundos de los offsets históricos.
+function calendarioLocal(instante: Date, zona: string): string {
+  return new Date(
+    instante.getTime() + desplazamientoMinutos(instante, zona) * 60_000,
+  ).toISOString();
+}
+
 /** `YYYY-MM-DD` del día local de la clínica. */
 export function fechaLocal(instante: Date, zona: string = ZONA_HORARIA_POR_DEFECTO): string {
-  return fechaConOffset(instante, zona).slice(0, 10);
+  return calendarioLocal(instante, zona).slice(0, 10);
 }
 
 /** `HH:mm` de la hora local de la clínica. */
 export function horaLocal(instante: Date, zona: string = ZONA_HORARIA_POR_DEFECTO): string {
-  return fechaConOffset(instante, zona).slice(11, 16);
+  return calendarioLocal(instante, zona).slice(11, 16);
 }
 
 const FECHA_YMD = /^(\d{4})-(\d{2})-(\d{2})$/;

@@ -6,6 +6,7 @@
 // Feature M1-013
 // Feature M1-014
 // Feature M1-015
+// Feature M2-012
 // Contexto `clinica`: conecta cada puerto con su adaptador (regla 4). M1-008 aporta el puerto de
 // Farmacia (cliente de S-M4-01) y su proxy para las pantallas; M1-009 a M1-014 agregan aquí lo
 // suyo. `FARMACIA_PORT` se exporta para M1-010 (insumos y vacunas) y M1-011 (receta). M1-009
@@ -145,7 +146,10 @@ import { PrismaService } from '../adapters/out/persistence/prisma.service';
 import { GeneradorIdCrypto } from '../adapters/out/sistema/generador-id-crypto';
 import { RelojSistema } from '../adapters/out/sistema/reloj-sistema';
 import { CatalogosModule } from './catalogos.module';
+import { configurarAgendaFrontUrl } from './entorno';
 import { RegistroModule } from './registro.module';
+
+const AGENDA_FRONT_URL = Symbol('AGENDA_FRONT_URL');
 
 @Module({
   // M1-009 lee mascotas y tutores (`registro`) y especies y servicios (`catalogos`).
@@ -161,6 +165,7 @@ import { RegistroModule } from './registro.module';
     ConsultarCarnetDeVacunacionController,
   ],
   providers: [
+    { provide: AGENDA_FRONT_URL, useFactory: () => configurarAgendaFrontUrl() },
     // Puerto de salida: cliente de S-M4-01 (el cliente HTTP lo crea la fábrica de la base).
     {
       provide: FARMACIA_PORT,
@@ -261,6 +266,7 @@ import { RegistroModule } from './registro.module';
         GENERADOR_ID_PORT,
         FinalizarAtencionService,
         RELOJ_PORT,
+        AGENDA_FRONT_URL,
         // M1-011: complementos del detalle (la receta)
         EXTENSIONES_FINALIZACION_ATENCION_PORT,
       ],

@@ -231,10 +231,10 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 1: Setup (Infraestructura Compartida)
 
-- [ ] T001 Crear la carpeta `modulo-1-pacientes` dentro del repositorio (ramas `main` y `develop` del repositorio) con su `package.json`; los documentos comunes y las plantillas están en `docs/` de la raíz (la ejecuta el usuario)
+- [x] T001 Crear la carpeta `modulo-1-pacientes` dentro del repositorio (ramas `main` y `develop` del repositorio) con su `package.json`; los documentos comunes y las plantillas están en `docs/` de la raíz (la ejecuta el usuario) Comprobado por el orquestador el 16-dic-2026: la carpeta y su `package.json` existen, y el repositorio tiene `main` y `develop` (locales y en `origin`).
 - [x] T002 [P] Scaffolding NestJS 10 con la estructura de [Project Structure](#project-structure) y el frontend React + Vite en `frontend/` (puerto 5171)
 - [x] T003 [P] ESLint + Prettier, `tsconfig` estricto y scripts `start:dev`, `test`, `test:e2e`, `lint`
-- [ ] T004 [P] Levantar el `docker-compose.yml` de la raíz con `docker compose up -d --wait` (PostgreSQL con las cinco bases, RabbitMQ y Mailpit) y crear `.env.example` con las variables de arriba (la ejecuta el usuario)
+- [x] T004 [P] Levantar el `docker-compose.yml` de la raíz con `docker compose up -d --wait` (PostgreSQL con las cinco bases, RabbitMQ y Mailpit) y crear `.env.example` con las variables de arriba (la ejecuta el usuario) Cerrada por el orquestador el 16-dic-2026: `pruebas-reales.ps1` levanta `docker compose up -d --wait` (PostgreSQL, RabbitMQ y Mailpit) y crea las bases; `.env.example` existe en los cinco módulos.
 
 ---
 
@@ -261,13 +261,13 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 ## Phase 3: Fase global 1 — Catálogos, datos maestros y servicios REST
 
 - [ ] T016 [M1-001 Configurar especies y esquemas de vacunas](../features/001-configurar-especies-y-esquemas-de-vacunas/2-technical/plan.md)
-- [ ] T017 [M1-002 Gestionar servicios y precio base](../features/002-gestionar-servicios-y-precio-base/2-technical/plan.md)
-- [ ] T018 [M1-003 Gestionar tutores](../features/003-gestionar-tutores/2-technical/plan.md)
-- [ ] T019 [M1-004 Gestionar mascotas](../features/004-gestionar-mascotas/2-technical/plan.md) (depende de M1-001, M1-003)
-- [ ] T020 [M1-005 Registrar fallecimiento](../features/005-registrar-fallecimiento/2-technical/plan.md) (depende de M1-004)
-- [ ] T021 [M1-006 Consultar paciente y tutor](../features/006-consultar-paciente-y-tutor/2-technical/plan.md) (depende de M1-004)
-- [ ] T022 [M1-007 Consultar catálogo de servicios](../features/007-consultar-catalogo-de-servicios/2-technical/plan.md) (depende de M1-002)
-- [ ] T023 [M1-008 Consultar productos y existencias (M4)](../features/008-consultar-productos-y-existencias-m4/2-technical/plan.md)
+- [x] T017 [M1-002 Gestionar servicios y precio base](../features/002-gestionar-servicios-y-precio-base/2-technical/plan.md) M1-002 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T018 [M1-003 Gestionar tutores](../features/003-gestionar-tutores/2-technical/plan.md) M1-003 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T019 [M1-004 Gestionar mascotas](../features/004-gestionar-mascotas/2-technical/plan.md) (depende de M1-001, M1-003) M1-004 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T020 [M1-005 Registrar fallecimiento](../features/005-registrar-fallecimiento/2-technical/plan.md) (depende de M1-004) M1-005 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T021 [M1-006 Consultar paciente y tutor](../features/006-consultar-paciente-y-tutor/2-technical/plan.md) (depende de M1-004) M1-006 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T022 [M1-007 Consultar catálogo de servicios](../features/007-consultar-catalogo-de-servicios/2-technical/plan.md) (depende de M1-002) M1-007 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T023 [M1-008 Consultar productos y existencias (M4)](../features/008-consultar-productos-y-existencias-m4/2-technical/plan.md) M1-008 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 
 **Checkpoint**: Cada módulo administra sus catálogos y expone sus servicios REST.
 

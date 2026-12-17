@@ -37,7 +37,7 @@
 | items[].cantidad | decimal | Sí | > 0, máx. 2 decimales |
 | items[].unidad | string | Sí |  |
 | items[].precioBase | decimal | Sí | Precio unitario de M4 al dispensar |
-| items[].categoriaImpuesto | enum | Sí |  |
+| items[].categoriaImpuesto | enum | Sí | `GENERAL`, `REDUCIDA`, `EXENTO`, `EXCLUIDO` |
 
 > **Decisión de diseño (por confirmar con el equipo)**: para productos con `manejaLote = false`, en `ATENCION_FINALIZADA` `insumos[]` y en `PRODUCTOS_DISPENSADOS` `items[]`, `loteId` y `codigoLote` van en `null`; para productos con `manejaLote = true` son obligatorios. Farmacia descuenta las unidades sin lote de su lote técnico «sin lote» de la sede. `VACUNA_APLICADA` no cambia (las vacunas siempre manejan lote).
 

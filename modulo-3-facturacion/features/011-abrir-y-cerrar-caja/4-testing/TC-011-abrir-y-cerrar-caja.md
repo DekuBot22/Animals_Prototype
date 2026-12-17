@@ -43,7 +43,7 @@ El comportamiento del índice parcial, el bloqueo y el CHECK requiere PostgreSQL
 |---|---|
 | bloqueo-sesion.spec.ts, apertura, bloqueo, actual y listado | Pasan los tres controles de SQL, incluida la detección de la pérdida de FOR UPDATE. |
 | abrir-y-cerrar-caja.service.spec.ts, observaciones vacías | Pasa. Se envía null al cierre. |
-| abrir-y-cerrar-caja.e2e-spec.ts, fecha extrema | Pasan desde y hasta con 400 DATOS_INVALIDOS y su campo. |
+| abrir-y-cerrar-caja.e2e-spec.ts, fecha extrema | Pasan `desde` y `hasta` con 9999-12-31, 400 DATOS_INVALIDOS y su campo. Al aceptar indebidamente ambos límites, los dos casos detectaron el 200. |
 | abrir-y-cerrar-caja.repository.spec.ts, Arqueos filtrados | Pendiente en PostgreSQL. Se excluye 2026-12-31T04:59:59Z y se incluye un segundo después al consultar el 31 en Bogotá. |
 | AbrirYCerrarCajaPage.test.tsx, reintento | Pendiente en Vitest. Se conservan el contado y las observaciones y se envía la versión 2. |
 
@@ -51,7 +51,7 @@ El comportamiento del índice parcial, el bloqueo y el CHECK requiere PostgreSQL
 <!-- Feature M3-012 -->
 ## Fechas y arqueos con movimientos
 
-- Pasa la e2e «fecha histórica de Bogotá en desde». Comprueba el 400 DATOS_INVALIDOS con el campo desde para 1800-01-01.
+- Pasa la e2e «fecha histórica de Bogotá en desde». Comprueba el 200 para `desde=1800-01-01`.
 - Pasan las unitarias de `prisma-pago.repository.spec.ts` con el cliente del cierre y los filtros de clínica y sesión. Las de `registrar-pago.service.spec.ts` rechazan el desbordamiento del esperado o la diferencia por una centésima y los importes negativos fuera de rango.
 - Pasan en `registrar-pago.e2e-spec.ts` el arqueo del pago mixto con devolución de tarjeta y la sesión que queda abierta al exceder el tope. La integración «Cerrar» de M3-012 queda para PostgreSQL con base 100000, efectivo 250000 y contado 345000. Debe dar esperado 350000 y diferencia −5000. También quedan los dos órdenes de cierre y pago y la devolución en otra caja.
 

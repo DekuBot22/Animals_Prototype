@@ -3,6 +3,8 @@
 // Feature M1-011
 // Feature M1-012
 // Feature M1-013
+// Feature M2-012
+// Feature M2-009
 // Pantalla «Atención clínica» (/atenciones): el veterinario ve «Mis borradores», abre una atención
 // (desde la cita, con `?mascotaId=&citaId=&hospitalizacionId=`), la completa (motivo, anamnesis,
 // examen físico, diagnósticos, plan y observaciones), la guarda como borrador, la finaliza o la
@@ -23,6 +25,7 @@ import {
   type CuerpoDeBorrador,
   type TipoDeAtencion,
 } from '../../api/atenciones';
+import { fichaResumida, type FichaResumidaApi } from '../../api/historia';
 import { ErrorApi, mensajeDe } from '../../api/http';
 import { useAuth } from '../../auth/AuthContext';
 import { leerSedeActiva } from '../../auth/sedeActiva';
@@ -35,6 +38,8 @@ import pantalla from '../../components/ui/Pantalla.module.css';
 import { Pill } from '../../components/ui/Pill';
 import { erroresPorCampo } from '../../lib/errores';
 import { formatearFechaHora } from '../../lib/fechas';
+import { navegador } from '../../lib/sso';
+import { ETIQUETA_ALERTA } from '../registro/etiquetasDeMascotas';
 import {
   ETIQUETA_ESTADO_ATENCION,
   ETIQUETA_TIPO_ATENCION,
@@ -263,6 +268,51 @@ function aCuerpo(f: Formulario, version: number): CuerpoDeBorrador {
   return cuerpo as unknown as CuerpoDeBorrador;
 }
 
+// Feature M2-009. La ficha vigente se consulta aparte para que un fallo no bloquee la atención.
+function AlertasVigentes({ mascotaId }: { mascotaId: string }) {
+  const [alertas, setAlertas] = useState<FichaResumidaApi['mascota']['alertas'] | 'error' | null>(
+    null,
+  );
+
+  useEffect(() => {
+    let vigente = true;
+    void fichaResumida(mascotaId).then(
+      ({ mascota }) => {
+        if (vigente) setAlertas(mascota.alertas);
+      },
+      () => {
+        if (vigente) setAlertas('error');
+      },
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [mascotaId]);
+
+  if (alertas === null) return <p role="status">Consultando las alertas de la mascota…</p>;
+  if (alertas === 'error') {
+    return (
+      <Notice
+        variant="warning"
+        title="No se pudieron consultar las alertas de la mascota"
+        description="Revise la ficha de la mascota antes de continuar."
+      />
+    );
+  }
+  if (!alertas.length) return null;
+  return (
+    <Notice variant="danger" title="Alertas vigentes de la mascota">
+      <ul>
+        {alertas.map(({ tipo, texto }) => (
+          <li key={tipo}>
+            <strong>{ETIQUETA_ALERTA[tipo]}</strong> · {texto}
+          </li>
+        ))}
+      </ul>
+    </Notice>
+  );
+}
+
 /** Detalle y edición de una atención (`/atenciones/:atencionId`). */
 export function AtencionClinicaEditor() {
   const { atencionId = '' } = useParams();
@@ -364,6 +414,15 @@ export function AtencionClinicaEditor() {
           label={ETIQUETA_ESTADO_ATENCION[atencion.estado]}
           variant={atencion.estado === 'BORRADOR' ? 'warning' : 'success'}
         />
+        {sesion?.roles.includes('VETERINARIO') && (
+          <Button
+            variant="secondary"
+            disabled={ocupado}
+            onClick={() => navegador.ir(atencion.urlIngresoHospitalizacion)}
+          >
+            Hospitalizar
+          </Button>
+        )}
       </div>
       <p className={styles.meta}>
         Inició {formatearFechaHora(atencion.iniciadaEn, zona)} · {atencion.veterinario.nombre}
@@ -374,6 +433,8 @@ export function AtencionClinicaEditor() {
         {' · '}
         <Link to={`/mascotas/${atencion.mascota.mascotaId}/historia`}>Ver historia clínica</Link>
       </p>
+
+      <AlertasVigentes key={atencion.mascota.mascotaId} mascotaId={atencion.mascota.mascotaId} />
 
       {atencion.estado === 'FINALIZADA' && (
         <Notice

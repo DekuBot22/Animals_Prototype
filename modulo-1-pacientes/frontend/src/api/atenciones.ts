@@ -1,6 +1,7 @@
 // Feature M1-009
 // Feature M1-011
 // Feature M1-012
+// Feature M2-012
 // Cliente de «Atención clínica»: abrir, leer, guardar el borrador, finalizar y descartar una
 // atención en el backend de M1 (`/api/atenciones`). Abrir usa la sede activa (cabecera X-Sede-Id).
 // Las fechas-hora llegan con el offset de la zona de la clínica; las cantidades y los precios, como
@@ -51,6 +52,7 @@ export interface LineaDeInsumoApi {
 
 export interface AtencionApi {
   atencionId: string;
+  urlIngresoHospitalizacion: string;
   tipo: TipoDeAtencion;
   estado: EstadoDeAtencion;
   sedeId: string;

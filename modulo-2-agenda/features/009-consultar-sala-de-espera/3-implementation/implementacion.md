@@ -31,6 +31,14 @@ La sala reúne las citas en espera y en atención de hoy de la sede activa. Los 
 - Si una cita carece de hora de llegada, el nombre accesible de su acción indica «sin hora de llegada».
 - La verificación de `ATENCION_FINALIZADA` corresponde a M2-010 según el contrato. El enlace a M1 usa los parámetros que lee su pantalla. La suite verifica el enlace y la navegación simulada. Queda pendiente comprobar la apertura y las alertas vigentes con ambas aplicaciones en ejecución.
 
+### T020 · Alertas vigentes en la atención de M1
+
+**Decisión de diseño (por confirmar con el equipo; anotada en las Notes del plan).** En `modulo-1-pacientes/frontend/src`, la consulta individual existente es `fichaResumida` de `api/historia.ts`. Se completó el tipo de `mascota.alertas` con `tipo` y `texto` según `GET /api/pacientes/{mascotaId}`. En `api/mascotas.ts` la lectura es por tutor y usa `descripcion`. Se reutilizan su tipo de alerta y las etiquetas de Registro. El backend y el contrato se conservan.
+
+En `pages/clinica/RegistrarAtencionClinicaPage.tsx`, el detalle consulta la ficha en cuanto conoce la mascota. La carga es independiente del formulario. El aviso muestra cada tipo y su texto, se oculta si la lista está vacía y recomienda revisar la ficha si la consulta falla. Al cambiar de mascota se descarta la respuesta anterior. La sala de M2 conserva la copia de la cita.
+
+El orquestador debe ejecutar `pages/clinica/IngresoYAlertasDeAtencion.test.tsx` en el frontend de M1 antes de marcar T020.
+
 ## Cómo probar
 
 En `modulo-2-agenda`, ejecutar `npm run typecheck`, `npm run lint`, `npx prettier --check "src/**/*.ts" "test/**/*.ts"`, `npm test -- --runInBand`, `npm run test:e2e -- --runInBand` y `npm run build`.

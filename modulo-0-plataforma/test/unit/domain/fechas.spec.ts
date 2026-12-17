@@ -13,6 +13,34 @@ import {
 } from '../../../src/domain/model/shared/fechas';
 
 describe('fechas con offset y zona de la clínica', () => {
+  it('conserva los segundos del desplazamiento de Bogotá en 1900', () => {
+    const minutos = desplazamientoMinutos(new Date('1900-01-01T12:00:00Z'), 'America/Bogota');
+    expect(minutos).toBe(-(4 * 60 + 56 + 16 / 60));
+    expect(formatearOffset(minutos)).toBe('-04:56');
+  });
+
+  it('sitúa la medianoche de Bogotá en 1900 sin adelantar el cambio de día', () => {
+    const inicio = inicioDelDiaLocal('1900-01-01', 'America/Bogota');
+    expect(inicio.toISOString()).toBe('1900-01-01T04:56:16.000Z');
+    const anterior = new Date(inicio.getTime() - 1000);
+    expect(fechaLocal(anterior, 'America/Bogota')).toBe('1899-12-31');
+    expect(horaLocal(anterior, 'America/Bogota')).toBe('23:59');
+  });
+
+  it('escribe el offset de Bogotá en 1900 en minutos sin cambiar el instante', () => {
+    const instante = new Date('1900-01-01T04:56:16Z');
+    const texto = fechaConOffset(instante, 'America/Bogota');
+    expect(texto).toBe('1900-01-01T00:00:16-04:56');
+    expect(Date.parse(texto)).toBe(instante.getTime());
+  });
+
+  it('mantiene el desplazamiento y la medianoche de Bogotá en 2026', () => {
+    const inicio = inicioDelDiaLocal('2026-01-01', 'America/Bogota');
+    expect(inicio.toISOString()).toBe('2026-01-01T05:00:00.000Z');
+    expect(desplazamientoMinutos(inicio, 'America/Bogota')).toBe(-300);
+    expect(fechaConOffset(inicio, 'America/Bogota')).toBe('2026-01-01T00:00:00-05:00');
+  });
+
   it('escribe el instante con el offset de America/Bogota (-05:00) y sin milisegundos', () => {
     expect(fechaConOffset(new Date('2026-12-01T20:30:00.123Z'), 'America/Bogota')).toBe(
       '2026-12-01T15:30:00-05:00',

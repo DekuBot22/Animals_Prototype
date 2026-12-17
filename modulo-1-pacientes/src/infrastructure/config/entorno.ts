@@ -1,6 +1,7 @@
 // Feature BASE
+// Feature M2-012
 // Variables de entorno: se validan al arrancar (el servicio no sube con una configuración rota).
-import { MODULO } from './modulo.config';
+import { AGENDA_FRONT_URL_LOCAL, MODULO } from './modulo.config';
 import type { ConfiguracionModulo } from './modulo.config.tipos';
 
 export interface EntornoCliente {
@@ -42,6 +43,16 @@ function esUrlHttp(valor: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function configurarAgendaFrontUrl(env: Variables = process.env): string {
+  const baseUrl = texto(env, 'AGENDA_FRONT_URL') || AGENDA_FRONT_URL_LOCAL;
+  if (!esUrlHttp(baseUrl) || /[?#]/.test(baseUrl)) {
+    throw new EntornoInvalidoError([
+      'AGENDA_FRONT_URL debe ser una URL http(s) sin consulta ni fragmento',
+    ]);
+  }
+  return baseUrl;
 }
 
 /** La clave pública en una línea de `.env` suele traer `\n` literales. */

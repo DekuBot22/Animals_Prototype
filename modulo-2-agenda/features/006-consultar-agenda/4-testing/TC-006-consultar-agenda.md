@@ -34,7 +34,7 @@ Verificar la lectura de citas, franjas y bloqueos de la sede activa y el detalle
 | Franjas y bloqueos | E2e «El fondo incluye solo franjas de la sede y bloqueos cruzados de sus veterinarios» pasa con un bloqueo que cruza el inicio y dos que tocan el rango desde fuera. |
 | Urgencias e inactivos | E2e «Incluye urgencias sin veterinario y las excluye al filtrar por uno» y «Marca al veterinario inactivo en lista y detalle, aun sin franjas en la sede» pasan. Vitest valida columna sin asignación e indicador de inactividad. |
 | Veterinario inactivo con franja y sin citas | Pasan la unitaria «Incluye al veterinario inactivo con franja de la sede aunque no tenga citas en el rango», la e2e «Incluye al veterinario inactivo con franja aunque no tenga citas en el rango» y Vitest «Muestra Inactivo en la columna de un veterinario con franja y sin citas». Verifican `activo: false` en `veterinarios` y la marca de la columna. |
-| Fechas extremas | Pasan las unitarias de límites locales y de disponibilidad y alta. Las e2e de agenda y disponibilidad reciben 400 `DATOS_INVALIDOS` con `desde` o `fecha` para 1800-01-01, y con `hasta` o `fecha` para 9999-12-31. El alta con 1800-01-01T10:00:00-05:00 recibe el mismo código en `inicio`. |
+| Fechas extremas | Pasan las unitarias de límites locales y de disponibilidad y alta. En Bogotá, agenda y disponibilidad aceptan 1800-01-01 con 200. Las e2e reciben 400 `DATOS_INVALIDOS` en `desde` para el día omitido 2011-12-30 en Pacific/Apia y en `hasta` o `fecha` para 9999-12-31. El alta con 1800-01-01T10:00:00-05:00 sigue recibiendo 400 en `inicio`. |
 | Entradas inválidas y permisos | Pasan en e2e las consultas con fechas imposibles, rango invertido, UUID inválido o vacío, estado inválido o vacío, fechas requeridas ausentes y parámetros extra. También pasan los 404 de UUID inexistente, UUID mal formado y cita de otra clínica, así como la exclusión de `CAJERO`. Vitest verifica el bloqueo de la ruta y menú para ese rol. |
 | Vista semanal, estados de carga y cambio de sede | Pasan en Vitest la semana de lunes a domingo, retorno al día, carga, error con el mensaje de la API, reintento, vacío y recarga por nueva sede. El cambio de sede cierra el detalle de la vista anterior. |
 | Contrato publicado | E2e «OpenAPI documenta roles, filtros, sede obligatoria solo en lista, ejemplos y errores» pasa. |
@@ -48,7 +48,7 @@ Verificar la lectura de citas, franjas y bloqueos de la sede activa y el detalle
 
 | Cambio temporal | Fallo observado |
 |---|---|
-| Dejar pasar `RangeError` | Las cinco e2e de agenda, disponibilidad y alta recibieron 422 en vez del 400 esperado. |
+| Dejar pasar `RangeError` | Fallaron tres unitarias y tres e2e. Agenda (`desde` en Apia y `hasta` en Bogotá) y disponibilidad (`fecha`) devolvieron 422 en vez de 400. Las consultas y el alta de 1800 conservaron sus resultados. |
 | Quitar el filtro de sedes en el detalle | La e2e de sede fuera del token recibió 200 en vez del 404 esperado. |
 | Fijar `activo: true` en el backend y luego en el frontend | La unitaria y la e2e recibieron `true` para el veterinario inactivo y Vitest dejó de encontrar la marca «Inactivo». |
 

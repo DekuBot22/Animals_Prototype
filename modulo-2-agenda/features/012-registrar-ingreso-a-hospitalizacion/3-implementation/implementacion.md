@@ -31,7 +31,15 @@ Se agrega la marca M2-012 a tres archivos de la base. `prisma/schema.prisma` inc
 - **Decisión de implementación (por confirmar).** Los campos opcionales aceptan omisión. Un diagnóstico en blanco se guarda como nulo. Se reutiliza el reloj inyectado de Horarios. Su instante se lee después de validar la jaula y antes de persistir los dos registros.
 - **Decisión de implementación (por confirmar).** La atención de la URL queda ligada a la selección inicial de la mascota. Al cambiar de mascota manualmente, el formulario abandona esa vinculación.
 - El ingreso genera una estancia y su versión inicial. La pantalla recarga disponibilidad de jaulas después de un éxito o de un conflicto de jaula. Los conflictos de versión corresponden a modificaciones posteriores de la estancia.
-- El lado M2 de T020 está verificado. Falta una spec de M1 para el enlace de salida desde la atención. Se reutiliza `S-M1-01` de Pacientes con todos los datos del ingreso. No se agregaron dependencias ni se detectaron otros huecos del contrato entre módulos.
+- El ingreso reutiliza `S-M1-01` de Pacientes. No se agregaron dependencias ni se modificó el contrato entre módulos.
+
+### T020 · Hospitalizar desde una atención de M1
+
+En `modulo-1-pacientes`, `src/infrastructure/config/entorno.ts` valida `AGENDA_FRONT_URL` al arrancar. Acepta HTTP o HTTPS sin consulta ni fragmento. Si falta o está en blanco, `modulo.config.ts` aporta `http://localhost:5172`. En producción se configura la dirección pública de Agenda. `clinica.module.ts` inyecta el valor en `RegistrarAtencionClinicaService`.
+
+El caso de uso quita las barras finales y construye `urlIngresoHospitalizacion` con `URLSearchParams` y los identificadores de la mascota y la atención consultadas. El campo de `AtencionVista` se documenta en `AtencionDetalleDto` para `GET /api/atenciones/{atencionId}`. En `frontend/src/api/atenciones.ts` lo recibe `AtencionApi`. En `RegistrarAtencionClinicaPage.tsx`, «Hospitalizar» llama a `navegador.ir` en la misma pestaña para `VETERINARIO`, tanto en borrador como en finalizada. Agenda valida el ingreso.
+
+En M1, `entorno.spec.ts` cubre el valor local, la URL válida y las inválidas. `registrar-atencion-clinica.e2e-spec.ts` comprueba el destino y OpenAPI. El orquestador debe ejecutar `IngresoYAlertasDeAtencion.test.tsx` en el frontend de M1 antes de marcar T020. El caso de administración monta directamente el editor para comprobar el botón incluso sin la guarda de ruta.
 
 ## Cómo probar
 

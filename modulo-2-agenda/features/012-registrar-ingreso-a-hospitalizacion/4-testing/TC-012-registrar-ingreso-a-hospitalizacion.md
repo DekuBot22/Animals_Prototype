@@ -5,7 +5,7 @@
 **Producto** M2 Agenda y Hospitalización v0.1.0  
 **Fecha** 2026-12-12  
 **Autor** Codex · **Responsable** Orquestación · **Prioridad** P1  
-**Estado** Vuelta 1 verificada con Supertest, Jest, Vitest y PostgreSQL 16 (86 de 86, 12-dic-2026). Pendiente el enlace de salida desde M1.
+**Estado** Vuelta 1 verificada con Supertest, Jest, Vitest y PostgreSQL 16 (86 de 86, 12-dic-2026). En el tramo de cierre queda pendiente Vitest del enlace de salida en M1.
 
 [Especificación funcional](../1-functional/registrar_ingreso_a_hospitalizacion.md) · [Plan](../2-technical/plan.md) · [Implementación](../3-implementation/implementacion.md)
 
@@ -30,7 +30,9 @@ En entorno manual, usar una sesión de veterinario habilitada para la sede, Luna
 | Caso | Prueba y resultado |
 |---|---|
 | Hora del servidor | E2e «Ingreso» compara el instante persistido con el reloj fijo y el offset de Bogotá. «Entrada inválida (hora enviada)» recibe 400. Vitest verifica la hora de la clínica con una zona distinta de la del navegador. Pasan. |
-| Enlace desde atención | Vitest «El enlace precarga la mascota y envía la atención, muestra la hora de la clínica y recarga las jaulas». Pasan el formulario, la petición y el refresco de M2. El enlace de salida de M1 queda pendiente. |
+| Enlace desde atención | Vitest «El enlace precarga la mascota y envía la atención, muestra la hora de la clínica y recarga las jaulas». Pasan el formulario, la petición y el refresco de M2. |
+| T020 · URL de M1 | Pasan los casos de configuración de `entorno.spec.ts` y la e2e «El detalle enlaza el ingreso a hospitalización con la mascota y la atención». Esta verifica la ruta base con barra final, ambos parámetros, los dos estados y el campo URI de OpenAPI. |
+| T020 · Hospitalizar | En M1, abrir un borrador y una atención finalizada como veterinario y pulsar «Hospitalizar». Se abre la URL del detalle en la misma pestaña. Administración no ve el botón. `IngresoYAlertasDeAtencion.test.tsx` cubre los tres casos. Vitest pendiente del orquestador. |
 | Atención inválida en el enlace | Vitest «El enlace con una atención no válida muestra un aviso y registra el ingreso sin atención». Pasa y comprueba que el POST omite `atencionId`. |
 | Tutor copiado | E2e «Tutor congelado: un cambio posterior en M1 conserva la copia original». Pasa. |
 | Tarifa congelada | E2e «Tarifa congelada: editar la tarifa de la jaula conserva el precio y la categoría del tramo» y unitaria «Tarifa congelada: el tramo insertado conserva la tarifa y los datos vigentes al ingresar». Pasan. También pasó en la corrida real anterior. |

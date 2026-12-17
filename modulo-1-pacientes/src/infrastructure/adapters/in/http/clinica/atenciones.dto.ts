@@ -1,4 +1,5 @@
 // Feature M1-009
+// Feature M2-012
 // Cuerpos, consulta y respuestas HTTP de «Registrar atención clínica» (también documentan Swagger).
 // El validador global rechaza los campos que no existen (400 DATOS_INVALIDOS). Aquí solo se revisa
 // lo estructural; los tipos, los rangos del examen y las referencias son reglas del dominio.
@@ -92,6 +93,13 @@ export class AtencionFinalizadaRespuestaDto {
 
 export class AtencionDetalleDto {
   @ApiProperty() atencionId!: string;
+  @ApiProperty({
+    format: 'uri',
+    description: 'Ingreso a hospitalización con la mascota y la atención seleccionadas.',
+    example:
+      'https://agenda.example.com/hospitalizacion/ingreso?mascotaId=9a8b7c6d-5e4f-4a3b-8c1d-0e9f8a7b6c5d&atencionId=c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f',
+  })
+  urlIngresoHospitalizacion!: string;
   @ApiProperty({ enum: ['CONSULTA', 'CONTROL', 'VACUNACION', 'URGENCIA', 'EVOLUCION'] })
   tipo!: string;
   @ApiProperty({ enum: ['BORRADOR', 'FINALIZADA'] }) estado!: string;

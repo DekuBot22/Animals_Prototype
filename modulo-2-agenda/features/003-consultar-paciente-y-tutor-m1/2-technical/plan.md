@@ -217,7 +217,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
 - [x] T018 Cubrir con prueba y código: Una respuesta de M1 con datos mal formados se trata como `PACIENTES_NO_DISPONIBLE`. — *técnico*: respuesta `200` con estructura inválida
-- [ ] T019 Cubrir con prueba y código: M2 no guarda la ficha: solo copia en la cita o la hospitalización lo que muestra. Las consultas sucesivas al puerto están verificadas. Falta comprobar la copia al implementar M2-005 y M2-012.
+- [x] T019 Cubrir con prueba y código: M2 no guarda la ficha: solo copia en la cita o la hospitalización lo que muestra. Las consultas sucesivas al puerto están verificadas. Falta comprobar la copia al implementar M2-005 y M2-012. Cerrada por el orquestador el 16-dic-2026: `schema.prisma` no tiene tablas de mascota, tutor ni servicio; la copia en la cita y en la hospitalización la verifican las e2e de `agendar-cita` y `registrar-ingreso-a-hospitalizacion` («Tutor congelado»).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 

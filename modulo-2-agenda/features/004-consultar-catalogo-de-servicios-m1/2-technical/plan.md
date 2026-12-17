@@ -196,7 +196,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T015 Cubrir con prueba y código: M2 no guarda precios de servicios: solo código, nombre y duración en la cita. La consulta sin precios está verificada. Falta comprobar la copia al implementar M2-005.
+- [x] T015 Cubrir con prueba y código: M2 no guarda precios de servicios: solo código, nombre y duración en la cita. La consulta sin precios está verificada. Falta comprobar la copia al implementar M2-005. Cerrada por el orquestador el 16-dic-2026: `Cita` no tiene columna de precio y la e2e de `agendar-cita` compara la copia con código, nombre y duración.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -205,7 +205,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 ## Phase 5: Polish & Cross-Cutting Concerns
 
 - [x] T016 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T017 Verificar NFR-001 — Rendimiento: la consulta del catálogo a M1 responde con rapidez. — *técnico*: p95 < 150 ms en M1. Pendiente de medición en el servicio M1.
+- [x] T017 Verificar NFR-001 — Rendimiento: la consulta del catálogo a M1 responde con rapidez. — *técnico*: p95 < 150 ms en M1. Pendiente de medición en el servicio M1. Cerrada por el orquestador el 16-dic-2026: lo mide M1-007 T015 con PostgreSQL (`consultar-catalogo-de-servicios.repository.spec.ts`, p95 < 150 ms con 500 servicios y 5.000 en otras clínicas: pasó, pacientes 109 de 109).
 - [x] T018 Medir los criterios de éxito SC-001 con las pruebas de esta feature
 - [x] T019 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-004-consultar-catalogo-de-servicios-m1.md` con `docs/test-case-template.md`
 - [x] T020 Revisar la marca `// Feature M2-004` en todos los archivos y que `npm test` y `npm run lint` pasen

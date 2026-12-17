@@ -214,7 +214,7 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 <!-- Feature BASE -->
 
-- [ ] T001 Crear la carpeta `modulo-3-facturacion` dentro del repositorio (ramas `main` y `develop` del repositorio) con su `package.json`; los documentos comunes y las plantillas están en `docs/` de la raíz. Carpeta y paquete presentes. Las ramas las gestiona Jorge.
+- [x] T001 Crear la carpeta `modulo-3-facturacion` dentro del repositorio (ramas `main` y `develop` del repositorio) con su `package.json`; los documentos comunes y las plantillas están en `docs/` de la raíz. Carpeta y paquete presentes. Las ramas las gestiona Jorge. Comprobado por el orquestador el 16-dic-2026: la carpeta y su `package.json` existen, y el repositorio tiene `main` y `develop` (locales y en `origin`).
 - [x] T002 [P] Scaffolding NestJS 10 con la estructura de [Project Structure](#project-structure) y el frontend React + Vite en `frontend/` (puerto 5173). Estructura y manifiestos verificados. Typecheck de ambos proyectos correcto y puerto confirmado en `frontend/vite.config.ts`.
 - [x] T003 [P] ESLint + Prettier, `tsconfig` estricto y scripts `start:dev`, `test`, `test:e2e`, `lint`. `tsconfig.json` y scripts de `package.json` revisados. Typecheck, lint, Prettier y Jest correctos.
 - [x] T004 [P] Levantar el `docker-compose.yml` de la raíz con `docker compose up -d --wait` (PostgreSQL con las cinco bases, RabbitMQ y Mailpit) y crear `.env.example` con las variables de arriba. Variables locales en los ejemplos del backend y del frontend. Verificado por el orquestador el 14-dic-2026: `docker compose up -d --wait` deja PostgreSQL, RabbitMQ y Mailpit en `Healthy` y `pg_database` tiene las cinco bases (`plataforma`, `pacientes`, `agenda`, `facturacion`, `farmacia`).
@@ -244,9 +244,9 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 3: Fase global 1 — Catálogos, datos maestros y servicios REST
 
-- [ ] T017 [M3-001 Configurar impuestos y facturación](../features/001-configurar-impuestos-y-facturacion/2-technical/plan.md)
-- [ ] T018 [M3-002 Configurar recargos](../features/002-configurar-recargos/2-technical/plan.md) (depende de M3-001)
-- [ ] T019 [M3-003 Gestionar calendario de festivos](../features/003-gestionar-calendario-de-festivos/2-technical/plan.md) (depende de M3-002)
+- [x] T017 [M3-001 Configurar impuestos y facturación](../features/001-configurar-impuestos-y-facturacion/2-technical/plan.md) M3-001 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T018 [M3-002 Configurar recargos](../features/002-configurar-recargos/2-technical/plan.md) (depende de M3-001) M3-002 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T019 [M3-003 Gestionar calendario de festivos](../features/003-gestionar-calendario-de-festivos/2-technical/plan.md) (depende de M3-002) M3-003 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 
 **Checkpoint**: Cada módulo administra sus catálogos y expone sus servicios REST.
 
@@ -254,14 +254,14 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 4: Fase global 2 — Flujo de consulta, receta y venta de mostrador
 
-- [ ] T020 [M3-004 Registrar cargos de la atención](../features/004-registrar-cargos-de-la-atencion/2-technical/plan.md) (depende de M3-002, M3-003)
-- [ ] T021 [M3-006 Registrar cargos de dispensación](../features/006-registrar-cargos-de-dispensacion/2-technical/plan.md) (depende de M3-004)
-- [ ] T022 [M3-007 Consultar productos y existencias (M4)](../features/007-consultar-productos-y-existencias-m4/2-technical/plan.md)
-- [ ] T023 [M3-009 Consultar paciente y tutor (M1)](../features/009-consultar-paciente-y-tutor-m1/2-technical/plan.md)
-- [ ] T024 [M3-010 Facturar cuenta](../features/010-facturar-cuenta/2-technical/plan.md) (depende de M3-001, M3-004, M3-009)
-- [ ] T025 [M3-011 Abrir y cerrar caja](../features/011-abrir-y-cerrar-caja/2-technical/plan.md)
-- [ ] T026 [M3-008 Registrar venta de mostrador](../features/008-registrar-venta-de-mostrador/2-technical/plan.md) (depende de M3-007, M3-010, M3-011)
-- [ ] T027 [M3-012 Registrar pago](../features/012-registrar-pago/2-technical/plan.md) (depende de M3-010, M3-011)
+- [x] T020 [M3-004 Registrar cargos de la atención](../features/004-registrar-cargos-de-la-atencion/2-technical/plan.md) (depende de M3-002, M3-003) M3-004 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T021 [M3-006 Registrar cargos de dispensación](../features/006-registrar-cargos-de-dispensacion/2-technical/plan.md) (depende de M3-004) M3-006 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T022 [M3-007 Consultar productos y existencias (M4)](../features/007-consultar-productos-y-existencias-m4/2-technical/plan.md) M3-007 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T023 [M3-009 Consultar paciente y tutor (M1)](../features/009-consultar-paciente-y-tutor-m1/2-technical/plan.md) M3-009 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T024 [M3-010 Facturar cuenta](../features/010-facturar-cuenta/2-technical/plan.md) (depende de M3-001, M3-004, M3-009) M3-010 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T025 [M3-011 Abrir y cerrar caja](../features/011-abrir-y-cerrar-caja/2-technical/plan.md) M3-011 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T026 [M3-008 Registrar venta de mostrador](../features/008-registrar-venta-de-mostrador/2-technical/plan.md) (depende de M3-007, M3-010, M3-011) M3-008 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T027 [M3-012 Registrar pago](../features/012-registrar-pago/2-technical/plan.md) (depende de M3-010, M3-011) M3-012 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 
 **Checkpoint**: Flujos 1, 3 y 4 de punta a punta.
 
@@ -269,9 +269,9 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 5: Fase global 3 — Hospitalización, recordatorios, contacto del tutor y cierre
 
-- [ ] T028 [M3-005 Liquidar estancia hospitalaria](../features/005-liquidar-estancia-hospitalaria/2-technical/plan.md) (depende de M3-004)
-- [ ] T029 [M3-013 Transmitir factura electrónica](../features/013-transmitir-factura-electronica/2-technical/plan.md) (depende de M3-010)
-- [ ] T030 [M3-014 Anular factura](../features/014-anular-factura/2-technical/plan.md) (depende de M3-010, M3-012)
+- [x] T028 [M3-005 Liquidar estancia hospitalaria](../features/005-liquidar-estancia-hospitalaria/2-technical/plan.md) (depende de M3-004) M3-005 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T029 [M3-013 Transmitir factura electrónica](../features/013-transmitir-factura-electronica/2-technical/plan.md) (depende de M3-010) M3-013 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T030 [M3-014 Anular factura](../features/014-anular-factura/2-technical/plan.md) (depende de M3-010, M3-012) M3-014 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 
 **Checkpoint**: Flujos 2 y 5 de punta a punta.
 

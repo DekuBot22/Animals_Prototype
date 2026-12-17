@@ -17,8 +17,8 @@ import { TransaccionPrisma } from '../../../src/infrastructure/adapters/out/pers
 import { crearVerificadorFiltroClinica } from '../../../src/infrastructure/adapters/out/persistence/verificador-filtro-clinica';
 import { GeneradorContrasenaTemporalCrypto } from '../../../src/infrastructure/adapters/out/security/generador-contrasena-temporal-crypto';
 import { GeneradorSecretosCrypto } from '../../../src/infrastructure/adapters/out/security/generador-secretos-crypto';
+import { HasheadorBcrypt } from '../../../src/infrastructure/adapters/out/security/hasheador-bcrypt';
 import { describeConBaseDeDatos, TEST_DATABASE_URL } from '../../support/integracion';
-import { HasheadorFalso } from '../../support/identidad-memoria';
 
 const SUPERADMIN = 'c0c0c0c0-c0c0-4c0c-8c0c-c0c0c0c0c0c0';
 const actor: UsuarioAutenticado = {
@@ -36,6 +36,7 @@ describeConBaseDeDatos('PostgreSQL: clínicas (M0-002)', () => {
   let clinicas: PrismaClinicaRepository;
   let registrar: RegistrarClinicaYSuscripcionService;
   let suscripcion: GestionarSuscripcionService;
+  const hasheador = new HasheadorBcrypt();
   let contador = 0;
 
   const comando = (cambios: Record<string, unknown> = {}) => {
@@ -68,7 +69,7 @@ describeConBaseDeDatos('PostgreSQL: clínicas (M0-002)', () => {
     registrar = new RegistrarClinicaYSuscripcionService(
       transaccion,
       clinicas,
-      new HasheadorFalso(),
+      hasheador,
       new GeneradorSecretosCrypto(),
       new GeneradorContrasenaTemporalCrypto(),
     );
@@ -106,7 +107,9 @@ describeConBaseDeDatos('PostgreSQL: clínicas (M0-002)', () => {
       clinicaId: r.clinicaId,
     });
     expect(usuario.sedes.map((s) => s.sedeId)).toEqual([r.sedeId]);
-    expect(usuario.contrasenaHash).not.toContain(r.administrador.contrasenaTemporal);
+    const { contrasenaTemporal } = r.administrador;
+    expect(usuario.contrasenaHash).not.toContain(contrasenaTemporal);
+    expect(await hasheador.comparar(contrasenaTemporal, usuario.contrasenaHash)).toBe(true);
 
     // La hora la pone la base de datos (`CURRENT_TIMESTAMP`): ya pasó y es reciente.
     const [{ reciente }] = await admin.$queryRaw<Array<{ reciente: boolean }>>`

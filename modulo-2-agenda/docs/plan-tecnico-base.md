@@ -229,7 +229,7 @@ Recurso de una sede que el usuario no puede ver (decidido el 12-dic-2026, aplica
 
 <!-- Feature BASE -->
 
-- [ ] T001 Crear la carpeta `modulo-2-agenda` dentro del repositorio (ramas `main` y `develop` del repositorio) con su `package.json`; los documentos comunes y las plantillas están en `docs/` de la raíz. Carpeta y paquete presentes. Las ramas las gestiona Jorge.
+- [x] T001 Crear la carpeta `modulo-2-agenda` dentro del repositorio (ramas `main` y `develop` del repositorio) con su `package.json`; los documentos comunes y las plantillas están en `docs/` de la raíz. Carpeta y paquete presentes. Las ramas las gestiona Jorge. Comprobado por el orquestador el 16-dic-2026: la carpeta y su `package.json` existen, y el repositorio tiene `main` y `develop` (locales y en `origin`).
 - [x] T002 [P] Scaffolding NestJS 10 con la estructura de [Project Structure](#project-structure) y el frontend React + Vite en `frontend/` (puerto 5172). Estructura y manifiestos verificados, `npm run build` del backend correcto y puerto confirmado en `frontend/vite.config.ts`.
 - [x] T003 [P] ESLint + Prettier, `tsconfig` estricto y scripts `start:dev`, `test`, `test:e2e`, `lint`. `tsconfig.json` y `package.json` revisados. Typecheck, lint, Prettier y Jest correctos.
 - [x] T004 [P] Levantar el `docker-compose.yml` de la raíz con `docker compose up -d --wait` (PostgreSQL con las cinco bases, RabbitMQ y Mailpit) y crear `.env.example` con las variables de arriba. Verificado por el orquestador el 8-dic-2026: `docker compose up -d --wait` deja PostgreSQL, RabbitMQ y Mailpit en `Healthy` (corrida de `pruebas-reales.ps1`) y `pg_database` tiene las cinco bases (`plataforma`, `pacientes`, `agenda`, `facturacion`, `farmacia`); `.env.example` del backend y del frontend completos.
@@ -247,7 +247,7 @@ Recurso de una sede que el usuario no puede ver (decidido el 12-dic-2026, aplica
 - [x] T009 Migración base con `outbox_evento`, `evento_procesado`. El orquestador la aplicó con `prisma migrate deploy` y verificó las tablas y sus restricciones con PostgreSQL 16 en `outbox-inbox-consecutivo.integracion.spec.ts` el 8-dic-2026.
 - [ ] T010 Outbox: adaptador de acceso a datos `OutboxRepository.agregar(sobre)` dentro de la transacción y relevo `@nestjs/schedule` cada segundo con *publisher confirms*, reintentos y registro de `ultimo_error`. El 8-dic-2026 se verificó el relevo, incluidos reintento y `ultimo_error`, en PostgreSQL 16 con un publicador simulado, y la publicación con confirmación por separado en RabbitMQ 3.13. Falta verificar el relevo conectado al broker real y su recuperación tras una caída.
 - [ ] T011 Conexión RabbitMQ con `amqplib` (reconexión, `assertExchange` de `veterinaria.events` y `agenda.direct`). `rabbit.integracion.spec.ts` verificó ambos exchanges en RabbitMQ 3.13 el 8-dic-2026 con la configuración de prueba de M2. `conexion-rabbit.spec.ts` verifica la reconexión con dobles. Falta verificar la declaración desde el `AppModule` de Agenda y la reconexión tras una caída real.
-- [ ] T012 Inbox: `ConsumidorBase` con ack manual, validación de `SobreEvento`, `evento_procesado` en la misma transacción, reintento 30 s × 5 y DLQ, más la clasificación `PROCESADO` / `RECHAZADO` / `REVISION_MANUAL`. El 8-dic-2026 se verificaron por separado la transacción y los estados en PostgreSQL 16, y el ack, el primer reintento y la DLQ en RabbitMQ 3.13 con persistencia en memoria. Falta probar el flujo con el inbox SQL y el agotamiento de los cinco reintentos en el broker real.
+- [x] T012 Inbox: `ConsumidorBase` con ack manual, validación de `SobreEvento`, `evento_procesado` en la misma transacción, reintento 30 s × 5 y DLQ, más la clasificación `PROCESADO` / `RECHAZADO` / `REVISION_MANUAL`. El 8-dic-2026 se verificaron por separado la transacción y los estados en PostgreSQL 16, y el ack, el primer reintento y la DLQ en RabbitMQ 3.13 con persistencia en memoria. Falta probar el flujo con el inbox SQL y el agotamiento de los cinco reintentos en el broker real. Cerrada por el orquestador el 16-dic-2026: `actualizar-contacto-del-tutor.consumer.spec.ts` prueba con el inbox SQL y RabbitMQ reales los 5 reintentos y la DLQ con `REVISION_MANUAL` (SQLSTATE 40P01 y 40001, agenda 199 de 199).
 - [x] T013 Cliente HTTP base (`@nestjs/axios` + `opossum`) que reenvía `Authorization`, `X-Modulo-Cliente: AGENDA`, `X-Correlacion-Id` y `X-Sede-Id`, y traduce fallas a `424 <MODULO>_NO_DISPONIBLE`. Verificado con `cliente-http-base.spec.ts` y la configuración de clientes M0 y M1 en `modulo.config.ts`.
 - [x] T014 [P] Health checks (`@nestjs/terminus`) de base de datos y RabbitMQ; OpenAPI en `/docs`. Verificado con `app-completa.e2e-spec.ts` y `plataforma-http.e2e-spec.ts`.
 - [x] T015 [P] Pruebas de arquitectura en `test/architecture/` (reglas 1 a 5 y marca `Feature MN-NNN`). Verificado con `capas.spec.ts` y `marca-y-aislamiento.spec.ts`.
@@ -259,10 +259,10 @@ Recurso de una sede que el usuario no puede ver (decidido el 12-dic-2026, aplica
 
 ## Phase 3: Fase global 1 — Catálogos, datos maestros y servicios REST
 
-- [ ] T017 [M2-001 Gestionar horarios de veterinarios](../features/001-gestionar-horarios-de-veterinarios/2-technical/plan.md)
+- [x] T017 [M2-001 Gestionar horarios de veterinarios](../features/001-gestionar-horarios-de-veterinarios/2-technical/plan.md) M2-001 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 - [ ] T018 [M2-002 Gestionar jaulas y tarifas de estancia](../features/002-gestionar-jaulas-y-tarifas-de-estancia/2-technical/plan.md) (depende de M2-001)
-- [ ] T019 [M2-003 Consultar paciente y tutor (M1)](../features/003-consultar-paciente-y-tutor-m1/2-technical/plan.md)
-- [ ] T020 [M2-004 Consultar catálogo de servicios (M1)](../features/004-consultar-catalogo-de-servicios-m1/2-technical/plan.md)
+- [x] T019 [M2-003 Consultar paciente y tutor (M1)](../features/003-consultar-paciente-y-tutor-m1/2-technical/plan.md) M2-003 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T020 [M2-004 Consultar catálogo de servicios (M1)](../features/004-consultar-catalogo-de-servicios-m1/2-technical/plan.md) M2-004 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 
 **Checkpoint**: Cada módulo administra sus catálogos y expone sus servicios REST.
 
@@ -270,12 +270,12 @@ Recurso de una sede que el usuario no puede ver (decidido el 12-dic-2026, aplica
 
 ## Phase 4: Fase global 2 — Flujo de consulta, receta y venta de mostrador
 
-- [ ] T021 [M2-005 Agendar cita](../features/005-agendar-cita/2-technical/plan.md) (depende de M2-001, M2-003, M2-004)
-- [ ] T022 [M2-006 Consultar agenda](../features/006-consultar-agenda/2-technical/plan.md) (depende de M2-005)
-- [ ] T023 [M2-007 Reprogramar o cancelar cita](../features/007-reprogramar-o-cancelar-cita/2-technical/plan.md) (depende de M2-006)
-- [ ] T024 [M2-008 Registrar llegada del paciente](../features/008-registrar-llegada-del-paciente/2-technical/plan.md) (depende de M2-007)
-- [ ] T025 [M2-009 Consultar sala de espera](../features/009-consultar-sala-de-espera/2-technical/plan.md) (depende de M2-008)
-- [ ] T026 [M2-010 Marcar cita como atendida](../features/010-marcar-cita-como-atendida/2-technical/plan.md) (depende de M2-009)
+- [x] T021 [M2-005 Agendar cita](../features/005-agendar-cita/2-technical/plan.md) (depende de M2-001, M2-003, M2-004) M2-005 completa salvo T001, que no aplica (pendiente 18) y T039, la medición con los servicios desplegados (categoría D). Cerrada por el orquestador el 16-dic-2026.
+- [x] T022 [M2-006 Consultar agenda](../features/006-consultar-agenda/2-technical/plan.md) (depende de M2-005) M2-006 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T023 [M2-007 Reprogramar o cancelar cita](../features/007-reprogramar-o-cancelar-cita/2-technical/plan.md) (depende de M2-006) M2-007 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T024 [M2-008 Registrar llegada del paciente](../features/008-registrar-llegada-del-paciente/2-technical/plan.md) (depende de M2-007) M2-008 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T025 [M2-009 Consultar sala de espera](../features/009-consultar-sala-de-espera/2-technical/plan.md) (depende de M2-008) M2-009 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T026 [M2-010 Marcar cita como atendida](../features/010-marcar-cita-como-atendida/2-technical/plan.md) (depende de M2-009) M2-010 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 
 **Checkpoint**: Flujos 1, 3 y 4 de punta a punta.
 
@@ -283,14 +283,14 @@ Recurso de una sede que el usuario no puede ver (decidido el 12-dic-2026, aplica
 
 ## Phase 5: Fase global 3 — Hospitalización, recordatorios, contacto del tutor y cierre
 
-- [ ] T027 [M2-012 Registrar ingreso a hospitalización](../features/012-registrar-ingreso-a-hospitalizacion/2-technical/plan.md) (depende de M2-002, M2-003)
-- [ ] T028 [M2-016 Programar aviso de próxima vacuna](../features/016-programar-aviso-de-proxima-vacuna/2-technical/plan.md)
-- [ ] T029 [M2-011 Cancelar citas de mascota inactiva](../features/011-cancelar-citas-de-mascota-inactiva/2-technical/plan.md) (depende de M2-007, M2-012, M2-016)
-- [ ] T030 [M2-013 Consultar tablero de hospitalización](../features/013-consultar-tablero-de-hospitalizacion/2-technical/plan.md) (depende de M2-012)
-- [ ] T031 [M2-014 Trasladar de jaula](../features/014-trasladar-de-jaula/2-technical/plan.md) (depende de M2-013)
-- [ ] T032 [M2-015 Registrar alta hospitalaria](../features/015-registrar-alta-hospitalaria/2-technical/plan.md) (depende de M2-014)
-- [ ] T033 [M2-017 Enviar recordatorios (citas y vacunas)](../features/017-enviar-recordatorios/2-technical/plan.md) (depende de M2-001, M2-005, M2-016)
-- [ ] T034 [M2-018 Actualizar contacto del tutor](../features/018-actualizar-contacto-del-tutor/2-technical/plan.md) (depende de M2-005, M2-016)
+- [x] T027 [M2-012 Registrar ingreso a hospitalización](../features/012-registrar-ingreso-a-hospitalizacion/2-technical/plan.md) (depende de M2-002, M2-003) M2-012 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T028 [M2-016 Programar aviso de próxima vacuna](../features/016-programar-aviso-de-proxima-vacuna/2-technical/plan.md) M2-016 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T029 [M2-011 Cancelar citas de mascota inactiva](../features/011-cancelar-citas-de-mascota-inactiva/2-technical/plan.md) (depende de M2-007, M2-012, M2-016) M2-011 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T030 [M2-013 Consultar tablero de hospitalización](../features/013-consultar-tablero-de-hospitalizacion/2-technical/plan.md) (depende de M2-012) M2-013 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T031 [M2-014 Trasladar de jaula](../features/014-trasladar-de-jaula/2-technical/plan.md) (depende de M2-013) M2-014 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T032 [M2-015 Registrar alta hospitalaria](../features/015-registrar-alta-hospitalaria/2-technical/plan.md) (depende de M2-014) M2-015 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T033 [M2-017 Enviar recordatorios (citas y vacunas)](../features/017-enviar-recordatorios/2-technical/plan.md) (depende de M2-001, M2-005, M2-016) M2-017 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T034 [M2-018 Actualizar contacto del tutor](../features/018-actualizar-contacto-del-tutor/2-technical/plan.md) (depende de M2-005, M2-016) M2-018 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 
 **Checkpoint**: Flujos 2 y 5 de punta a punta.
 

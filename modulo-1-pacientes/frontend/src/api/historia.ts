@@ -1,10 +1,12 @@
 // Feature M1-013
 // Feature M1-014
+// Feature M2-009
 // Cliente de «Historia clínica»: la línea de tiempo de una mascota (`GET /api/mascotas/{id}/historia`,
 // solo lectura) y su ficha resumida (`GET /api/pacientes/{id}`, S-M1-01) para el encabezado. Las
 // fechas-hora llegan con el offset de la zona de la clínica; el peso, como texto decimal. M1-014: cada
 // atención trae sus adendas y `agregarAdenda` agrega una (`POST /api/atenciones/{id}/adendas`).
 import { peticion } from './http';
+import type { TipoDeAlerta } from './mascotas';
 
 export const TIPOS_DE_REGISTRO = ['ATENCION', 'VACUNA', 'RECETA', 'CONSENTIMIENTO'] as const;
 export type TipoDeRegistro = (typeof TIPOS_DE_REGISTRO)[number];
@@ -74,6 +76,7 @@ export interface FichaResumidaApi {
     numeroHistoria: string;
     nombre: string;
     estado: 'ACTIVA' | 'FALLECIDA';
+    alertas: { tipo: TipoDeAlerta; texto: string }[];
   };
 }
 

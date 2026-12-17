@@ -1,6 +1,6 @@
 // Feature BASE
 // Integración con PostgreSQL REAL (TEST_DATABASE_URL, con `prisma migrate deploy` ya aplicado):
-// outbox transaccional, relevo con SKIP LOCKED, inbox idempotente y consecutivos sin huecos.
+// En M0 solo se prueban los consecutivos sin huecos.
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { ProcesarEventoService } from '../../../src/application/services/procesar-evento.service';
@@ -28,8 +28,6 @@ const sobreAlta = () =>
 describeConBaseDeDatos('PostgreSQL: outbox, inbox y consecutivos', () => {
   let prisma: PrismaClient;
   let transaccion: TransaccionPrisma;
-  const outbox = new OutboxRepository(MODULO);
-  const eventos = (): EventoProcesadoRepository => new EventoProcesadoRepository(prisma);
 
   beforeAll(async () => {
     prisma = new PrismaClient({ datasources: { db: { url: TEST_DATABASE_URL } } });
@@ -41,16 +39,17 @@ describeConBaseDeDatos('PostgreSQL: outbox, inbox y consecutivos', () => {
   });
 
   beforeEach(async () => {
-    await prisma.$executeRawUnsafe(
-      'TRUNCATE outbox_evento, evento_procesado, contador_consecutivo',
-    );
+    await prisma.$executeRaw`TRUNCATE contador_consecutivo`;
   });
 
   afterAll(async () => {
     await prisma.$disconnect();
   });
 
-  describe('outbox', () => {
+  // M0 no publica eventos y su migración base no crea outbox_evento.
+  describe.skip('outbox', () => {
+    const outbox = new OutboxRepository(MODULO);
+
     it('el evento se guarda en la misma transacción que el cambio: si la transacción falla, no queda', async () => {
       await expect(
         transaccion.ejecutar(async (tx) => {
@@ -134,7 +133,9 @@ describeConBaseDeDatos('PostgreSQL: outbox, inbox y consecutivos', () => {
     });
   });
 
-  describe('inbox (evento_procesado)', () => {
+  // M0 no consume eventos y su migración base no crea evento_procesado.
+  describe.skip('inbox (evento_procesado)', () => {
+    const eventos = (): EventoProcesadoRepository => new EventoProcesadoRepository(prisma);
     const sobreRecibido = () => ({
       ...sobreAlta(),
       tipoEvento: 'ATENCION_FINALIZADA',

@@ -1,5 +1,7 @@
 // Feature BASE
+// Feature M2-012
 import {
+  configurarAgendaFrontUrl,
   EntornoInvalidoError,
   normalizarPem,
   parsearEntorno as parsearEntornoReal,
@@ -30,6 +32,29 @@ function problemasDe(env: Record<string, string>): string {
   }
   throw new Error('debía fallar');
 }
+
+// Feature M2-012
+describe('configurarAgendaFrontUrl', () => {
+  it('usa la dirección local por defecto', () => {
+    expect(configurarAgendaFrontUrl({})).toBe('http://localhost:5172');
+    expect(configurarAgendaFrontUrl({ AGENDA_FRONT_URL: ' ' })).toBe('http://localhost:5172');
+  });
+
+  it('acepta la dirección de Agenda con una ruta base', () => {
+    expect(configurarAgendaFrontUrl({ AGENDA_FRONT_URL: ' https://agenda.test/m2/ ' })).toBe(
+      'https://agenda.test/m2/',
+    );
+  });
+
+  it.each(['agenda', 'ftp://agenda.test', 'https://agenda.test/?a=1', 'http://agenda.test/#x'])(
+    'rechaza %s',
+    (url) => {
+      expect(() => configurarAgendaFrontUrl({ AGENDA_FRONT_URL: url })).toThrow(
+        'AGENDA_FRONT_URL debe ser una URL http(s) sin consulta ni fragmento',
+      );
+    },
+  );
+});
 
 describe('validación de variables de entorno', () => {
   it('con lo mínimo toma los valores por defecto del módulo', () => {

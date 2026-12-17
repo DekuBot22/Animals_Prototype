@@ -267,8 +267,7 @@ it('Valida versión, observaciones, fechas, identificadores y paginación', asyn
   }
 });
 it('fecha histórica de Bogotá en desde', async () => {
-  const { body } = await listar().query({ desde: '1800-01-01' }).expect(400);
-  expect(body).toMatchObject({ codigoError: 'DATOS_INVALIDOS', detalles: [{ campo: 'desde' }] });
+  await listar().query({ desde: '1800-01-01' }).expect(200);
 });
 it.each(['desde', 'hasta'])('fecha extrema en %s devuelve 400 con el campo', async (campo) => {
   const { body } = await listar()

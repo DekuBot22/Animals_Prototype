@@ -55,7 +55,7 @@
 | insumos[].unidad | string | Sí |  |
 | insumos[].facturable | boolean | Sí | Si es `false`, va incluido en el precio del servicio y M3 lo ignora |
 | insumos[].precioBase | decimal | Sí | Precio unitario de M4 al momento de registrarlo |
-| insumos[].categoriaImpuesto | enum | Sí |  |
+| insumos[].categoriaImpuesto | enum | Sí | `GENERAL`, `REDUCIDA`, `EXENTO`, `EXCLUIDO` |
 
 > **Decisión de diseño (por confirmar con el equipo)**: para productos con `manejaLote = false`, en `ATENCION_FINALIZADA` `insumos[]` y en `PRODUCTOS_DISPENSADOS` `items[]`, `loteId` y `codigoLote` van en `null`; para productos con `manejaLote = true` son obligatorios. Farmacia descuenta las unidades sin lote de su lote técnico «sin lote» de la sede. `VACUNA_APLICADA` no cambia (las vacunas siempre manejan lote).
 

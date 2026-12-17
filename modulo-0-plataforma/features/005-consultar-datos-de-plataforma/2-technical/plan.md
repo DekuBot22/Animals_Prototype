@@ -176,7 +176,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T003 [P] Modelo de dominio en `src/domain/model/usuarios/`: `ResumenUsuario` con sus invariantes (sin NestJS ni Prisma)
 - [x] T004 Puerto de entrada `ConsultarDatosDePlataformaUseCase` y puertos de salida
-- [ ] T005 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (los adaptadores ya existían de M0-003 y M0-004 y se agregó `listarPorRol` a `PrismaUsuarioRepository`, probado con un cliente falso; su prueba de integración de aislamiento está escrita en `test/integration/usuarios/consultar-datos-de-plataforma.repository.spec.ts` pero se omite sin `TEST_DATABASE_URL`: no se ejecutó contra PostgreSQL)
+- [x] T005 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (los adaptadores ya existían de M0-003 y M0-004 y se agregó `listarPorRol` a `PrismaUsuarioRepository`, probado con un cliente falso; su prueba de integración de aislamiento está escrita en `test/integration/usuarios/consultar-datos-de-plataforma.repository.spec.ts` pero se omite sin `TEST_DATABASE_URL`: no se ejecutó contra PostgreSQL) Cerrada por el orquestador el 16-dic-2026 con PostgreSQL (`pruebas-reales.ps1 -Modulos plataforma`: 7 suites, 63 pasan y 9 omitidas de outbox e inbox, que M0 no usa): `consultar-datos-de-plataforma.repository.spec.ts` (filtro de rol de `listarPorRol` y aislamiento).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -222,7 +222,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T017 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
 - [x] T018 Verificar NFR-001 — Rendimiento: la consulta responde de forma inmediata para quien la usa. — *técnico*: p95 < 200 ms (medido con acceso a datos en memoria: mide la capa HTTP y el caso de uso; contra PostgreSQL no se midió)
-- [ ] T019 Verificar NFR-002 — Aislamiento por clínica: cada clínica solo ve sus propios datos. — *técnico*: comprobado con prueba de integración (el aislamiento está comprobado con pruebas e2e y unitarias en memoria y con el verificador de filtro por clínica; la prueba de integración con PostgreSQL está escrita pero no se ejecutó)
+- [x] T019 Verificar NFR-002 — Aislamiento por clínica: cada clínica solo ve sus propios datos. — *técnico*: comprobado con prueba de integración (el aislamiento está comprobado con pruebas e2e y unitarias en memoria y con el verificador de filtro por clínica; la prueba de integración con PostgreSQL está escrita pero no se ejecutó) Cerrada por el orquestador el 16-dic-2026 con PostgreSQL (`pruebas-reales.ps1 -Modulos plataforma`: 7 suites, 63 pasan y 9 omitidas de outbox e inbox, que M0 no usa): `consultar-datos-de-plataforma.repository.spec.ts` («Otra clínica (SC-002)»).
 - [x] T020 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
 - [x] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-005-consultar-datos-de-plataforma.md` con `docs/test-case-template.md`
 - [x] T022 Revisar la marca `// Feature M0-005` en todos los archivos y que `npm test` y `npm run lint` pasen

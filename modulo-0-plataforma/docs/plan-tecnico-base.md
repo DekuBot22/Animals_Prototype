@@ -214,10 +214,10 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 1: Setup (Infraestructura Compartida)
 
-- [ ] T001 Crear la carpeta `modulo-0-plataforma` dentro del repositorio (ramas `main` y `develop` del repositorio) con su `package.json`; los documentos comunes y las plantillas están en `docs/` de la raíz (la ejecuta el usuario)
+- [x] T001 Crear la carpeta `modulo-0-plataforma` dentro del repositorio (ramas `main` y `develop` del repositorio) con su `package.json`; los documentos comunes y las plantillas están en `docs/` de la raíz (la ejecuta el usuario) Comprobado por el orquestador el 16-dic-2026: la carpeta y su `package.json` existen, y el repositorio tiene `main` y `develop` (locales y en `origin`).
 - [x] T002 [P] Scaffolding NestJS 10 con la estructura de [Project Structure](#project-structure) y el frontend React + Vite en `frontend/` (puerto 5170)
 - [x] T003 [P] ESLint + Prettier, `tsconfig` estricto y scripts `start:dev`, `test`, `test:e2e`, `lint`
-- [ ] T004 [P] Levantar el `docker-compose.yml` de la raíz con `docker compose up -d --wait` (PostgreSQL con las cinco bases, RabbitMQ y Mailpit) y crear `.env.example` con las variables de arriba (`.env.example` listo con todas las variables; levantar `docker compose up -d --wait` lo ejecuta el usuario)
+- [x] T004 [P] Levantar el `docker-compose.yml` de la raíz con `docker compose up -d --wait` (PostgreSQL con las cinco bases, RabbitMQ y Mailpit) y crear `.env.example` con las variables de arriba (`.env.example` listo con todas las variables; levantar `docker compose up -d --wait` lo ejecuta el usuario) Cerrada por el orquestador el 16-dic-2026 con PostgreSQL (`pruebas-reales.ps1 -Modulos plataforma`: 7 suites, 63 pasan y 9 omitidas de outbox e inbox, que M0 no usa): el script levanta `docker compose up -d --wait` y crea las bases.
 
 ---
 
@@ -230,7 +230,7 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 - [x] T007 Contexto de petición con `clinicaId`, `usuarioId`, `roles`, `sedes`, `zonaHoraria` y `correlacionId` (generado si no llega `X-Correlacion-Id`)
 - [x] T008 [P] `ErrorApi` y `ExceptionFilter` global: errores de dominio tipados → 400 (datos inválidos o faltantes), 401 (sin token, token inválido o credenciales/usuario no válidos), 403 (rol o sede no permitidos), 404 (recurso inexistente en la clínica), 409 (conflicto con el estado actual, incluida `VERSION_EN_CONFLICTO`); fallas de dependencia → 424 (el módulo consultado no respondió a tiempo, respondió 5xx o su circuito está abierto); el resto → 422 `ERROR_INESPERADO`; nunca 5xx
 - [x] T009 [P] Prisma: `PrismaService`, `prisma/schema.prisma`, Prisma Migrate y helper de transacciones; middleware de prueba que verifica el filtro por `clinica_id`
-- [ ] T010 Migración base con `clinica`, `sede`, `usuario`, `usuario_sede` (migración `prisma/migrations/20261126000000_base` escrita; pendiente de aplicarla y probarla en PostgreSQL real, ver `test/integration/identidad/`)
+- [x] T010 Migración base con `clinica`, `sede`, `usuario`, `usuario_sede` (migración `prisma/migrations/20261126000000_base` escrita; pendiente de aplicarla y probarla en PostgreSQL real, ver `test/integration/identidad/`) Cerrada por el orquestador el 16-dic-2026 con PostgreSQL (`pruebas-reales.ps1 -Modulos plataforma`: 7 suites, 63 pasan y 9 omitidas de outbox e inbox, que M0 no usa): la migración base se aplica y sus restricciones las ejercen las pruebas de integración.
 - [x] T011 [P] Health checks (`@nestjs/terminus`) de base de datos; OpenAPI en `/docs`
 - [x] T012 [P] Pruebas de arquitectura en `test/architecture/` (reglas 1 a 5 y marca `Feature MN-NNN`)
 - [x] T013 [P] Frontend base: SSO con M0 (`sso.ts`), barra superior con sede activa (`GET /api/sedes` de M0), cliente HTTP con `X-Sede-Id` y manejo de `ErrorApi` (la barra de sede activa se completó con M0-005: `frontend/src/components/layout/SedeActiva.tsx`, en la barra lateral de M0)
@@ -241,11 +241,11 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 3: Fase global 0 — Repos, entorno local, plataforma técnica de cada servicio (auth, errores, Prisma, RabbitMQ, outbox, inbox) y M0
 
-- [ ] T014 [M0-001 Iniciar sesión](../features/001-iniciar-sesion/2-technical/plan.md) (M0-001 lista salvo T001, T002, T010 y T018 del plan de la feature)
-- [ ] T015 [M0-002 Registrar clínica y suscripción](../features/002-registrar-clinica-y-suscripcion/2-technical/plan.md) (depende de M0-001) (M0-002 lista salvo T001 y T006 del plan de la feature; ninguna tarea pendiente de la base se completó con ella)
-- [ ] T016 [M0-003 Gestionar sedes y datos de la clínica](../features/003-gestionar-sedes-y-datos-de-la-clinica/2-technical/plan.md) (depende de M0-002) (M0-003 lista salvo T001 y T006 del plan de la feature; ninguna tarea pendiente de la base se completó con ella)
-- [ ] T017 [M0-004 Gestionar usuarios y roles](../features/004-gestionar-usuarios-y-roles/2-technical/plan.md) (depende de M0-003) (M0-004 lista salvo T001 y T006 del plan de la feature; ninguna tarea pendiente de la base se completó con ella)
-- [ ] T018 [M0-005 Consultar datos de plataforma](../features/005-consultar-datos-de-plataforma/2-technical/plan.md) (depende de M0-004) (pendiente)
+- [x] T014 [M0-001 Iniciar sesión](../features/001-iniciar-sesion/2-technical/plan.md) (M0-001 lista salvo T001, T002, T010 y T018 del plan de la feature) M0-001 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T015 [M0-002 Registrar clínica y suscripción](../features/002-registrar-clinica-y-suscripcion/2-technical/plan.md) (depende de M0-001) (M0-002 lista salvo T001 y T006 del plan de la feature; ninguna tarea pendiente de la base se completó con ella) M0-002 completa salvo T001, que no aplica (pendiente 18); T006 pasó con PostgreSQL. Cerrada por el orquestador el 16-dic-2026.
+- [x] T016 [M0-003 Gestionar sedes y datos de la clínica](../features/003-gestionar-sedes-y-datos-de-la-clinica/2-technical/plan.md) (depende de M0-002) (M0-003 lista salvo T001 y T006 del plan de la feature; ninguna tarea pendiente de la base se completó con ella) M0-003 completa salvo T001, que no aplica (pendiente 18); T006 pasó con PostgreSQL. Cerrada por el orquestador el 16-dic-2026.
+- [x] T017 [M0-004 Gestionar usuarios y roles](../features/004-gestionar-usuarios-y-roles/2-technical/plan.md) (depende de M0-003) (M0-004 lista salvo T001 y T006 del plan de la feature; ninguna tarea pendiente de la base se completó con ella) M0-004 completa salvo T001, que no aplica (pendiente 18); T006 pasó con PostgreSQL. Cerrada por el orquestador el 16-dic-2026.
+- [x] T018 [M0-005 Consultar datos de plataforma](../features/005-consultar-datos-de-plataforma/2-technical/plan.md) (depende de M0-004) (pendiente) M0-005 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 
 **Checkpoint**: Login único y token aceptado por los cinco servicios.
 

@@ -336,16 +336,25 @@ it('Máximo 31 días: 31 fechas locales incluidas pasan y 32 se rechazan', async
   ).toMatchObject(invalido);
 });
 
-it.each([
-  ['desde', '1800-01-01', '1800-01-02'],
-  ['hasta', '9999-12-30', '9999-12-31'],
-])('Fechas extremas de la agenda: %s devuelve 400 DATOS_INVALIDOS', async (campo, desde, hasta) => {
-  const { body } = await lista({ desde, hasta }).expect(400);
-  expect(body).toMatchObject({
-    ...invalido,
-    detalles: [expect.objectContaining({ campo, problema: expect.any(String) })],
-  });
+it('Acepta desde el 1800-01-01 en la agenda de Bogotá', async () => {
+  const { body } = await lista({ desde: '1800-01-01', hasta: '1800-01-02' }).expect(200);
+  expect(body.items).toEqual([]);
 });
+
+it.each([
+  ['desde', '2011-12-30', '2011-12-31', 'Pacific/Apia'],
+  ['hasta', '9999-12-30', '9999-12-31', 'America/Bogota'],
+])(
+  'Fechas extremas de la agenda: %s devuelve 400 DATOS_INVALIDOS',
+  async (campo, desde, hasta, zonaHoraria) => {
+    const autorizacion = `Bearer ${firmarToken(par, claimsBase({ zonaHoraria }))}`;
+    const { body } = await lista({ desde, hasta }, autorizacion).expect(400);
+    expect(body).toMatchObject({
+      ...invalido,
+      detalles: [expect.objectContaining({ campo, problema: expect.any(String) })],
+    });
+  },
+);
 
 it('Horas en la zona de la clínica: incluye las 20:00 locales aunque en UTC ya sea el día siguiente', async () => {
   const apertura = sembrar({ inicio: fechaCita('00:00') });

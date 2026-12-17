@@ -1,3 +1,4 @@
+<!-- Feature M0-002 -->
 # Implementación: Registrar clínica y suscripción (M0-002)
 
 **Spec**: [registrar_clinica_y_suscripcion.md](../1-functional/registrar_clinica_y_suscripcion.md)
@@ -148,6 +149,14 @@ Para dos reglas críticas se rompió la regla a propósito, se corrió la prueba
 | Límite de sedes del plan Básico | `BASICO: { sedes: 5, … }` en `plan-suscripcion.ts` (en vez de 2) | 4 unitarias de dominio, 1 unitaria del caso de uso («Bajar de plan con exceso de sedes») y 1 e2e con el mismo nombre | Detectada; código restaurado |
 | Solo el superadministrador administra clínicas | Comentado `@Roles('SUPERADMIN')` en el controller | 2 e2e: «solo el superadministrador registra…» y «las demás rutas de /admin/clinicas…» | Detectada; código restaurado |
 
+### Ruptura de NFR-002 pendiente de PostgreSQL
+
+En `clinicas.repository.spec.ts` el servicio de registro usa `HasheadorBcrypt`. El caso «registrar crea clínica, sede y administrador vinculado a la sede, con el autor y la hora de la base» lee el hash guardado, comprueba que no contiene la contraseña temporal y exige que `comparar(contrasenaTemporal, usuario.contrasenaHash)` devuelva `true`.
+
+Con `TEST_DATABASE_URL` de pruebas y las migraciones aplicadas, ejecutar `npx jest test/integration/clinicas/clinicas.repository.spec.ts --runInBand -t "registrar crea clínica"`. En `registrar-clinica-y-suscripcion.service.ts`, sustituir temporalmente `contrasenaHash: await this.hasheador.hashear(contrasenaTemporal)` por `contrasenaHash: contrasenaTemporal`. Al repetir el caso debe fallar `not.toContain`. Restaurar el archivo, verificar su SHA-256 y repetir el caso en verde.
+
+Hecha por el orquestador el 16-dic-2026 con PostgreSQL (`plataforma_test`): con la contraseña en claro falla `not.toContain` (1 fallida); restaurado, el caso pasa (1 de 1). SHA-256 original `c57432e207a40167c797f7f88901c5c9393343d16fb670cf661f5c0ee48c017c`, alterado `58cd74d1005775f5b799fd17054d829e58f6ce3d401735cf9628e89bab668c08` y restaurado `c57432e207a40167c797f7f88901c5c9393343d16fb670cf661f5c0ee48c017c`. Pruebas reales de M0: 63 pasan y 9 se omiten (outbox e inbox, que M0 no usa), de 72.
+
 ---
 
 ## 4. Trazabilidad: requisito, código y prueba
@@ -164,7 +173,7 @@ Para dos reglas críticas se rompió la regla a propósito, se corrió la prueba
 | BR-001 Nace activa, con sede y administrador | `Clinica.registrar` y el registro atómico | e2e «Registro completo» (`estado: ACTIVA`, 1 sede, 1 usuario) |
 | BR-002 Límites al crear sedes o usuarios | Los límites viven en `LIMITES_PLAN` y `asegurarQueCabeEnPlan`; los usarán M0-003 y M0-004 | (esas features) |
 | NFR-001 Atomicidad | Una sola transacción | e2e «NFR-001…»; unitaria «NFR-001…»; integración |
-| NFR-002 Contraseña temporal no en claro ni se vuelve a mostrar | Solo el hash va a la base; la respuesta del registro es la única que la lleva; sin logs | e2e «NFR-002…»; arquitectura «NFR-002: sin logs» |
+| NFR-002 Contraseña temporal no en claro ni se vuelve a mostrar | Solo el hash va a la base; la respuesta del registro es la única que la lleva; sin logs | e2e «NFR-002…», arquitectura «NFR-002: sin logs» e integración «registrar crea clínica…» con bcrypt |
 | SC-001 Administrador inicia sesión | Registro + inicio de sesión de M0-001 | e2e «SC-001…» (1 y 5 registros) |
 | SC-002 Duplicados sin datos a medias | Transacción | e2e «SC-002…» (10 intentos) |
 | SC-003 Clínica suspendida rechazada al iniciar sesión | `Usuario.asegurarQuePuedeIngresar` (M0-001) | e2e «SC-003…» (6 usuarios) |

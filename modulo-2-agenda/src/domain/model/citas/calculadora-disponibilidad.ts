@@ -35,8 +35,11 @@ export class CalculadoraDisponibilidad {
     ahora: Date,
   ): EspacioDisponible[] {
     const candidatos: Rango[] = [];
+    // Contar desde la medianoche local conserva los segundos del desplazamiento histórico.
+    const origen = dia.inicio.getTime();
+    const transcurridos = Math.max(0, Math.ceil((ahora.getTime() - origen) / MINUTO_MS));
     for (
-      let t = Math.max(dia.inicio.getTime(), Math.ceil(ahora.getTime() / MINUTO_MS) * MINUTO_MS);
+      let t = origen + transcurridos * MINUTO_MS;
       t + duracionMin * MINUTO_MS <= dia.fin.getTime();
       t += MINUTO_MS
     ) {

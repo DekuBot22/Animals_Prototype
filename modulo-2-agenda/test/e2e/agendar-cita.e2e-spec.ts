@@ -180,16 +180,18 @@ function urgencia(
   return sede ? peticion.set('X-Sede-Id', sede) : peticion;
 }
 
-it.each(['1800-01-01', '9999-12-31'])(
-  'Fechas extremas de disponibilidad: %s devuelve 400 DATOS_INVALIDOS en fecha',
-  async (fecha) => {
-    const { body } = await disponibilidad({ ...consulta, fecha }).expect(400);
-    expect(body).toMatchObject({
-      ...invalido,
-      detalles: [expect.objectContaining({ campo: 'fecha', problema: expect.any(String) })],
-    });
-  },
-);
+it('Acepta el 1800-01-01 en la disponibilidad de Bogotá sin ofrecer espacios pasados', async () => {
+  const { body } = await disponibilidad({ ...consulta, fecha: '1800-01-01' }).expect(200);
+  expect(body.espacios).toEqual([]);
+});
+
+it('Fechas extremas de disponibilidad: 9999-12-31 devuelve 400 DATOS_INVALIDOS en fecha', async () => {
+  const { body } = await disponibilidad({ ...consulta, fecha: '9999-12-31' }).expect(400);
+  expect(body).toMatchObject({
+    ...invalido,
+    detalles: [expect.objectContaining({ campo: 'fecha', problema: expect.any(String) })],
+  });
+});
 
 it('Fecha histórica al agendar: devuelve 400 DATOS_INVALIDOS en inicio', async () => {
   const { body } = await reservar({ ...solicitud, inicio: '1800-01-01T10:00:00-05:00' }).expect(

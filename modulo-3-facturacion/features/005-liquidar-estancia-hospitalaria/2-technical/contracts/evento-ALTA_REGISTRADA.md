@@ -35,7 +35,7 @@
 | noches[].jaulaCodigo | string | Sí |  |
 | noches[].area | enum | Sí | `GENERAL`, `AISLAMIENTO`, `UCI` |
 | noches[].tarifaNoche | decimal | Sí | Tarifa congelada del tramo |
-| noches[].categoriaImpuesto | enum | Sí |  |
+| noches[].categoriaImpuesto | enum | Sí | `GENERAL`, `REDUCIDA`, `EXENTO`, `EXCLUIDO` |
 
 ### Ejemplo (sobre completo)
 

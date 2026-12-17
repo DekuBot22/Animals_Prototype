@@ -7,8 +7,13 @@ import {
   rangoDelDia,
 } from '../../../src/domain/model/citas/calculadora-disponibilidad';
 import { citaProgramada, rangoDeCita } from '../../../src/domain/model/citas/cita';
+import { validarInicioCita } from '../../../src/domain/model/citas/inicio-cita';
 import { ValidadorEspacioCita } from '../../../src/domain/model/citas/validador-espacio-cita';
-import type { AgendaGuardada } from '../../../src/domain/model/horarios/agenda-veterinario';
+import {
+  horarioCubre,
+  type AgendaGuardada,
+} from '../../../src/domain/model/horarios/agenda-veterinario';
+import { fechaConOffset } from '../../../src/domain/model/shared/fechas';
 import type { ContextoPeticionPort } from '../../../src/domain/ports/out/contexto-peticion.port';
 import type { TransaccionPort } from '../../../src/domain/ports/out/transaccion.port';
 import { CitasEnMemoria, fechaCita, FECHA_CITA, transaccionEnMemoria } from '../../support/citas';
@@ -26,6 +31,27 @@ const agenda: AgendaGuardada = {
 };
 const citaDeDiez = cita({ inicio: fechaCita('10:00'), fin: fechaCita('10:30') });
 const fecha = rangoDelDia(FECHA_CITA, zona);
+
+it('conserva los cuartos de hora locales cuando el día ya empezó y el offset tiene segundos', () => {
+  const [primero] = CalculadoraDisponibilidad.calcular(
+    [{ agenda, bloqueos: [], citas: [] }],
+    SEDE_1,
+    rangoDelDia('1900-01-01', zona),
+    zona,
+    30,
+    new Date('1900-01-01T12:56:17Z'),
+  );
+  const inicio = new Date('1900-01-01T13:11:16Z');
+  expect(primero?.inicio).toEqual(inicio);
+  expect(validarInicioCita(fechaConOffset(inicio, zona), zona)).toEqual(inicio);
+});
+
+it('acepta el fin de franja a medianoche aunque el offset ISO redondeado indique el día anterior', () => {
+  // París en 1900 tenía un desplazamiento de +00:09:21.
+  const franja = { ...FRANJA, horaInicio: '23:00', horaFin: '24:00' };
+  const rango = rangoDeCita(new Date('1900-01-01T23:35:39Z'), 15);
+  expect(horarioCubre([franja], SEDE_1, rango, 'Europe/Paris')).toBe(true);
+});
 
 it('Solo las citas programadas activas quitan espacios, incluidas las EN_SALA y EN_ATENCION', () => {
   const ahora = fechaCita('10:00');
@@ -134,11 +160,9 @@ it('Valida el campo de las fechas extremas en disponibilidad y alta', async () =
     codigo: 'DATOS_INVALIDOS',
     detalles: [expect.objectContaining({ campo })],
   });
-  for (const fecha of ['1800-01-01', '9999-12-31']) {
-    await expect(servicio.disponibilidad({ servicioId: SERVICIO_ID, fecha })).rejects.toMatchObject(
-      errorDe('fecha'),
-    );
-  }
+  await expect(
+    servicio.disponibilidad({ servicioId: SERVICIO_ID, fecha: '9999-12-31' }),
+  ).rejects.toMatchObject(errorDe('fecha'));
   await expect(
     servicio.agendar({
       mascotaId: MASCOTA_ID,
@@ -149,6 +173,11 @@ it('Valida el campo de las fechas extremas en disponibilidad y alta', async () =
   ).rejects.toMatchObject(errorDe('inicio'));
   expect(pacientes.obtenerServicio).not.toHaveBeenCalled();
   expect(pacientes.obtenerFicha).not.toHaveBeenCalled();
+
+  pacientes.obtenerServicio.mockResolvedValue({ ...SERVICIO_AGENDA, agendable: true });
+  await expect(
+    servicio.disponibilidad({ servicioId: SERVICIO_ID, fecha: '1800-01-01' }),
+  ).resolves.toMatchObject({ espacios: [] });
 });
 
 it.each([

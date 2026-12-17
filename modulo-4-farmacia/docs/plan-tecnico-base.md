@@ -217,10 +217,10 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 1: Setup (Infraestructura Compartida)
 
-- [ ] T001 Crear la carpeta `modulo-4-farmacia` dentro del repositorio (ramas `main` y `develop` del repositorio) con su `package.json`; los documentos comunes y las plantillas están en `docs/` de la raíz (la ejecuta el usuario)
+- [x] T001 Crear la carpeta `modulo-4-farmacia` dentro del repositorio (ramas `main` y `develop` del repositorio) con su `package.json`; los documentos comunes y las plantillas están en `docs/` de la raíz (la ejecuta el usuario) Comprobado por el orquestador el 16-dic-2026: la carpeta y su `package.json` existen, y el repositorio tiene `main` y `develop` (locales y en `origin`).
 - [x] T002 [P] Scaffolding NestJS 10 con la estructura de [Project Structure](#project-structure) y el frontend React + Vite en `frontend/` (puerto 5174)
 - [x] T003 [P] ESLint + Prettier, `tsconfig` estricto y scripts `start:dev`, `test`, `test:e2e`, `lint`
-- [ ] T004 [P] Levantar el `docker-compose.yml` de la raíz con `docker compose up -d --wait` (PostgreSQL con las cinco bases, RabbitMQ y Mailpit) y crear `.env.example` con las variables de arriba (la ejecuta el usuario)
+- [x] T004 [P] Levantar el `docker-compose.yml` de la raíz con `docker compose up -d --wait` (PostgreSQL con las cinco bases, RabbitMQ y Mailpit) y crear `.env.example` con las variables de arriba (la ejecuta el usuario) Cerrada por el orquestador el 16-dic-2026: `pruebas-reales.ps1` levanta `docker compose up -d --wait` y crea las bases; `.env.example` existe en los cinco módulos.
 
 ---
 
@@ -246,12 +246,12 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 3: Fase global 1 — Catálogos, datos maestros y servicios REST
 
-- [ ] T016 [M4-001 Gestionar proveedores](../features/001-gestionar-proveedores/2-technical/plan.md)
-- [ ] T017 [M4-002 Gestionar productos](../features/002-gestionar-productos/2-technical/plan.md) (depende de M4-001)
-- [ ] T018 [M4-003 Registrar entrada de mercancía](../features/003-registrar-entrada-de-mercancia/2-technical/plan.md) (depende de M4-001, M4-002)
-- [ ] T019 [M4-004 Consultar existencias y kardex](../features/004-consultar-existencias-y-kardex/2-technical/plan.md) (depende de M4-003)
-- [ ] T020 [M4-005 Registrar ajuste de inventario](../features/005-registrar-ajuste-de-inventario/2-technical/plan.md) (depende de M4-004)
-- [ ] T021 [M4-006 Consultar productos y existencias](../features/006-consultar-productos-y-existencias/2-technical/plan.md) (depende de M4-004)
+- [x] T016 [M4-001 Gestionar proveedores](../features/001-gestionar-proveedores/2-technical/plan.md) M4-001 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T017 [M4-002 Gestionar productos](../features/002-gestionar-productos/2-technical/plan.md) (depende de M4-001) M4-002 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T018 [M4-003 Registrar entrada de mercancía](../features/003-registrar-entrada-de-mercancia/2-technical/plan.md) (depende de M4-001, M4-002) M4-003 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T019 [M4-004 Consultar existencias y kardex](../features/004-consultar-existencias-y-kardex/2-technical/plan.md) (depende de M4-003) M4-004 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T020 [M4-005 Registrar ajuste de inventario](../features/005-registrar-ajuste-de-inventario/2-technical/plan.md) (depende de M4-004) M4-005 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
+- [x] T021 [M4-006 Consultar productos y existencias](../features/006-consultar-productos-y-existencias/2-technical/plan.md) (depende de M4-004) M4-006 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 
 **Checkpoint**: Cada módulo administra sus catálogos y expone sus servicios REST.
 
@@ -261,7 +261,7 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 - [ ] T022 [M4-007 Descontar insumos aplicados](../features/007-descontar-insumos-aplicados/2-technical/plan.md) (depende de M4-003)
 - [ ] T023 [M4-008 Registrar receta por dispensar](../features/008-registrar-receta-por-dispensar/2-technical/plan.md)
-- [ ] T024 [M4-009 Dispensar receta](../features/009-dispensar-receta/2-technical/plan.md) (depende de M4-008, M4-003)
+- [x] T024 [M4-009 Dispensar receta](../features/009-dispensar-receta/2-technical/plan.md) (depende de M4-008, M4-003) M4-009 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 - [ ] T025 [M4-010 Descontar productos vendidos](../features/010-descontar-productos-vendidos/2-technical/plan.md) (depende de M4-009)
 
 **Checkpoint**: Flujos 1, 3 y 4 de punta a punta.
@@ -270,7 +270,7 @@ Las reglas 1 a 9 de arquitectura, la comunicación entre módulos, los errores y
 
 ## Phase 5: Fase global 3 — Hospitalización, recordatorios, contacto del tutor y cierre
 
-- [ ] T026 [M4-011 Consultar alertas de stock y vencimiento](../features/011-consultar-alertas-de-stock-y-vencimiento/2-technical/plan.md) (depende de M4-004, M4-002)
+- [x] T026 [M4-011 Consultar alertas de stock y vencimiento](../features/011-consultar-alertas-de-stock-y-vencimiento/2-technical/plan.md) (depende de M4-004, M4-002) M4-011 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 - [ ] T027 [M4-012 Generar orden de compra](../features/012-generar-orden-de-compra/2-technical/plan.md) (depende de M4-003, M4-011)
 
 **Checkpoint**: Flujos 2 y 5 de punta a punta.

@@ -259,7 +259,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
 - [x] T019 Cubrir con prueba y código: La hora de ingreso la fija el servidor.
-- [ ] T020 Cubrir con prueba y código: Desde una atención de M1 se puede ir directo a la pantalla de ingreso, con la mascota y la atención ya elegidas. — *técnico*: enlace `/hospitalizacion/ingreso?mascotaId=…&atencionId=…`. La ruta y la atención precargada pasan en Vitest. El enlace de salida queda pendiente de una spec de M1.
+- [x] T020 Cubrir con prueba y código: Desde una atención de M1 se puede ir directo a la pantalla de ingreso, con la mascota y la atención ya elegidas. — *técnico*: enlace `/hospitalizacion/ingreso?mascotaId=…&atencionId=…`. La ruta y la atención precargada pasan en Vitest. El botón «Hospitalizar» de M1 (solo `VETERINARIO`, con `urlIngresoHospitalizacion` y `AGENDA_FRONT_URL`) pasa en la e2e de M1 y en Vitest de M1 (`IngresoYAlertasDeAtencion.test.tsx`, 232 de 232 en el PC del orquestador el 16-dic). Pendiente 12.
 - [x] T021 Cubrir con prueba y código: El tutor copiado al ingresar es a quien se cobra la estancia, aunque la mascota cambie de tutor durante ella.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.

@@ -97,11 +97,12 @@ Las dos primeras rupturas fallaron en Jest. Para las dos últimas se montaron lo
 
 ## Corrección de fechas de M3-010
 
-En `facturar-cuenta.service.ts` el filtro rechaza 9999-12-31 tanto en desde como en hasta porque el día siguiente excede cuatro cifras. La e2e exige 400 DATOS_INVALIDOS con el campo afectado. Al retirar la condición recibió 200 para desde y 422 para hasta.
+En `facturar-cuenta.service.ts` el filtro rechaza 9999-12-31 tanto en desde como en hasta porque el día siguiente excede cuatro cifras. La e2e exige 400 DATOS_INVALIDOS con el campo afectado. Las dos rupturas se repitieron en el cálculo compartido de los límites.
 
 | Ruptura detectada | SHA-256 original | SHA-256 alterado | SHA-256 restaurado |
 |---|---|---|---|
-| Permitir la fecha extrema en facturas | `6468b9ecf38c6c7a227c74ea15b19e4c2e08878d0e82ee81cc1f301a34cafa2f` | `59e0d01386b8e5d33c1e397f9ff37a67c3530839d8ec2e8ffbf874c8f55ce603` | `6468b9ecf38c6c7a227c74ea15b19e4c2e08878d0e82ee81cc1f301a34cafa2f` |
+| Quitar el rechazo de 9999-12-31 en `limite-fecha.ts`. En facturas falló «fecha extrema en desde» con 200. `hasta` conservó el 400 al calcular el día siguiente. | `3BBEA0D717375F0C37F81AFA34DFA021CF9520AF9D5F6DC952C8227937D2C4C8` | `959C31FB2F196D4F36E1BC220F34E5C4CC8B3CCEE7502F473F26387EE3EFED4D` | `3BBEA0D717375F0C37F81AFA34DFA021CF9520AF9D5F6DC952C8227937D2C4C8` |
+| Permitir la fecha extrema en facturas devolviendo el inicio de 9999-12-31 para ambos límites en `limite-fecha.ts`. Fallaron «fecha extrema en desde» y «fecha extrema en hasta» con 200 en lugar de 400. | `3BBEA0D717375F0C37F81AFA34DFA021CF9520AF9D5F6DC952C8227937D2C4C8` | `A5189ED7D488636496086BE8152714E427746540C5BDE2822BC58BFCA55B3A6F` | `3BBEA0D717375F0C37F81AFA34DFA021CF9520AF9D5F6DC952C8227937D2C4C8` |
 
 <!-- Feature M3-008 -->
 ### Uso de la emisión por M3-008
@@ -112,7 +113,7 @@ En `facturar-cuenta.service.ts` el filtro rechaza 9999-12-31 tanto en desde como
 <!-- Feature M3-012 -->
 ## Búsqueda, emisión y cobro
 
-El filtro de `facturar-cuenta.service.ts` usa `limiteFecha` para obtener el inicio local y el fin exclusivo. Ante un RangeError responde 400 DATOS_INVALIDOS con el campo correspondiente, también para fechas históricas de Bogotá. La emisión directa desde mostrador admite tutor nulo y mantiene la validación de cuentas.
+El filtro de `facturar-cuenta.service.ts` usa `limiteFecha` para obtener el inicio local y el fin exclusivo. Si no puede calcular el límite, responde 400 DATOS_INVALIDOS con el campo correspondiente. En Bogotá admite 1800-01-01 en `desde`. La emisión directa desde mostrador admite tutor nulo y mantiene la validación de cuentas.
 
 El detalle usa el puerto de pagos registrado en `facturas.module.ts` y la misma transformación del historial que GET /api/facturas/{id}/pagos. Devuelve los movimientos por fecha e identificador y una lista vacía si no hay ninguno. `VistaFactura.tsx` enlaza a «Cobrar» solo para CAJERO con factura EMITIDA y saldo positivo. Ver [M3-012](../../012-registrar-pago/3-implementation/implementacion.md).
 

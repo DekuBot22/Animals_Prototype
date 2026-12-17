@@ -223,7 +223,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T003 [P] Modelo de dominio en `src/domain/model/clinicas/`: `Sede` con sus invariantes (sin NestJS ni Prisma)
 - [x] T004 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `SEDE_NO_ENCONTRADA` → 404, `SEDE_DUPLICADA` → 409, `USUARIO_SIN_SEDES` → 409. Reutiliza `LIMITE_PLAN_ALCANZADO` (M0-002), `ZONA_HORARIA_INVALIDA` (M0-002)
 - [x] T005 Puerto de entrada `GestionarSedesYDatosDeLaClinicaUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (`PrismaSedeRepository` hecho y probado con un cliente falso; su prueba de integración está escrita, pero se omite sin `TEST_DATABASE_URL`: no se ejecutó contra PostgreSQL)
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (`PrismaSedeRepository` hecho y probado con un cliente falso; su prueba de integración está escrita, pero se omite sin `TEST_DATABASE_URL`: no se ejecutó contra PostgreSQL) Cerrada por el orquestador el 16-dic-2026 con PostgreSQL (`pruebas-reales.ps1 -Modulos plataforma`: 7 suites, 63 pasan y 9 omitidas de outbox e inbox, que M0 no usa): `sedes.repository.spec.ts` («aislamiento: un administrador lista, lee y edita solo su clínica»).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 

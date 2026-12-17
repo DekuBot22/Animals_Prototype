@@ -1,5 +1,6 @@
 // Feature M1-009
 // Feature M1-011
+// Feature M2-012
 // Caso de uso «Registrar atención clínica» (US1 a US3, FR-001 a FR-008). La clínica, la sede activa y
 // el veterinario salen siempre del token y de `X-Sede-Id`. Solo el autor edita, finaliza o descarta su
 // borrador (FR-003, FR-007); una finalizada no cambia (FR-006). Descartar no publica ningún aviso;
@@ -49,6 +50,7 @@ export class RegistrarAtencionClinicaService implements RegistrarAtencionClinica
     private readonly generadorId: GeneradorIdPort,
     private readonly finalizador: FinalizarAtencionService,
     private readonly reloj: RelojPort,
+    private readonly agendaFrontUrl: string,
     // M1-011: lo que las extensiones (receta, consentimientos, adendas) agregan al detalle.
     private readonly extensiones?: ExtensionesFinalizacionAtencionPort,
   ) {}
@@ -119,8 +121,11 @@ export class RegistrarAtencionClinicaService implements RegistrarAtencionClinica
     for (const complemento of this.extensiones?.complementosDeDetalle() ?? []) {
       complementos[complemento.campo] = await complemento.cargar(clinicaId, atencion.id, actor);
     }
+    const parametros = new URLSearchParams({ mascotaId: mascota.id, atencionId: atencion.id });
     return {
       ...complementos,
+      urlIngresoHospitalizacion:
+        this.agendaFrontUrl.replace(/\/+$/, '') + '/hospitalizacion/ingreso?' + parametros,
       atencionId: atencion.id,
       tipo: atencion.tipo,
       estado: atencion.estado,

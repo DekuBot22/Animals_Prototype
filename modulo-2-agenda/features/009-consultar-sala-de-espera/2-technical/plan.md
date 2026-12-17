@@ -230,7 +230,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T017 Cubrir con prueba y código: La lista se actualiza cada 25 segundos.
 - [x] T018 Cubrir con prueba y código: Cualquier veterinario de la sede puede tomar una cita asignada a otro; queda registrado quién la atiende.
 - [x] T019 Cubrir con prueba y código: Una cita `EN_ATENCION` sigue así hasta que llega `ATENCION_FINALIZADA` (M2-010) o se devuelve a la sala. Verificadas la permanencia en la lista, la devolución y las restricciones a otras acciones manuales. El cierre por evento lo verificó la integración «Cierre» de M2-010 en PostgreSQL y RabbitMQ el 12-dic.
-- [ ] T020 Cubrir con prueba y código: Las alertas que se muestran son las copiadas al agendar; la atención en M1 muestra las vigentes. La copia en M2 está verificada en la API y en pantalla. La comprobación de las alertas vigentes en la aplicación M1 requiere abrirla.
+- [x] T020 Cubrir con prueba y código: Las alertas que se muestran son las copiadas al agendar; la atención en M1 muestra las vigentes. La copia en M2 está verificada en la API y en pantalla. La atención de M1 muestra las alertas vigentes de la ficha (`GET /api/pacientes/{mascotaId}`); Vitest de M1 (`IngresoYAlertasDeAtencion.test.tsx`: con alertas, sin alertas y con error de ficha) pasó en el PC del orquestador el 16-dic (232 de 232).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -240,7 +240,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 - [x] T021 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
 - [x] T022 Verificar NFR-001 — Rendimiento: la sala de espera y la toma de una cita responden de inmediato. — *técnico*: p95 < 200 ms. Verificado en PostgreSQL el 12-dic para 30 listas de 50 citas y 30 tomas sobre citas distintas.
-- [ ] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature. La e2e verifica `mascotaId` y `citaId` de la cita y Vitest verifica la navegación a `urlAtencion`. Queda pendiente abrir M1 en un entorno con ambas aplicaciones.
+- [x] T023 Medir los criterios de éxito SC-001 con las pruebas de esta feature. La e2e verifica `mascotaId` y `citaId` de la cita y Vitest verifica la navegación a `urlAtencion`. Queda pendiente abrir M1 en un entorno con ambas aplicaciones. Cerrada por el orquestador el 16-dic-2026: M2 arma `urlAtencion` con `mascotaId` y `citaId` (e2e de la sala) y M1 abre `/atenciones?mascotaId=…&citaId=…` con esos mismos parámetros (`RegistrarAtencionClinicaPage.test.tsx` de M1, Vitest 232 de 232). Las dos mitades del enlace están probadas contra el mismo formato.
 - [x] T024 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-009-consultar-sala-de-espera.md` con `docs/test-case-template.md`
 - [x] T025 Revisar la marca `// Feature M2-009` en todos los archivos y que `npm test` y `npm run lint` pasen
 
@@ -287,4 +287,5 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - **Decisión de diseño (por confirmar con el equipo).** Las e2e y unitarias verifican que `EN_ATENCION` permanece visible y rechaza llegada, inasistencia, reprogramación, cancelación y nueva toma. El consumidor de `ATENCION_FINALIZADA` corresponde a M2-010.
 - **Decisión de diseño (por confirmar con el equipo).** La pantalla está disponible para veterinaria, recepción y administración. Refresca cada 25 segundos y al cambiar de sede. Muestra mensajes de transición, versión y autor, y recarga ante esos conflictos. Solo el veterinario puede tomar y solo el responsable puede devolver. Al tomar, navega en la misma pestaña.
 - **Decisión de diseño (por confirmar con el equipo).** Para SC-001 de M2-008, la prueba de Vitest registra una llegada inmediatamente después de cargar la sala y comprueba que aparece a los 25 segundos del registro simulado, antes del límite de 30 segundos. Para SC-001 de M2-009 la e2e comprueba el enlace, Vitest comprueba la navegación y la apertura real de M1 queda pendiente.
+- **Decisión de diseño (por confirmar con el equipo).** Para la cláusula de T020, la atención de M1 lee las alertas vigentes con `fichaResumida` (`GET /api/pacientes/{mascotaId}`, campos `tipo` y `texto`). La lectura de `api/mascotas.ts` es por tutor. Si la ficha no carga, la atención sigue editable y muestra un aviso. Aceptada por el orquestador el 16-dic, por delegación de Jorge.
 - **Decisión de diseño (por confirmar con el equipo).** NFR-001 mide listas y tomas por separado con las tablas e índices existentes. La suite de PostgreSQL siembra 50 citas del día en la sede activa y añade citas de otra sede y otra clínica. Mide 30 listas y 30 tomas distintas.

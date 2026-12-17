@@ -215,7 +215,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T003 [P] Modelo de dominio en `src/domain/model/usuarios/`: `Usuario` con sus invariantes (sin NestJS ni Prisma)
 - [x] T004 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TARJETA_PROFESIONAL_REQUERIDA` → 400, `SEDE_INACTIVA` → 409, `USUARIO_NO_ENCONTRADO` → 404, `ULTIMO_ADMINISTRADOR` → 409. Reutiliza `EMAIL_DUPLICADO` (M0-002), `LIMITE_PLAN_ALCANZADO` (M0-002)
 - [x] T005 Puerto de entrada `GestionarUsuariosYRolesUseCase` y puertos de salida
-- [ ] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho y probado con un cliente falso; la prueba de integración de aislamiento está escrita en `test/integration/usuarios/usuarios.repository.spec.ts` pero se omite sin `TEST_DATABASE_URL`: no se ejecutó contra PostgreSQL)
+- [x] T006 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (hecho y probado con un cliente falso; la prueba de integración de aislamiento está escrita en `test/integration/usuarios/usuarios.repository.spec.ts` pero se omite sin `TEST_DATABASE_URL`: no se ejecutó contra PostgreSQL) Cerrada por el orquestador el 16-dic-2026 con PostgreSQL (`pruebas-reales.ps1 -Modulos plataforma`: 7 suites, 63 pasan y 9 omitidas de outbox e inbox, que M0 no usa): `usuarios.repository.spec.ts` («aislamiento: un administrador no ve, edita, desactiva ni restablece…»).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 

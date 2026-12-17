@@ -269,7 +269,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
 - [ ] T001 Crear la rama `feature/M0-001-iniciar-sesion` desde `develop` (la ejecuta el usuario)
-- [ ] T002 Migración Prisma `<fecha>_iniciar_sesion` con `sesion_sso`, `codigo_autorizacion` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (migración escrita y esquema validado con `prisma validate`; pendiente de aplicarla y probar sus restricciones en PostgreSQL real)
+- [x] T002 Migración Prisma `<fecha>_iniciar_sesion` con `sesion_sso`, `codigo_autorizacion` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) (migración escrita y esquema validado con `prisma validate`; pendiente de aplicarla y probar sus restricciones en PostgreSQL real) Cerrada por el orquestador el 16-dic-2026 con PostgreSQL (`pruebas-reales.ps1 -Modulos plataforma`: 7 suites, 63 pasan y 9 omitidas de outbox e inbox, que M0 no usa): la migración se aplica y sus restricciones las prueba `iniciar-sesion.repository.spec.ts`.
 - [x] T003 Registrar en `src/infrastructure/config/identidad.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 - [x] T004 Generar el par de claves RS256 de desarrollo (`scripts/generar-claves.ts`) y leer `JWT_PRIVATE_KEY_PEM`, `JWT_KID` y `JWT_PREVIOUS_PUBLIC_KEY_PEM` desde el entorno; la app no arranca sin clave privada
 - [x] T005 Crear `scripts/token-dev.ts` (firma tokens de desarrollo con los mismos claims) y documentar su uso en el README para que M1–M4 no dependan de M0 mientras se construye
@@ -288,7 +288,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T007 [P] Modelo de dominio en `src/domain/model/identidad/`: `Usuario`, `SesionNavegador`, `CodigoAutorizacion` con sus invariantes (sin NestJS ni Prisma)
 - [x] T008 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `CREDENCIALES_INVALIDAS` → 401, `USUARIO_BLOQUEADO` → 401, `USUARIO_INACTIVO` → 401, `CLINICA_SUSPENDIDA` → 403, `CONTRASENA_DEBIL` → 400, `CONTRASENA_ACTUAL_INCORRECTA` → 400, `VOLVER_A_NO_PERMITIDO` → 400, `CODIGO_AUTORIZACION_INVALIDO` → 400
 - [x] T009 Puerto de entrada `IniciarSesionUseCase` y puertos de salida (acceso a datos de `sesion_sso`, `codigo_autorizacion`)
-- [ ] T010 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (adaptadores escritos y probados con la prueba de integración de T018; pendiente de ejecutarla con PostgreSQL real)
+- [x] T010 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas (adaptadores escritos y probados con la prueba de integración de T018; pendiente de ejecutarla con PostgreSQL real) Cerrada por el orquestador el 16-dic-2026 con PostgreSQL (`pruebas-reales.ps1 -Modulos plataforma`: 7 suites, 63 pasan y 9 omitidas de outbox e inbox, que M0 no usa): aislamiento en `iniciar-sesion.repository.spec.ts` («buscarPorId solo encuentra al usuario dentro de su clínica» y «guardar … con otra clínica no modifica al usuario»).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -309,7 +309,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - [x] T015 [P] [US1] Prueba «Clínica suspendida»: dado un usuario de una clínica suspendida, cuando inicia sesión con datos correctos, entonces se rechaza con `CLINICA_SUSPENDIDA` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
 - [x] T016 [P] [US1] Prueba «Primer ingreso»: dado un usuario creado con contraseña temporal, cuando inicia sesión, entonces recibe la sesión con cambio de contraseña obligatorio y la app lo lleva a cambiarla antes de seguir — técnico: el token trae `debeCambiarContrasena = true` (`test/e2e/iniciar-sesion.e2e-spec.ts`)
 - [x] T017 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/identidad/iniciar-sesion.service.spec.ts`)
-- [ ] T018 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/identidad/iniciar-sesion.repository.spec.ts`) (escrita; se omite sin `TEST_DATABASE_URL`: pendiente de ejecutarla con PostgreSQL real)
+- [x] T018 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/identidad/iniciar-sesion.repository.spec.ts`) (escrita; se omite sin `TEST_DATABASE_URL`: pendiente de ejecutarla con PostgreSQL real) Cerrada por el orquestador el 16-dic-2026 con PostgreSQL (`pruebas-reales.ps1 -Modulos plataforma`: 7 suites, 63 pasan y 9 omitidas de outbox e inbox, que M0 no usa): `iniciar-sesion.repository.spec.ts` pasa completa.
 
 ### Implementation for User Story 1
 

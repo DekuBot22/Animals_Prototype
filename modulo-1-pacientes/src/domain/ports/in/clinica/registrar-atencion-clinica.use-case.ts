@@ -1,4 +1,5 @@
 // Feature M1-009
+// Feature M2-012
 // Puerto de entrada de «Registrar atención clínica»: iniciar, ver, guardar el borrador, finalizar,
 // descartar y listar «Mis borradores». La clínica, la sede activa y el veterinario salen siempre del
 // token y de la cabecera `X-Sede-Id`, nunca del cuerpo.
@@ -86,6 +87,7 @@ export interface LineaDeInsumoVista {
 
 export interface AtencionVista {
   atencionId: string;
+  urlIngresoHospitalizacion: string;
   tipo: string;
   estado: 'BORRADOR' | 'FINALIZADA';
   sedeId: string;
