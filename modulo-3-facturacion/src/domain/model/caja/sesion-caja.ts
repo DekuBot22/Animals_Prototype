@@ -59,9 +59,18 @@ export function validarCierre(sesion: SesionCaja, cajeroId: string, version: num
   if (sesion.estado === 'CERRADA') throw new SesionCajaCerradaError();
   if (sesion.version !== version) throw new VersionEnConflictoError();
 }
+function validarImporteArqueo(importe: string): string {
+  if (aDecimal(importe).abs().gt('9999999999.99'))
+    throw new DatosInvalidosError([
+      { campo: 'efectivoContado', problema: 'El arqueo excede el importe máximo permitido.' },
+    ]);
+  return importe;
+}
 export function efectivoEsperado(baseInicial: string, totales: TotalesPorMedio): string {
   const { pagos, devoluciones } = totales.EFECTIVO;
-  return formatearImporte(aDecimal(pagos).plus(baseInicial).minus(devoluciones));
+  return validarImporteArqueo(
+    formatearImporte(aDecimal(pagos).plus(baseInicial).minus(devoluciones)),
+  );
 }
 export function calcularArqueo(
   baseInicial: string,
@@ -69,10 +78,8 @@ export function calcularArqueo(
   totalesPorMedio: TotalesPorMedio,
 ): Arqueo {
   const esperado = efectivoEsperado(baseInicial, totalesPorMedio);
-  const diferencia = formatearImporte(aDecimal(efectivoContado).minus(esperado));
-  if ([esperado, diferencia].some((v) => aDecimal(v).abs().gt('9999999999.99')))
-    throw new DatosInvalidosError([
-      { campo: 'efectivoContado', problema: 'El arqueo excede el importe máximo permitido.' },
-    ]);
+  const diferencia = validarImporteArqueo(
+    formatearImporte(aDecimal(efectivoContado).minus(esperado)),
+  );
   return { efectivoContado, efectivoEsperado: esperado, diferencia, totalesPorMedio };
 }

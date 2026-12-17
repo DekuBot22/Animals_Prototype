@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M3-013
 // Única fuente de lo que cambia por módulo: código, servicio, puerto, eventos publicados,
 // colas consumidas, clientes REST y tablas base. El resto del código es común a los cinco servicios.
 import type { ConfiguracionModulo } from './modulo.config.tipos';
@@ -51,3 +52,5 @@ export const MODULO: ConfiguracionModulo = {
   ],
   contextos: ['configuracion', 'cargos', 'facturas', 'caja'],
 };
+
+export const SMTP_URL_LOCAL = 'smtp://localhost:1025';

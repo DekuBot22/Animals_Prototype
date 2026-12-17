@@ -1,5 +1,6 @@
 // Feature M3-010
 // Feature M3-008
+// Feature M3-013
 import { CargoNoEncontradoError } from '../../../domain/errors/cargo-no-encontrado.error';
 import { CargoNoPendienteError } from '../../../domain/errors/cargo-no-pendiente.error';
 import { CargosDeOtroTutorError } from '../../../domain/errors/cargos-de-otro-tutor.error';
@@ -8,7 +9,11 @@ import { HospitalizacionEnCursoError } from '../../../domain/errors/hospitalizac
 import type { CategoriaImpuesto } from '../../../domain/model/configuracion/tarifa-impuesto';
 import { exigirCorreoSiEsElectronica } from '../../../domain/model/facturas/adquiriente-factura';
 import { CalculadoraFactura } from '../../../domain/model/facturas/calculadora-factura';
-import type { AdquirienteFactura, TotalesFactura } from '../../../domain/model/facturas/factura';
+import type {
+  AdquirienteFactura,
+  EstadoDian,
+  TotalesFactura,
+} from '../../../domain/model/facturas/factura';
 import type { Decimales } from '../../../domain/model/shared/decimal-texto';
 import { fechaLocal } from '../../../domain/model/shared/fechas';
 import type { ConfiguracionFiscalRepositoryPort } from '../../../domain/ports/out/configuracion/configuracion-fiscal.repository.port';
@@ -39,6 +44,8 @@ export interface FacturaEmitida extends TotalesFactura {
   numero: string;
   saldo: string;
   emitidaEn: Date;
+  /** Estado leído después de los efectos de emisión: `PENDIENTE` si quedó por transmitir. */
+  estadoDian: EstadoDian | null;
 }
 
 /**
@@ -141,6 +148,14 @@ export class EmisionFacturaService {
     for (const efecto of this.efectos) {
       await efecto.ejecutar({ tipo: 'FACTURA', clinicaId, documentoId: facturaId }, tx);
     }
-    return { facturaId, numero: numeroFactura, emitidaEn, saldo: totales.total, ...totales };
+    const estadoDian = await this.facturas.estadoDian(clinicaId, facturaId, tx);
+    return {
+      facturaId,
+      numero: numeroFactura,
+      emitidaEn,
+      saldo: totales.total,
+      estadoDian,
+      ...totales,
+    };
   }
 }

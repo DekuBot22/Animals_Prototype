@@ -2,12 +2,40 @@
 // Feature M3-012
 // Feature M3-010
 // Feature M3-008
+// Feature M3-005
+// Feature M3-013
+// Feature M3-014
 import {
   PAGO_REPOSITORY,
   type PagoRepositoryPort,
 } from '../../domain/ports/out/caja/pago.repository.port';
+import { AnularFacturaService } from '../../application/services/facturas/anular-factura.service';
+import { ANULAR_FACTURA } from '../../domain/ports/in/facturas/anular-factura.use-case';
+import {
+  NOTA_CREDITO_REPOSITORY,
+  type NotaCreditoRepositoryPort,
+} from '../../domain/ports/out/facturas/nota-credito.repository.port';
+import { AnularFacturaController } from '../adapters/in/http/facturas/anular-factura.controller';
+import { PrismaNotaCreditoRepository } from '../adapters/out/persistence/facturas/prisma-nota-credito.repository';
 import { PrismaPagoRepository } from '../adapters/out/persistence/caja/prisma-pago.repository';
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
+import { TransmitirFacturaElectronicaService } from '../../application/services/facturas/transmitir-factura-electronica.service';
+import { TRANSMITIR_FACTURA_ELECTRONICA } from '../../domain/ports/in/facturas/transmitir-factura-electronica.use-case';
+import {
+  PROVEEDOR_FE,
+  CORREO_FACTURA,
+  type ProveedorFacturaElectronica,
+  type CorreoFactura,
+} from '../../domain/ports/out/facturas/proveedor-factura-electronica.port';
+import {
+  TRANSMISION_REPOSITORY,
+  type TransmisionDocumentoRepositoryPort,
+} from '../../domain/ports/out/facturas/transmision-documento.repository.port';
+import { TransmitirFacturaElectronicaController } from '../adapters/in/http/facturas/transmitir-factura-electronica.controller';
+import { CONFIGURACION_FE, TransmisionFeJob } from '../adapters/in/scheduler/transmision-fe.job';
+import { SmtpCorreoFactura } from '../adapters/out/correo/smtp-correo-factura';
+import { SimuladorProveedorFe } from '../adapters/out/facturas/simulador-proveedor-fe';
+import { PrismaTransmisionDocumentoRepository } from '../adapters/out/persistence/facturas/prisma-transmision-documento.repository';
 import { ConsultarPacienteYTutorM1Service } from '../../application/services/facturas/consultar-paciente-y-tutor-m1.service';
 import { CuentasPorFacturarService } from '../../application/services/facturas/cuentas-por-facturar.service';
 import { EmisionFacturaService } from '../../application/services/facturas/emision-factura.service';
@@ -50,15 +78,15 @@ import { TRANSACCION_PORT, type TransaccionPort } from '../../domain/ports/out/t
 import { FacturarCuentaController } from '../adapters/in/http/facturas/facturar-cuenta.controller';
 import { ConsultarPacienteYTutorM1Controller } from '../adapters/in/http/facturas/consultar-paciente-y-tutor-m1.controller';
 import { ContextoPeticionService } from '../adapters/in/http/contexto/contexto-peticion.service';
-import { EfectoEmisionNeutro } from '../adapters/out/facturas/efecto-emision-neutro';
-import { EstanciasLiquidadasNeutra } from '../adapters/out/facturas/estancias-liquidadas-neutra';
+import { EfectoTransmision } from '../adapters/out/facturas/efecto-transmision';
+import { PrismaEstanciaRepository } from '../adapters/out/persistence/cargos/prisma-estancia.repository';
 import type { FabricaClientesHttp } from '../adapters/out/http/fabrica-clientes-http';
 import { fabricaPacientes, PacientesHttpClient } from '../adapters/out/http/pacientes-http.client';
 import { PrismaConfiguracionFiscalRepository } from '../adapters/out/persistence/configuracion/prisma-configuracion-fiscal.repository';
 import { PrismaCargoFacturacionRepository } from '../adapters/out/persistence/facturas/prisma-cargo-facturacion.repository';
 import { PrismaFacturaLineaRepository } from '../adapters/out/persistence/facturas/prisma-factura-linea.repository';
 import { PrismaFacturaRepository } from '../adapters/out/persistence/facturas/prisma-factura.repository';
-import { ENTORNO } from './entorno';
+import { ENTORNO, configurarTransmision, type ConfiguracionTransmision } from './entorno';
 import { NucleoModule } from './nucleo.module';
 
 const HTTP_PACIENTES = Symbol('HTTP_PACIENTES');
@@ -67,7 +95,12 @@ const CUENTAS_POR_FACTURAR = Symbol('CUENTAS_POR_FACTURAR');
 
 @Module({
   imports: [NucleoModule],
-  controllers: [ConsultarPacienteYTutorM1Controller, FacturarCuentaController],
+  controllers: [
+    ConsultarPacienteYTutorM1Controller,
+    FacturarCuentaController,
+    TransmitirFacturaElectronicaController,
+    AnularFacturaController,
+  ],
   providers: [
     { provide: PAGO_REPOSITORY, useClass: PrismaPagoRepository },
     {
@@ -91,12 +124,54 @@ const CUENTAS_POR_FACTURAR = Symbol('CUENTAS_POR_FACTURAR');
     { provide: CARGO_FACTURACION_REPOSITORY, useClass: PrismaCargoFacturacionRepository },
     { provide: FACTURA_REPOSITORY, useClass: PrismaFacturaRepository },
     { provide: FACTURA_LINEA_REPOSITORY, useClass: PrismaFacturaLineaRepository },
-    // M3-005 reemplaza este adaptador por el que lee `estancia`.
-    { provide: ESTANCIAS_LIQUIDADAS_PORT, useClass: EstanciasLiquidadasNeutra },
-    // M3-013 agrega aquí el efecto de la transmisión electrónica.
+    { provide: ESTANCIAS_LIQUIDADAS_PORT, useClass: PrismaEstanciaRepository },
+    { provide: NOTA_CREDITO_REPOSITORY, useClass: PrismaNotaCreditoRepository },
+    TransmisionFeJob,
+    { provide: CONFIGURACION_FE, useFactory: () => configurarTransmision() },
+    { provide: TRANSMISION_REPOSITORY, useClass: PrismaTransmisionDocumentoRepository },
+    { provide: PROVEEDOR_FE, useFactory: () => new SimuladorProveedorFe() },
+    { provide: CORREO_FACTURA, inject: [CONFIGURACION_FE], useFactory: SmtpCorreoFactura.con },
+    {
+      provide: TRANSMITIR_FACTURA_ELECTRONICA,
+      inject: [
+        CONTEXTO_PETICION_PORT,
+        TRANSMISION_REPOSITORY,
+        TRANSACCION_PORT,
+        PROVEEDOR_FE,
+        CORREO_FACTURA,
+      ],
+      useFactory: (
+        contexto: ContextoPeticionPort,
+        acceso: TransmisionDocumentoRepositoryPort,
+        tx: TransaccionPort,
+        proveedor: ProveedorFacturaElectronica,
+        correo: CorreoFactura,
+      ) =>
+        new TransmitirFacturaElectronicaService(
+          contexto,
+          acceso,
+          tx,
+          proveedor,
+          correo,
+          (mensaje) => Logger.warn(mensaje, 'Transmisión electrónica'),
+        ),
+    },
     {
       provide: EFECTOS_EMISION_DOCUMENTO,
-      useFactory: (): EfectoEmisionDocumento[] => [new EfectoEmisionNeutro()],
+      inject: [
+        CONTEXTO_PETICION_PORT,
+        CONFIGURACION_FISCAL_REPOSITORY,
+        TRANSMISION_REPOSITORY,
+        CONFIGURACION_FE,
+      ],
+      useFactory: (
+        contexto: ContextoPeticionPort,
+        fiscal: ConfiguracionFiscalRepositoryPort,
+        acceso: TransmisionDocumentoRepositoryPort,
+        configuracion: ConfiguracionTransmision,
+      ): EfectoEmisionDocumento[] => [
+        new EfectoTransmision(contexto, fiscal, acceso, configuracion.pinSoftware),
+      ],
     },
     {
       provide: EMISION_FACTURA,
@@ -165,6 +240,7 @@ const CUENTAS_POR_FACTURAR = Symbol('CUENTAS_POR_FACTURAR');
         FACTURA_REPOSITORY,
         FACTURA_LINEA_REPOSITORY,
         PAGO_REPOSITORY,
+        NOTA_CREDITO_REPOSITORY,
       ],
       useFactory: (
         contexto: ContextoPeticionPort,
@@ -176,6 +252,7 @@ const CUENTAS_POR_FACTURAR = Symbol('CUENTAS_POR_FACTURAR');
         facturas: FacturaRepositoryPort,
         lineas: FacturaLineaRepositoryPort,
         pagos: PagoRepositoryPort,
+        notas: NotaCreditoRepositoryPort,
       ) =>
         new FacturarCuentaService(
           contexto,
@@ -187,6 +264,43 @@ const CUENTAS_POR_FACTURAR = Symbol('CUENTAS_POR_FACTURAR');
           facturas,
           lineas,
           pagos,
+          notas,
+        ),
+    },
+    {
+      provide: ANULAR_FACTURA,
+      inject: [
+        CONTEXTO_PETICION_PORT,
+        TRANSACCION_PORT,
+        PACIENTES_PORT,
+        NOTA_CREDITO_REPOSITORY,
+        TarifasImpuestoService,
+        NumeracionService,
+        EMISION_FACTURA,
+        EFECTOS_EMISION_DOCUMENTO,
+        RELOJ_PORT,
+      ],
+      useFactory: (
+        contexto: ContextoPeticionPort,
+        transaccion: TransaccionPort,
+        pacientes: PacientesPort,
+        notas: NotaCreditoRepositoryPort,
+        tarifas: TarifasImpuestoService,
+        numeracion: NumeracionService,
+        emision: EmisionFacturaService,
+        efectos: EfectoEmisionDocumento[],
+        reloj: RelojPort,
+      ) =>
+        new AnularFacturaService(
+          contexto,
+          transaccion,
+          pacientes,
+          notas,
+          tarifas,
+          numeracion,
+          emision,
+          efectos,
+          reloj,
         ),
     },
   ],

@@ -1,6 +1,8 @@
 // Feature BASE
+// Feature M3-013
+// Feature M3-014
 // Variables de entorno: se validan al arrancar (el servicio no sube con una configuración rota).
-import { MODULO } from './modulo.config';
+import { MODULO, SMTP_URL_LOCAL } from './modulo.config';
 import type { ConfiguracionModulo } from './modulo.config.tipos';
 
 export interface EntornoCliente {
@@ -33,6 +35,42 @@ type Variables = Record<string, string | undefined>;
 
 function texto(env: Variables, nombre: string): string {
   return (env[nombre] ?? '').trim();
+}
+
+export interface ConfiguracionTransmision {
+  smtpUrl: URL;
+  remitente: string;
+  activa: boolean;
+  /** PIN del software que hace de clave técnica en el CUDE de las notas crédito (M3-014). */
+  pinSoftware: string;
+}
+
+export function configurarTransmision(env: Variables = process.env): ConfiguracionTransmision {
+  const remitente = texto(env, 'SMTP_REMITENTE') || 'facturacion@example.test';
+  const activa = texto(env, 'TRANSMISION_FE_ACTIVA') || 'true';
+  // En local y en las pruebas vale 12345; el PIN del proveedor real queda para la fase 2.
+  const pinSoftware = texto(env, 'FE_PIN_SOFTWARE') || '12345';
+  if (activa !== 'true' && activa !== 'false') {
+    throw new EntornoInvalidoError(['TRANSMISION_FE_ACTIVA debe ser true o false']);
+  }
+  try {
+    const smtpUrl = new URL(texto(env, 'SMTP_URL') || SMTP_URL_LOCAL);
+    const puerto = Number(smtpUrl.port || (smtpUrl.protocol === 'smtps:' ? '465' : '25'));
+    if (
+      !['smtp:', 'smtps:'].includes(smtpUrl.protocol) ||
+      !smtpUrl.hostname ||
+      !Number.isInteger(puerto) ||
+      puerto < 1 ||
+      puerto > 65535
+    )
+      throw new Error();
+    // Validar escapes sin incluir credenciales en el error de entorno.
+    decodeURIComponent(smtpUrl.username);
+    decodeURIComponent(smtpUrl.password);
+    return { smtpUrl, remitente, activa: activa === 'true', pinSoftware };
+  } catch {
+    throw new EntornoInvalidoError(['SMTP_URL debe ser una URL smtp:// o smtps:// válida']);
+  }
 }
 
 function esUrlHttp(valor: string): boolean {

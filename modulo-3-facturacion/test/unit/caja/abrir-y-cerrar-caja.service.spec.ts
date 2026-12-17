@@ -1,4 +1,5 @@
 // Feature M3-011
+// Feature M3-012
 import { AbrirYCerrarCajaService } from '../../../src/application/services/caja/abrir-y-cerrar-caja.service';
 import { importeCaja, calcularArqueo } from '../../../src/domain/model/caja/sesion-caja';
 import { PagosDeSesionNeutro } from '../../../src/infrastructure/adapters/out/caja/pagos-de-sesion-neutro';
@@ -74,6 +75,18 @@ async function preparar() {
 
 const cierre = { version: 1, efectivoContado: '98' };
 describe('AbrirYCerrarCajaService', () => {
+  it('Mi caja admite el máximo y rechaza una centésima de exceso', async () => {
+    const t = await preparar();
+    t.filas[0].baseInicial = '9999999999.99';
+    expect((await t.servicio.actual()).efectivoEsperado).toBe('9999999999.99');
+    const resumen = await new PagosDeSesionNeutro().resumen();
+    resumen.totalesPorMedio.EFECTIVO = { pagos: '0.01', devoluciones: '0.00', neto: '0.01' };
+    t.pagos.resumen.mockResolvedValue(resumen);
+    await expect(t.servicio.actual()).rejects.toMatchObject({
+      codigo: 'DATOS_INVALIDOS',
+      http: 400,
+    });
+  });
   it.each([
     ['2027-01-01T04:59:59.999Z', true],
     [MEDIANOCHE, false],

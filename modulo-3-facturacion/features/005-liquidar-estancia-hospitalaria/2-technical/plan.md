@@ -1,3 +1,4 @@
+<!-- Feature M3-005 -->
 # Implementation Plan: Liquidar estancia hospitalaria
 
 **Date**: 2026-11-26  
@@ -74,7 +75,7 @@ src/
 
 prisma/
 └── migrations/
-    └── <fecha>_liquidar_estancia_hospitalaria/
+    └── 20261222000000_liquidar_estancia_hospitalaria/
         └── migration.sql
 
 test/
@@ -85,7 +86,7 @@ test/
 │   └── cargos/
 │       └── liquidar-estancia-hospitalaria.consumer.spec.ts
 └── contract/
-    └── alta-registrada.consumo.contract-spec.ts
+    └── alta-registrada.consumo.spec.ts
 ```
 
 **Structure Decision**: Reacción a evento: consumidor en `infrastructure/adapters/in/messaging` que solo traduce el sobre y llama al caso de uso; toda la lógica y la idempotencia están en `application/` y la base de datos. Todo archivo nuevo empieza con `// Feature M3-005`.
@@ -96,13 +97,14 @@ test/
 
 | Columna | Tipo | Regla |
 |---|---|---|
-| hospitalizacion_id | uuid | PK: clave de idempotencia |
+| hospitalizacion_id | uuid | PK junto con clinica_id |
 | clinica_id, sede_id | uuid |  |
-| tutor_id, mascota_id, mascota_nombre |  |  |
-| ingreso_en, alta_en | timestamptz |  |
-| motivo_alta | text |  |
-| noches | int |  |
-| procesada_en | timestamptz |  |
+| tutor_id, mascota_id | uuid |  |
+| mascota_nombre | text |  |
+| ingreso_en, alta_en | timestamptz | alta_en >= ingreso_en |
+| motivo_alta | text | Cuatro motivos del contrato |
+| noches | int | Total positivo |
+| procesada_en | timestamptz | now() |
 
 Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (plataforma).
 
@@ -124,16 +126,16 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 - Cola, reintento (30 s × 5) y DLQ según el plan de plataforma; ack manual después de confirmar la transacción.
 - Idempotencia: `evento_procesado` más la clave natural `cargo(clinica_id, origen, origen_id, origen_linea)`.
 - No llama por REST a ningún módulo: el precio base y los datos del tutor vienen congelados en el evento (reglas 3 y 4 de la plataforma).
-- Clave natural adicional: `estancia.hospitalizacion_id` PK.
+- Clave natural adicional: `estancia(clinica_id, hospitalizacion_id)` PK.
 
 ## Phase 1: Setup (específico de esta feature)
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M3-005-liquidar-estancia-hospitalaria` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_liquidar_estancia_hospitalaria` con `estancia` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/cargos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
-- [ ] T004 Declarar en la topología la cola `facturacion.alta-registrada`, `facturacion.alta-registrada.retry.30s` y `facturacion.alta-registrada.dlq`, enlazada a `agenda.alta.registrada`
+- [ ] T001 Crear la rama `feature/M3-005-liquidar-estancia-hospitalaria` desde `develop` — Rama a cargo de Jorge.
+- [x] T002 Migración Prisma `20261222000000_liquidar_estancia_hospitalaria` con `estancia` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — Verificado por el orquestador el 15-dic-2026: la migración se aplica desde cero con las otras 9 y `prisma migrate diff` contra el esquema sale vacío.
+- [x] T003 Registrar en `src/infrastructure/config/cargos.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [x] T004 Declarar en la topología la cola `facturacion.alta-registrada`, `facturacion.alta-registrada.retry.30s` y `facturacion.alta-registrada.dlq`, enlazada a `agenda.alta.registrada` — Verificado por el orquestador el 15-dic-2026 con RabbitMQ: «declara el exchange común, el directo y las tres colas de cada evento consumido» pasa, y el aviso publicado con `agenda.alta.registrada` llega al consumidor.
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -145,10 +147,10 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T005 [P] Modelo de dominio en `src/domain/model/cargos/`: `EstanciaLiquidada` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T006 Puerto de entrada `LiquidarEstanciaHospitalariaUseCase` y puertos de salida (acceso a datos de `estancia`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
-- [ ] T008 Consumidor `AltaRegistradaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería)
+- [x] T005 [P] Modelo de dominio en `src/domain/model/cargos/`: `EstanciaLiquidada` con sus invariantes (sin NestJS ni Prisma)
+- [x] T006 Puerto de entrada `LiquidarEstanciaHospitalariaUseCase` y puertos de salida (acceso a datos de `estancia`)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: «T007 aísla la misma hospitalización entre clínicas» pasa.
+- [x] T008 Consumidor `AltaRegistradaConsumer`: valida el sobre, abre la transacción con `evento_procesado` y llama al caso de uso; clasifica errores según [Mensajería](#mensajería) — Verificado por el orquestador el 15-dic-2026 con PostgreSQL y RabbitMQ: entrega real hasta `PROCESADO` y «Sobre inválido en la DLQ sin estancia ni cargos» pasan.
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -162,17 +164,17 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Prueba «Estancia»: dados dos noches en G-03 a 80.000, cuando llega el alta, entonces se crea un cargo de estancia de 2 × 80.000 y la hospitalización queda liquidada (`test/integration/cargos/liquidar-estancia-hospitalaria.consumer.spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Con traslado»: dada una noche en G-03 a 80.000 y una en UCI-01 a 150.000, cuando llega el alta, entonces se crean dos cargos, uno por tramo (`test/integration/cargos/liquidar-estancia-hospitalaria.consumer.spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Libera evoluciones»: dados tres cargos de evoluciones de esa hospitalización, cuando llega el alta, entonces ya se pueden facturar junto con la estancia (`test/integration/cargos/liquidar-estancia-hospitalaria.consumer.spec.ts`)
-- [ ] T012 [P] [US1] Prueba «Reenvío»: dada la misma hospitalización, cuando llega otra vez, entonces no se duplica nada (`test/integration/cargos/liquidar-estancia-hospitalaria.consumer.spec.ts`)
-- [ ] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/cargos/liquidar-estancia-hospitalaria.service.spec.ts`)
-- [ ] T014 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `ALTA_REGISTRADA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/alta-registrada.consumo.contract-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Estancia»: dados dos noches en G-03 a 80.000, cuando llega el alta, entonces se crea un cargo de estancia de 2 × 80.000 y la hospitalización queda liquidada (`test/integration/cargos/liquidar-estancia-hospitalaria.consumer.spec.ts`) — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: «Estancia» pasa.
+- [x] T010 [P] [US1] Prueba «Con traslado»: dada una noche en G-03 a 80.000 y una en UCI-01 a 150.000, cuando llega el alta, entonces se crean dos cargos, uno por tramo (`test/integration/cargos/liquidar-estancia-hospitalaria.consumer.spec.ts`) — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: «Con traslado» pasa.
+- [x] T011 [P] [US1] Prueba «Libera evoluciones»: dados tres cargos de evoluciones de esa hospitalización, cuando llega el alta, entonces ya se pueden facturar junto con la estancia (`test/integration/cargos/liquidar-estancia-hospitalaria.consumer.spec.ts`) — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: «Libera evoluciones» pasa.
+- [x] T012 [P] [US1] Prueba «Reenvío»: dada la misma hospitalización, cuando llega otra vez, entonces no se duplica nada (`test/integration/cargos/liquidar-estancia-hospitalaria.consumer.spec.ts`) — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: «Reenvío» y «Dos altas concurrentes con distintos eventoId» pasan; sin el `ON CONFLICT` de la estancia fallan las dos, y se restauró con el mismo SHA-256.
+- [x] T013 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/cargos/liquidar-estancia-hospitalaria.service.spec.ts`)
+- [x] T014 [P] [US1] Prueba de contrato: el consumidor procesa el ejemplo de `ALTA_REGISTRADA` del contrato y manda a la DLQ un sobre sin `clinicaId` (`test/contract/alta-registrada.consumo.spec.ts`)
 
 ### Implementation for User Story 1
 
-- [ ] T015 [US1] Caso de uso `LiquidarEstanciaHospitalariaService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
-- [ ] T016 [US1] Adaptador Prisma de `EstanciasLiquidadasPort` sobre `estancia`, que reemplaza el adaptador neutro de M3-010
+- [x] T015 [US1] Caso de uso `LiquidarEstanciaHospitalariaService` con la reacción de los requisitos funcionales y su clave natural de idempotencia
+- [x] T016 [US1] Adaptador Prisma de `EstanciasLiquidadasPort` sobre `estancia`, que reemplaza el adaptador neutro de M3-010 — Verificado por el orquestador el 15-dic-2026 con PostgreSQL: «Libera evoluciones» factura las evoluciones con la estancia tras el alta.
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -182,8 +184,8 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T017 Cubrir con prueba y código: La estancia no lleva recargos.
-- [ ] T018 Cubrir con prueba y código: Las noches de un tramo comparten tarifa porque se congela al abrir el tramo (M2-012, M2-014).
+- [x] T017 Cubrir con prueba y código: La estancia no lleva recargos.
+- [x] T018 Cubrir con prueba y código: Las noches de un tramo comparten tarifa porque se congela al abrir el tramo (M2-012, M2-014).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -191,10 +193,10 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T019 Verificar NFR-001 — El evento se procesa en menos de 5 s.
-- [ ] T020 Medir los criterios de éxito SC-001 con las pruebas de esta feature
-- [ ] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-005-liquidar-estancia-hospitalaria.md` con `docs/test-case-template.md`
-- [ ] T022 Revisar la marca `// Feature M3-005` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T019 Verificar NFR-001 — El evento se procesa en menos de 5 s. — Verificado por el orquestador el 15-dic-2026 con PostgreSQL y RabbitMQ: «NFR-001 y SC-001 desde la publicación hasta PROCESADO en menos de 5 s» pasa.
+- [x] T020 Medir los criterios de éxito SC-001 con las pruebas de esta feature — Verificado por el orquestador el 15-dic-2026 con PostgreSQL y RabbitMQ: SC-001 en la misma prueba y en «Estancia» y «Con traslado» (116 de 116 en el módulo).
+- [x] T021 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-005-liquidar-estancia-hospitalaria.md` con `docs/test-case-template.md`
+- [x] T022 Revisar la marca `// Feature M3-005` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -230,3 +232,14 @@ Toda tabla de negocio lleva `clinica_id` y sus índices únicos lo incluyen (pla
 - [Story] mapea cada tarea a su historia de usuario para trazabilidad con la spec.
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
+
+### Decisión de diseño (por confirmar con el equipo)
+
+1. En `20261222000000_liquidar_estancia_hospitalaria`, la clave es clínica y hospitalización. La estancia guarda la sede, el tutor, la mascota y su nombre, fechas ordenadas, motivo del contrato, total positivo de noches y hora de proceso de PostgreSQL.
+2. El inbox comprueba el sobre. El lector exige Agenda v1, UUID, textos no vacíos al recortar y sin carácter nulo, fechas con offset, enumeraciones del contrato y entre 1 y 1000 noches con fecha local válida. Admite GENERAL, REDUCIDA, EXENTO y EXCLUIDO. Una fecha repetida, una jaula, código, área, tarifa o impuesto que cambie dentro del tramo, una tarifa inválida o un total que exceda numeric(12,2) implican RECHAZADO y DLQ sin efectos de negocio.
+3. En la transacción del inbox se intenta primero la estancia con `ON CONFLICT (clinica_id, hospitalizacion_id) DO NOTHING RETURNING`. Si ya existe, se conserva la primera alta y se confirma el evento. Si se inserta, cada tramo deja un cargo ESTANCIA pendiente por su número de noches y tarifa congelada, con el impuesto, tutor, mascota y sede del aviso. La línea identifica el tramo y el origen identifica la hospitalización. Se usa la fecha del alta y el código y área legible de la jaula, sin categoría de servicio ni recargo. La clave natural de cargo conserva la primera fila.
+4. El puerto de M3-010 consulta `estancia` por ambas claves en la transacción recibida. Se retira el adaptador neutro de estancias.
+5. El orden estancia y después cargos evita que dos altas concurrentes compitan por los tramos. Ambas deben quedar PROCESADO con una estancia y un cargo por tramo.
+6. El ejemplo común es el que compara M2-015 con su outbox, salvo el eventoId generado. M3 verifica la copia local y consume ambas variantes. Los límites ausentes del contrato se documentan en la implementación.
+7. Para escribir los cargos se reutiliza el acceso a datos de `cargo` de M3-004 y M3-006 (`CARGO_REPOSITORY`) con un tipo especializado, `CargoEstancia`, y el puerto `CargosEstanciaPort`, sin modificar esas features. El mismo adaptador de `estancia` inserta la estancia y responde la consulta de M3-010.
+8. La primera noche de cada tramo se toma por fecha local, aunque las noches lleguen desordenadas. Las tarifas se normalizan a dos decimales antes de compararlas dentro de un tramo. La prueba de contrato usa el sufijo `.consumo.spec.ts`, como las demás de M3.

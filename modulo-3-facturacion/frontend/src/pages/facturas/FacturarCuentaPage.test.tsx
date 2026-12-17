@@ -506,7 +506,7 @@ it('Muestra el CUFE y el estado DIAN de una factura electrónica', async () => {
   fireEvent.click(await screen.findByRole('tab', { name: 'Facturas emitidas' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Abrir la factura FE-1' }));
   expect(await screen.findByText('CUFE: abc123')).toBeInTheDocument();
-  expect(screen.getByText('Estado DIAN: ACEPTADA')).toBeInTheDocument();
+  expect(screen.getByText('Estado DIAN: Aceptada')).toBeInTheDocument();
 });
 
 it('El descarte de un cargo que ya no está pendiente conserva el mensaje tras recargar', async () => {
@@ -530,4 +530,39 @@ it('El descarte de un cargo que ya no está pendiente conserva el mensaje tras r
   await screen.findByText('Cuenta de Ana Gómez');
   expect(llamadas.filter((p) => p.path === '/api/cuentas/t-1')).toHaveLength(2);
   expect(screen.getByText('El cargo ya se facturó o se descartó.')).toBeInTheDocument();
+});
+
+// Feature M3-014
+async function abrirFacturaComo(sesion: ReturnType<typeof admin>, detalle: object) {
+  instalarFetch({ ...base, 'GET /api/facturas/f-1': { status: 200, body: detalle } });
+  renderizarApp(ruta, sesion);
+  fireEvent.click(await screen.findByRole('tab', { name: 'Facturas emitidas' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Abrir la factura FE-1' }));
+  return screen.findByLabelText('Factura FE-1');
+}
+
+it('M3-014: solo el administrador ve «Anular», y solo con la factura emitida', async () => {
+  await abrirFacturaComo(admin(), factura);
+  expect(screen.getByRole('link', { name: 'Anular' })).toHaveAttribute(
+    'href',
+    '/caja/facturas/f-1/anular',
+  );
+});
+
+it('M3-014: el cajero no ve «Anular»', async () => {
+  await abrirFacturaComo(cajero(), factura);
+  expect(screen.queryByRole('link', { name: 'Anular' })).toBeNull();
+});
+
+it('M3-014: una factura anulada muestra su nota crédito, sin botón, y la nueva a la que reemplaza', async () => {
+  const hoja = await abrirFacturaComo(admin(), {
+    ...factura,
+    estado: 'ANULADA',
+    saldo: '0.00',
+    notaCredito: { notaCreditoId: 'n-1', numero: 'NC-1', facturaReemplazoId: 'f-2' },
+    reemplazaA: { facturaId: 'f-0', numero: 'FE-0' },
+  });
+  expect(within(hoja).getByText(/Nota crédito NC-1/)).toBeInTheDocument();
+  expect(within(hoja).getByText('Reemplaza la factura anulada FE-0')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Anular' })).toBeNull();
 });

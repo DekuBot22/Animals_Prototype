@@ -1,4 +1,5 @@
 // Feature M3-010
+// Feature M3-014
 import { useState, type FormEvent } from 'react';
 import { listarFacturas, type FiltroFacturas } from '../../api/facturas';
 import { useAuth } from '../../auth/AuthContext';
@@ -141,12 +142,16 @@ export function FacturasEmitidas({ onAbrir }: { onAbrir(facturaId: string): void
                     <td>{formatearImporte(f.saldo)}</td>
                     <td>{ESTADOS[f.estado as keyof typeof ESTADOS] ?? f.estado}</td>
                     <td>
-                      <Pill
-                        label={
-                          ESTADOS_PAGO[f.estadoPago as keyof typeof ESTADOS_PAGO] ?? f.estadoPago
-                        }
-                        variant={f.estadoPago === 'PAGADA' ? 'success' : 'neutral'}
-                      />
+                      {f.estado === 'ANULADA' ? (
+                        <Pill label={ESTADOS.ANULADA} />
+                      ) : (
+                        <Pill
+                          label={
+                            ESTADOS_PAGO[f.estadoPago as keyof typeof ESTADOS_PAGO] ?? f.estadoPago
+                          }
+                          variant={f.estadoPago === 'PAGADA' ? 'success' : 'neutral'}
+                        />
+                      )}
                     </td>
                     <td>
                       <Button

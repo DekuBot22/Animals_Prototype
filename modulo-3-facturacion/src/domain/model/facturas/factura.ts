@@ -78,6 +78,7 @@ export interface FacturaGuardada extends TotalesFactura {
   facturaId: string;
   sedeId: string;
   numero: string;
+  origen: 'CUENTA' | 'VENTA_MOSTRADOR';
   emisor: EmisorFactura;
   adquiriente: AdquirienteFactura;
   emitidaEn: Date;

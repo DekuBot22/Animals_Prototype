@@ -1,6 +1,16 @@
 // Feature M3-010
 // Feature M3-012
 // Feature M3-008
+// Feature M3-005
+// Feature M3-014
+import type { Cargo } from '../../src/domain/model/cargos/cargo';
+import type {
+  CargoEstancia,
+  EstanciaLiquidada,
+} from '../../src/domain/model/cargos/estancia-liquidada';
+import { CARGO_REPOSITORY } from '../../src/domain/ports/out/cargos/cargo.repository.port';
+import { ESTANCIA_REPOSITORY } from '../../src/domain/ports/out/cargos/estancia.repository.port';
+import { EVENTO_PROCESADO_PORT } from '../../src/domain/ports/out/evento-procesado.port';
 import { FARMACIA_PORT, type FarmaciaPort } from '../../src/domain/ports/out/farmacia.port';
 import { SESION_CAJA_REPOSITORY } from '../../src/domain/ports/out/caja/sesion-caja.repository.port';
 import { VENTA_MOSTRADOR_REPOSITORY } from '../../src/domain/ports/out/caja/venta-mostrador.repository.port';
@@ -11,9 +21,21 @@ import { ventasEnMemoria } from './venta-mostrador';
 import { pagosEnMemoria } from './pagos';
 import { PAGO_REPOSITORY } from '../../src/domain/ports/out/caja/pago.repository.port';
 import { PAGOS_DE_SESION_PORT } from '../../src/domain/ports/out/caja/pagos-de-sesion.port';
+// Feature M3-013
+import { transmisionesEnMemoria } from './transmisiones';
+import { TRANSMISION_REPOSITORY } from '../../src/domain/ports/out/facturas/transmision-documento.repository.port';
+import {
+  PROVEEDOR_FE,
+  CORREO_FACTURA,
+  type ProveedorFacturaElectronica,
+  type CorreoFactura,
+} from '../../src/domain/ports/out/facturas/proveedor-factura-electronica.port';
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import type { NuevaNotaCredito } from '../../src/domain/model/facturas/nota-credito';
+import { NOTA_CREDITO_REPOSITORY } from '../../src/domain/ports/out/facturas/nota-credito.repository.port';
+import { notasEnMemoria } from './anular-factura';
 import type { Numeracion } from '../../src/domain/model/configuracion/numeracion';
 import type { CategoriaImpuesto } from '../../src/domain/model/configuracion/tarifa-impuesto';
 import type { CargoDeCuenta, TutorDeCuenta } from '../../src/domain/model/facturas/cuenta';
@@ -65,9 +87,16 @@ import {
 } from '../../src/infrastructure/config/aplicacion';
 import { MODULO } from '../../src/infrastructure/config/modulo.config';
 import { datosFiscalesEnMemoria, EMISOR, FACTURA, relojFijo } from './configuracion-fiscal';
-import { TransaccionMemoria } from './dobles';
+import { EventosProcesadosMemoria, TransaccionMemoria } from './dobles';
 import { CLINICA_A, SEDE_1, USUARIO_1, claimsBase, firmarToken, generarParRsa } from './tokens';
 
+/** Numeración de notas crédito: no pide resolución ni vigencia. */
+export const NOTA_CREDITO_PRUEBA = {
+  tipoDocumento: 'NOTA_CREDITO',
+  prefijo: 'NC',
+  rangoDesde: 1,
+  rangoHasta: 5000,
+} as const;
 export const tx: ContextoTransaccion = { __tipo: 'ContextoTransaccion' };
 export const TUTOR_ID = '69f36280-ace6-4287-a115-4104d8a03712';
 export const OTRO_TUTOR_ID = '1b7c2e5e-5b6d-4d8c-9a77-0f6f7e0b4a21';
@@ -127,11 +156,19 @@ export const productoExcluido = (parcial: Partial<CargoDeCuenta> = {}) =>
 interface FacturaAlmacenada extends FacturaGuardada {
   clinicaId: string;
   consecutivo: number;
+  origen: 'CUENTA' | 'VENTA_MOSTRADOR';
 }
 interface LineaAlmacenada extends LineaFactura {
   clinicaId: string;
   facturaId: string;
   anulada: boolean;
+}
+export interface NotaAlmacenada extends NuevaNotaCredito {
+  notaCreditoId: string;
+  emitidaEn: Date;
+  facturaReemplazoId: string | null;
+  cude: string | null;
+  estadoDian: EstadoDian | null;
 }
 
 /** Cargos, facturas y líneas de todas las clínicas; cada acceso filtra por `clinicaId`. */
@@ -139,6 +176,7 @@ export class AlmacenFacturas {
   cargos: CargoAlmacenado[] = [];
   facturas: FacturaAlmacenada[] = [];
   lineas: LineaAlmacenada[] = [];
+  notas: NotaAlmacenada[] = [];
   /** Cuántas veces se pidió bloquear cargos (para comprobar el orden y el filtro). */
   bloqueos: Array<{ clinicaId: string; ids: string[] }> = [];
 
@@ -148,10 +186,12 @@ export class AlmacenFacturas {
     const cargos = this.cargos.map((c) => ({ ...c }));
     const facturas = this.facturas.map((f) => ({ ...f }));
     const lineas = this.lineas.map((l) => ({ ...l }));
+    const notas = this.notas.map((n) => ({ ...n }));
     return () => {
       this.cargos = cargos;
       this.facturas = facturas;
       this.lineas = lineas;
+      this.notas = notas;
     };
   }
 
@@ -287,6 +327,7 @@ export class AlmacenFacturas {
         this.facturas.push({
           clinicaId: nueva.clinicaId,
           consecutivo: nueva.consecutivo,
+          origen: nueva.origen,
           facturaId,
           sedeId: nueva.sedeId,
           numero: nueva.numero,
@@ -315,6 +356,9 @@ export class AlmacenFacturas {
         const { clinicaId: _c, consecutivo: _n, ...factura } = fila;
         return factura;
       },
+      estadoDian: async (clinicaId, facturaId) =>
+        this.facturas.find((f) => f.clinicaId === clinicaId && f.facturaId === facturaId)
+          ?.estadoDian ?? null,
       buscar: async (clinicaId, filtro, paginacion) => {
         const q = filtro.q?.toLowerCase();
         const filas = this.facturas
@@ -401,13 +445,20 @@ export function datosEnMemoria(reloj: RelojPort = { ahora: relojFijo }) {
     almacen,
     transaccion,
     /** Emisor, numeración FE y tarifas de la clínica. */
-    configurarClinica: async (clinicaId: string, extra: { electronica?: boolean } = {}) => {
+    configurarClinica: async (
+      clinicaId: string,
+      extra: { electronica?: boolean; notaCredito?: boolean } = {},
+    ) => {
       const cambio = { clinicaId, usuarioId: USUARIO_1 };
       await fiscal.accesoEmisor.crear(
         cambio,
         { ...EMISOR, facturacionElectronicaActiva: extra.electronica ?? false },
         tx,
       );
+      // Antes que la de facturas: `listar` devuelve primero la más reciente.
+      if (extra.notaCredito) {
+        await fiscal.accesoNumeracion.crear(cambio, NOTA_CREDITO_PRUEBA, tx);
+      }
       await fiscal.accesoNumeracion.crear(
         cambio,
         { ...FACTURA, ...(extra.electronica ? { claveTecnica: 'clave-de-prueba' } : {}) },
@@ -419,6 +470,8 @@ export function datosEnMemoria(reloj: RelojPort = { ahora: relojFijo }) {
 }
 
 export interface OpcionesAppFacturas {
+  proveedor?: ProveedorFacturaElectronica;
+  correo?: CorreoFactura;
   reloj?: RelojPort;
   pacientes: PacientesPort;
   farmacia?: FarmaciaPort;
@@ -448,8 +501,11 @@ export async function prepararAppFacturas(opciones: OpcionesAppFacturas) {
   };
   delete process.env.PLATAFORMA_JWKS_URL;
   const { fiscal, almacen, transaccion, configurarClinica } = datosEnMemoria(reloj);
+  const transmisiones = transmisionesEnMemoria(almacen, fiscal, reloj);
+  transaccion.registrar(transmisiones);
   const ventas = ventasEnMemoria(almacen, transaccion, () => reloj.ahora());
   const pagos = pagosEnMemoria(almacen, ventas.caja.acceso, transaccion, () => reloj.ahora());
+  const notas = notasEnMemoria(almacen, pagos.filas);
   try {
     const { AppModule } = await import('../../src/app.module');
     const builder = Test.createTestingModule({ imports: [AppModule] })
@@ -457,6 +513,10 @@ export async function prepararAppFacturas(opciones: OpcionesAppFacturas) {
       .useValue(reloj)
       .overrideProvider(PACIENTES_PORT)
       .useValue(pacientes);
+    if (opciones.proveedor) builder.overrideProvider(PROVEEDOR_FE).useValue(opciones.proveedor);
+    if (opciones.correo) builder.overrideProvider(CORREO_FACTURA).useValue(opciones.correo);
+    if (!databaseUrl)
+      builder.overrideProvider(TRANSMISION_REPOSITORY).useValue(transmisiones.acceso);
     if (opciones.farmacia) {
       builder.overrideProvider(FARMACIA_PORT).useValue(opciones.farmacia);
       if (!databaseUrl)
@@ -475,6 +535,41 @@ export async function prepararAppFacturas(opciones: OpcionesAppFacturas) {
       builder.overrideProvider(EFECTOS_EMISION_DOCUMENTO).useValue(opciones.efectos);
     }
     if (!databaseUrl) {
+      const eventos = new EventosProcesadosMemoria();
+      transaccion.registrar(eventos);
+      let altas = new Set<string>();
+      transaccion.registrar({
+        guardar() {
+          const copia = new Set(altas);
+          return () => {
+            altas = copia;
+          };
+        },
+      });
+      const estancias = {
+        async insertar({ clinicaId, hospitalizacionId }: EstanciaLiquidada) {
+          const clave = clinicaId + '/' + hospitalizacionId;
+          if (altas.has(clave)) return false;
+          altas.add(clave);
+          return true;
+        },
+        async liquidada(clinicaId: string, hospitalizacionId: string) {
+          return altas.has(clinicaId + '/' + hospitalizacionId);
+        },
+      };
+      if (!opciones.estancias)
+        builder.overrideProvider(ESTANCIAS_LIQUIDADAS_PORT).useValue(estancias);
+      builder
+        .overrideProvider(EVENTO_PROCESADO_PORT)
+        .useValue(eventos)
+        .overrideProvider(ESTANCIA_REPOSITORY)
+        .useValue(estancias)
+        .overrideProvider(CARGO_REPOSITORY)
+        .useValue({
+          async insertar(filas: readonly (Cargo | CargoEstancia)[]) {
+            for (const fila of filas) almacen.agregarCargo(fila.clinicaId, cargoDe(fila));
+          },
+        });
       builder
         .overrideProvider(SESION_CAJA_REPOSITORY)
         .useValue(ventas.caja.acceso)
@@ -497,7 +592,9 @@ export async function prepararAppFacturas(opciones: OpcionesAppFacturas) {
         .overrideProvider(FACTURA_REPOSITORY)
         .useValue(almacen.accesoFacturas())
         .overrideProvider(FACTURA_LINEA_REPOSITORY)
-        .useValue(almacen.accesoLineas());
+        .useValue(almacen.accesoLineas())
+        .overrideProvider(NOTA_CREDITO_REPOSITORY)
+        .useValue(notas);
     }
     const modulo = await builder.compile();
     const app = modulo.createNestApplication<NestExpressApplication>();
@@ -506,8 +603,10 @@ export async function prepararAppFacturas(opciones: OpcionesAppFacturas) {
       almacen,
       fiscal,
       configurarClinica,
+      transmisiones,
       ventas,
       pagos,
+      notas,
       iniciar: async () => {
         configurarAplicacion(app);
         configurarSwagger(app, MODULO.titulo, '0.1.0');

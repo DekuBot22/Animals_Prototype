@@ -1,4 +1,5 @@
 // Feature M3-010
+// Feature M3-014
 import { leerSedeActiva } from '../auth/sedeActiva';
 import { peticion } from './http';
 
@@ -144,6 +145,11 @@ export interface FacturaDetalle extends Totales {
   estadoDian: string;
   pagos: unknown[];
   version: number;
+  origen: 'CUENTA' | 'VENTA_MOSTRADOR';
+  /** La nota crédito que anuló la factura. */
+  notaCredito: { notaCreditoId: string; numero: string; facturaReemplazoId: string | null } | null;
+  /** La factura anulada a la que reemplaza esta. */
+  reemplazaA: { facturaId: string; numero: string } | null;
 }
 
 export interface FiltroFacturas {

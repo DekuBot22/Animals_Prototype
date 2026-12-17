@@ -1,5 +1,6 @@
 // Feature M3-010
 // Feature M3-012
+// Feature M3-014
 import type { Pagina } from '../../../model/shared/paginacion';
 
 export const FACTURAR_CUENTA = Symbol('FACTURAR_CUENTA');
@@ -84,6 +85,8 @@ export interface FacturaResumenRespuesta {
 export interface FacturaDetalleRespuesta {
   facturaId: string;
   numero: string;
+  /** Una venta de mostrador no libera sus cargos ni se refactura (M3-014). */
+  origen: 'CUENTA' | 'VENTA_MOSTRADOR';
   sedeId: string;
   emitidaEn: string;
   emisor: {
@@ -130,6 +133,10 @@ export interface FacturaDetalleRespuesta {
   estadoDian: string;
   pagos: import('../caja/registrar-pago.use-case').PagoListado[];
   version: number;
+  /** La nota crédito que anuló la factura (M3-014). */
+  notaCredito: { notaCreditoId: string; numero: string; facturaReemplazoId: string | null } | null;
+  /** La factura anulada a la que reemplaza esta (M3-014). */
+  reemplazaA: { facturaId: string; numero: string } | null;
 }
 
 export interface ConsultaFacturas {

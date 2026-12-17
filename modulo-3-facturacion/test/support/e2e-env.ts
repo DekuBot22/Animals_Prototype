@@ -1,5 +1,9 @@
 // Feature BASE
+// Feature M3-013
+// Feature M3-014
 // Setup de `npm run test:e2e`: igual que jest-env.ts.
+process.env.TRANSMISION_FE_ACTIVA = 'false';
+process.env.FE_PIN_SOFTWARE = '12345';
 process.env.RABBITMQ_URL = '';
 process.env.VERIFICAR_FILTRO_CLINICA = 'false';
 

@@ -58,3 +58,13 @@ Se ejecutaron en serie con `npx jest --runInBand --runTestsByPath test/unit/caja
 
 1. Ejecutar la integración con `-t "NFR-001"`. Guardar los bytes y SHA-256 de `prisma-pago.repository.ts`. Retirar FOR UPDATE solo en bloquearFactura. Repetir la prueba. El segundo pago podrá leer el mismo saldo, faltará la espera y podrán confirmarse dos cobros completos. Restaurar el archivo, comparar su SHA-256 y repetir la prueba.
 2. Ejecutar con `-t "índice único"` sobre una base desechable. La prueba omite la comprobación previa en el servicio para exigir el respaldo de la base. Retirar en esa base la restricción `pago_clinica_id_pago_original_id_key` que crea el índice único, sin editar la migración. Repetir la prueba. Al faltar la clave de arbitraje de ON CONFLICT, la inserción ya no satisface el contrato HTTP. Recrear la restricción UNIQUE (clinica_id, pago_original_id), comprobar el esquema y repetir la prueba. Ambos ejercicios siguen pendientes.
+
+## Correcciones de auditoría de M3-012
+
+Las dos entradas inválidas se comprueban por HTTP antes de registrar el pago. En `sesion-caja.ts`, `efectivoEsperado` valida el máximo para la consulta y el cierre. La diferencia usa la misma validación. Pasaron las 17 e2e de registro y las 24 unitarias de apertura y cierre. Cada alteración hizo fallar su prueba por separado.
+
+| Ruptura detectada | SHA-256 original | Alterado | Restaurado |
+|---|---|---|---|
+| Aceptar CHEQUE como efectivo. El caso de medio obtuvo 201. | `95c77e45672e222a05d1d212cbfdea501d69fb8fceba0c72fd94ef4e51377424` | `4c876b96cb568304a962bba5fa8dde4b20adb4d1cd3026b567915529befc5a25` | `95c77e45672e222a05d1d212cbfdea501d69fb8fceba0c72fd94ef4e51377424` |
+| Suplir recibido con valor. El caso de recibido obtuvo 201. | `95c77e45672e222a05d1d212cbfdea501d69fb8fceba0c72fd94ef4e51377424` | `87d79f1cbcc0d9fa4b1ed7252679fba585a9e4e03b5342f5de5631e8cb36e04d` | `95c77e45672e222a05d1d212cbfdea501d69fb8fceba0c72fd94ef4e51377424` |
+| Omitir el tope del esperado. «Mi caja» devolvió 10000000000.00. | `161f2be01c9519fb0aaa56be703452dad9b537df54b08980d596771e72de4143` | `61e16d344ef2e5ccf8cbee5ed2ad2b2f95f770b914156f63f62cc2e51b5a31f5` | `161f2be01c9519fb0aaa56be703452dad9b537df54b08980d596771e72de4143` |

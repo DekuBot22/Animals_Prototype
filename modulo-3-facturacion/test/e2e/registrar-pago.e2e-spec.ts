@@ -128,6 +128,17 @@ it('Excede saldo', async () => {
   expect(await detalle()).toMatchObject({ saldo: '39400.00', version: 2 });
   expect(await listar()).toHaveLength(1);
 });
+it.each([
+  ['medio', { ...efectivo, medio: 'CHEQUE' }],
+  ['recibido', { medio: 'EFECTIVO', valor: efectivo.valor }],
+] as const)('rechaza el pago por el campo %s sin registrar movimientos', async (campo, entrada) => {
+  expect((await pagar(entrada).expect(400)).body).toMatchObject({
+    codigoError: 'DATOS_INVALIDOS',
+    detalles: [{ campo }],
+  });
+  expect(await listar()).toEqual([]);
+  expect(await detalle()).toMatchObject({ version: 1, saldo: '89400.00', estadoPago: 'PENDIENTE' });
+});
 it('Sin referencia', async () => {
   expect((await pagar({ ...tarjeta, referencia: ' ' }).expect(400)).body).toMatchObject({
     codigoError: 'REFERENCIA_REQUERIDA',
@@ -206,7 +217,7 @@ it('el desbordamiento del arqueo rechaza el cierre y conserva la caja abierta', 
       .send({ baseInicial: '9999999999.99' })
       .expect(201)
   ).body;
-  await http().post(ruta()).set(h).send(efectivo).expect(201);
+  const { pagoId } = (await http().post(ruta()).set(h).send(efectivo).expect(201)).body;
   const { body } = await http()
     .post('/api/cajas/sesiones/' + id + '/cierre')
     .set(h)
@@ -218,7 +229,13 @@ it('el desbordamiento del arqueo rechaza el cierre y conserva la caja abierta', 
       { campo: 'efectivoContado', problema: 'El arqueo excede el importe máximo permitido.' },
     ],
   });
+  expect((await http().get('/api/cajas/sesiones/actual').set(h).expect(400)).body).toMatchObject({
+    codigoError: body.codigoError,
+    detalles: body.detalles,
+  });
+  await devolver(pagoId, h).expect(201);
   expect((await http().get('/api/cajas/sesiones/actual').set(h).expect(200)).body).toMatchObject({
+    efectivoEsperado: '9999999999.99',
     sesionCajaId: id,
     estado: 'ABIERTA',
     version: 1,

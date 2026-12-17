@@ -1,4 +1,5 @@
 // Feature M3-010
+// Feature M3-013
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type {
@@ -24,6 +25,7 @@ interface FilaFactura {
   id: string;
   sede_id: string;
   numero: string;
+  origen: 'CUENTA' | 'VENTA_MOSTRADOR';
   tipo_adquiriente: string;
   tutor_id: string | null;
   adquiriente_nombre: string;
@@ -102,9 +104,21 @@ export class PrismaFacturaRepository implements FacturaRepositoryPort {
     return { facturaId: fila.id, emitidaEn: fila.emitida_en };
   }
 
+  async estadoDian(
+    clinicaId: string,
+    facturaId: string,
+    tx: ContextoTransaccion,
+  ): Promise<EstadoDian | null> {
+    const [fila] = await clienteDe(tx).$queryRaw<Array<{ estado_dian: string | null }>>(Prisma.sql`
+      SELECT estado_dian FROM factura
+      WHERE clinica_id = ${clinicaId}::uuid AND id = ${facturaId}::uuid
+    `);
+    return (fila?.estado_dian ?? null) as EstadoDian | null;
+  }
+
   async buscarPorId(clinicaId: string, facturaId: string): Promise<FacturaGuardada | null> {
     const [fila] = await this.prisma.$queryRaw<FilaFactura[]>(Prisma.sql`
-      SELECT id, sede_id, numero, tipo_adquiriente, tutor_id, adquiriente_nombre,
+      SELECT id, sede_id, numero, origen, tipo_adquiriente, tutor_id, adquiriente_nombre,
         adquiriente_tipo_documento, adquiriente_numero_documento, adquiriente_email,
         adquiriente_direccion, adquiriente_ciudad, emisor_razon_social, emisor_nit,
         emisor_digito_verificacion, emisor_direccion, emisor_ciudad, emisor_telefono, emisor_email,
@@ -119,6 +133,7 @@ export class PrismaFacturaRepository implements FacturaRepositoryPort {
       facturaId: fila.id,
       sedeId: fila.sede_id,
       numero: fila.numero,
+      origen: fila.origen,
       emisor: {
         razonSocial: fila.emisor_razon_social,
         nit: fila.emisor_nit,

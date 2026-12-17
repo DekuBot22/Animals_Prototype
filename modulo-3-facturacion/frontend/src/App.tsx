@@ -6,6 +6,8 @@
 // Feature M3-010
 // Feature M3-011
 // Feature M3-008
+// Feature M3-013
+// Feature M3-014
 import { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
@@ -18,6 +20,7 @@ import {
   RUTA_CAJA,
   RUTA_VENTA,
   RUTA_ARQUEOS,
+  RUTA_TRANSMISIONES,
   RUTA_CONFIGURACION_FISCAL,
   RUTA_RECARGOS,
   RUTA_FESTIVOS,
@@ -29,7 +32,9 @@ import { RegistrarPagoPage } from './pages/caja/RegistrarPagoPage';
 import { AbrirYCerrarCajaPage } from './pages/caja/AbrirYCerrarCajaPage';
 import { RegistrarVentaDeMostradorPage } from './pages/caja/RegistrarVentaDeMostradorPage';
 import { ArqueosDeCajaPage } from './pages/caja/ArqueosDeCajaPage';
+import { AnularFacturaPage } from './pages/facturas/AnularFacturaPage';
 import { FacturarCuentaPage } from './pages/facturas/FacturarCuentaPage';
+import { TransmisionesPage } from './pages/facturas/TransmisionesPage';
 import { AccesoPage } from './pages/identidad/AccesoPage';
 
 // Sin sesión todo lleva al acceso, que manda al usuario al inicio de sesión único de M0.
@@ -122,6 +127,16 @@ export function App() {
           }
         />
         <Route
+          path="/caja/facturas/:id/anular"
+          element={
+            sesion?.roles.includes('ADMIN_CLINICA') ? (
+              <AnularFacturaPage key={sesion.clinicaId} />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
+        />
+        <Route
           path={RUTA_VENTA}
           element={
             puedeVer(sesion?.roles ?? [], RUTA_VENTA) ? (
@@ -136,6 +151,16 @@ export function App() {
           element={
             puedeVer(sesion?.roles ?? [], RUTA_ARQUEOS) ? (
               <ArqueosDeCajaPage key={sesion?.clinicaId} />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
+        />
+        <Route
+          path={RUTA_TRANSMISIONES}
+          element={
+            puedeVer(sesion?.roles ?? [], RUTA_TRANSMISIONES) ? (
+              <TransmisionesPage key={sesion?.clinicaId} />
             ) : (
               <Navigate to="/" replace />
             )

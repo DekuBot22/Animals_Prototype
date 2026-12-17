@@ -1,3 +1,4 @@
+<!-- Feature M3-014 -->
 # Implementation Plan: Anular factura
 
 **Date**: 2026-11-26  
@@ -182,9 +183,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M3-014-anular-factura` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_anular_factura` con `nota_credito` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/facturas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M3-014-anular-factura` desde `develop` — Rama a cargo de Jorge.
+- [x] T002 Migración Prisma `<fecha>_anular_factura` con `nota_credito` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — Migración y esquema escritos. Aplicada en PostgreSQL (12 migraciones) y `prisma migrate diff` desde las migraciones contra el esquema vacío (orquestador, 16-dic).
+- [x] T003 Registrar en `src/infrastructure/config/facturas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -196,10 +197,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/facturas/`: `NotaCredito` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `FACTURA_CON_PAGOS` → 409. Reutiliza `FACTURA_NO_ENCONTRADA` (M3-010), `FACTURA_ANULADA` (M3-012), `SIN_RESOLUCION_VIGENTE` (M3-001), `DATOS_ADQUIRIENTE_INCOMPLETOS` (M3-010), `TUTOR_NO_ENCONTRADO` (M3-009)
-- [ ] T006 Puerto de entrada `AnularFacturaUseCase` y puertos de salida (acceso a datos de `nota_credito`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/facturas/`: `NotaCredito` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `FACTURA_CON_PAGOS` → 409. Reutiliza `FACTURA_NO_ENCONTRADA` (M3-010), `FACTURA_ANULADA` (M3-012), `SIN_RESOLUCION_VIGENTE` (M3-001), `DATOS_ADQUIRIENTE_INCOMPLETOS` (M3-010), `TUTOR_NO_ENCONTRADO` (M3-009)
+- [x] T006 Puerto de entrada `AnularFacturaUseCase` y puertos de salida (acceso a datos de `nota_credito`)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — Adaptador escrito con `clinica_id` en cada sentencia; la prueba «Aislamiento» pasó con PostgreSQL (orquestador, 16-dic).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -213,18 +214,18 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Anular»: dada una factura sin pagos, cuando se anula por error en el cobro liberando los cargos, entonces se emite la nota crédito NC-1, la factura queda `ANULADA` y sus cargos vuelven a `PENDIENTE` (`test/e2e/anular-factura.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Con pagos»: dada una factura con un pago vigente, cuando se intenta anular, entonces se rechaza con `FACTURA_CON_PAGOS` (`test/e2e/anular-factura.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Ya anulada»: dada una factura `ANULADA`, cuando se intenta anular, entonces se rechaza con `FACTURA_ANULADA` (`test/e2e/anular-factura.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Sin liberar»: dado un cobro que no debía hacerse, cuando se anula sin liberar los cargos, entonces los cargos quedan `DESCARTADO` (`test/e2e/anular-factura.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/facturas/anular-factura.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/facturas/anular-factura.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Anular»: dada una factura sin pagos, cuando se anula por error en el cobro liberando los cargos, entonces se emite la nota crédito NC-1, la factura queda `ANULADA` y sus cargos vuelven a `PENDIENTE` (`test/e2e/anular-factura.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Con pagos»: dada una factura con un pago vigente, cuando se intenta anular, entonces se rechaza con `FACTURA_CON_PAGOS` (`test/e2e/anular-factura.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Ya anulada»: dada una factura `ANULADA`, cuando se intenta anular, entonces se rechaza con `FACTURA_ANULADA` (`test/e2e/anular-factura.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Sin liberar»: dado un cobro que no debía hacerse, cuando se anula sin liberar los cargos, entonces los cargos quedan `DESCARTADO` (`test/e2e/anular-factura.e2e-spec.ts`)
+- [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/facturas/anular-factura.service.spec.ts`)
+- [x] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/facturas/anular-factura.repository.spec.ts`) — «Devolución tras anular» ya usa un motivo válido. Con PostgreSQL pasan las 9 (orquestador, 16-dic; 142 de 142 en la integración del módulo).
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] `POST /api/facturas/{facturaId}/anulacion` (Anula (y opcionalmente refactura)): controller con `@Roles(ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `FACTURA_NO_ENCONTRADA`, `FACTURA_ANULADA`, `FACTURA_CON_PAGOS`, `SIN_RESOLUCION_VIGENTE`, `DATOS_ADQUIRIENTE_INCOMPLETOS`, `TUTOR_NO_ENCONTRADO`, `PACIENTES_NO_DISPONIBLE`, `VERSION_EN_CONFLICTO`
-- [ ] T015 [US1] En la misma transacción: nota crédito con `ConsecutivoService` (`NOTA_CREDITO`), `factura.estado = ANULADA`, `factura_linea.anulada = true` (libera el índice único de cargos), cargos a `PENDIENTE` o `DESCARTADO` (siempre `DESCARTADO` si `factura.origen` es `VENTA_MOSTRADOR`, sin refacturar) y, si se pide, `EmisionFacturaService` para la factura de reemplazo
-- [ ] T016 [US1] Pantalla «Anular factura» (`/caja/facturas/:id/anular`) en `frontend/src/pages/facturas/AnularFacturaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica
+- [x] T014 [US1] `POST /api/facturas/{facturaId}/anulacion` (Anula (y opcionalmente refactura)): controller con `@Roles(ADMIN_CLINICA)` y `X-Sede-Id` → caso de uso → acceso a datos — errores: `DATOS_INVALIDOS`, `FACTURA_NO_ENCONTRADA`, `FACTURA_ANULADA`, `FACTURA_CON_PAGOS`, `SIN_RESOLUCION_VIGENTE`, `DATOS_ADQUIRIENTE_INCOMPLETOS`, `TUTOR_NO_ENCONTRADO`, `PACIENTES_NO_DISPONIBLE`, `VERSION_EN_CONFLICTO`
+- [x] T015 [US1] En la misma transacción: nota crédito con `ConsecutivoService` (`NOTA_CREDITO`), `factura.estado = ANULADA`, `factura_linea.anulada = true` (libera el índice único de cargos), cargos a `PENDIENTE` o `DESCARTADO` (siempre `DESCARTADO` si `factura.origen` es `VENTA_MOSTRADOR`, sin refacturar) y, si se pide, `EmisionFacturaService` para la factura de reemplazo — Lógica verificada con unitarias y e2e (orden de bloqueos, mismo `tx`, reversión). Con PostgreSQL (orquestador, 16-dic) pasan «Anular», NFR-001, SC-001, SC-002 y «Refacturar contra facturar» sin `40P01`. Sin el `FOR UPDATE` de la factura fallan SC-001 y «Pago contra anulación»; sin `anularLineas` falla SC-002.
+- [x] T016 [US1] Pantalla «Anular factura» (`/caja/facturas/:id/anular`) en `frontend/src/pages/facturas/AnularFacturaPage.tsx`: estados de carga y vacío, `ErrorApi.mensaje` legible, recarga ante `VERSION_EN_CONFLICTO`, fechas en la zona horaria de la clínica. La pantalla original ya se verificó. Tras las correcciones, Vitest da 137 de 137 y `vite build` pasa; las cuatro rupturas de Vitest (indicador de la lista, hoja, número de la factura nueva y `ocupado`) fallan como se esperaba (orquestador, 16-dic).
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -238,8 +239,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T017 [P] [US2] Prueba «Refacturar»: dada una factura a consumidor final, cuando se anula y se refactura a una empresa con NIT, entonces se emiten la nota crédito y una factura nueva con los mismos cargos (`test/e2e/anular-factura.e2e-spec.ts`)
-- [ ] T018 [P] [US2] Prueba «Venta de mostrador»: dada una factura de venta de mostrador, cuando se anula, entonces sus cargos quedan `DESCARTADO` aunque se pida liberarlos, no se refactura y los productos no vuelven solos al inventario (`test/e2e/anular-factura.e2e-spec.ts`)
+- [x] T017 [P] [US2] Prueba «Refacturar»: dada una factura a consumidor final, cuando se anula y se refactura a una empresa con NIT, entonces se emiten la nota crédito y una factura nueva con los mismos cargos (`test/e2e/anular-factura.e2e-spec.ts`)
+- [x] T018 [P] [US2] Prueba «Venta de mostrador»: dada una factura de venta de mostrador, cuando se anula, entonces sus cargos quedan `DESCARTADO` aunque se pida liberarlos, no se refactura y los productos no vuelven solos al inventario (`test/e2e/anular-factura.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
@@ -252,9 +253,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T019 Cubrir con prueba y código: La anulación es total; las notas crédito parciales quedan para la fase 2 del módulo.
-- [ ] T020 Cubrir con prueba y código: Refacturar recalcula los impuestos con la tarifa vigente el día de la nueva factura.
-- [ ] T021 Cubrir con prueba y código: Al anular una venta de mostrador sus cargos quedan descartados siempre y la anulación no devuelve existencias a farmacia; si el cliente devuelve producto, farmacia registra un ajuste (M4-005) con motivo `DEVOLUCION_CLIENTE`.
+- [x] T019 Cubrir con prueba y código: La anulación es total; las notas crédito parciales quedan para la fase 2 del módulo.
+- [x] T020 Cubrir con prueba y código: Refacturar recalcula los impuestos con la tarifa vigente el día de la nueva factura.
+- [x] T021 Cubrir con prueba y código: Al anular una venta de mostrador sus cargos quedan descartados siempre y la anulación no devuelve existencias a farmacia; si el cliente devuelve producto, farmacia registra un ajuste (M4-005) con motivo `DEVOLUCION_CLIENTE`.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -262,11 +263,11 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T022 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T023 Verificar NFR-001 — Atomicidad: nota crédito, cambio de cargos y refacturación ocurren juntos o no ocurren.
-- [ ] T024 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T025 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-014-anular-factura.md` con `docs/test-case-template.md`
-- [ ] T026 Revisar la marca `// Feature M3-014` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T022 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T023 Verificar NFR-001 — Atomicidad: nota crédito, cambio de cargos y refacturación ocurren juntos o no ocurren. — Verificado en memoria (e2e con reversión) y con PostgreSQL: «NFR-001» pasa (orquestador, 16-dic).
+- [x] T024 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature — SC-001 y SC-002 pasaron con PostgreSQL (orquestador, 16-dic), y cada una falla con su ruptura (ver T015).
+- [x] T025 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-014-anular-factura.md` con `docs/test-case-template.md`
+- [x] T026 Revisar la marca `// Feature M3-014` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -303,3 +304,19 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - Ante un conflicto entre este plan y la spec, gana la spec; entre módulos, gana `docs/contratos-integracion.md` de la raíz del repositorio.
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
 - Decisión de diseño (por confirmar con el equipo): al anular una factura de venta de mostrador sus cargos quedan descartados siempre; para corregir la venta se registra una venta nueva. La anulación no devuelve existencias a farmacia: si el cliente devuelve producto se registra un ajuste en M4-005 con motivo devolución de cliente.
+
+### Decisión de diseño (por confirmar con el equipo)
+
+- **Factura anulada en la lista y en la hoja.** Si `estado === 'ANULADA'`, el indicador de pago muestra «Anulada» y la hoja dice «Estado: Anulada». Se conserva la nota crédito. El filtro `estadoPago` sigue consultando el valor almacenado y el filtro `estado` distingue las emitidas de las anuladas.
+- **Resultado de la refacturación.** La pantalla muestra el número de la factura nueva sin enlace porque no hay una ruta de detalle para una factura concreta. La relación se consulta en el detalle mediante `notaCredito` y `reemplazaA`.
+- **Recarga por conflicto.** Ante `VERSION_EN_CONFLICTO` la pantalla conserva el aviso y vuelve a consultar la factura. Al reiniciarse el formulario se pierde la observación escrita.
+- **Tabla `nota_credito`.** Migración `20261224000000_anular_factura`: claves foráneas a `factura` (`factura_id` y `factura_reemplazo_id`) y a `resolucion_numeracion`; `UNIQUE (clinica_id, numero)` y `UNIQUE (clinica_id, factura_id)` (SC-001); CHECK de `motivo`, de `estado_dian` (los mismos valores de `factura`), `total >= 0` y `consecutivo > 0`; `emitida_en` con `now()`; `nota_credito_cude_estado` (`cude` y `estado_dian` nacen juntos con la transmisión) y `nota_credito_reemplazo_distinto` (la factura de reemplazo no es la anulada).
+- **Entrada.** `POST /api/facturas/{facturaId}/anulacion` (`ADMIN_CLINICA`, con sede). El cuerpo se valida en el caso de uso (el DTO solo declara los campos con `@Allow()`): `motivo` (uno de cuatro), `observacion` (se recorta y debe quedar de 10 a 500 caracteres contados por puntos de código), `liberarCargos` (booleano, `true` si no viene; `null` o cualquier otro valor da 400), `refacturar` (`{ adquiriente }` con el formato de M3-010; sin `adquiriente` se refactura al tutor, como en M3-010) y `version` (entero desde 1). `refacturar` con `liberarCargos: false` da 400 en `liberarCargos` («Para refacturar se liberan los cargos.»). Los datos del adquiriente que faltan dan 409 `DATOS_ADQUIRIENTE_INCOMPLETOS`, solo cuando lo demás es válido.
+- **Orden de reglas y de bloqueos.** Una sola transacción. Antes: la consulta del tutor a M1 si se refactura a `TUTOR`. Dentro: factura `FOR UPDATE` (404, `FACTURA_ANULADA` sea cual sea la versión, `VERSION_EN_CONFLICTO`, `FACTURA_CON_PAGOS`, 400 si es venta de mostrador y se refactura), siembra advisory (solo al refacturar), cargos `ORDER BY id FOR UPDATE`, numeración de la nota crédito y, al emitir la factura nueva, numeración de facturas. No toca la sesión de caja. No actualiza filas existentes de `transmision_documento`: solo inserta la de la nota crédito. Si alguna vez tuviera que actualizarlas, debe bloquear antes la transmisión y después la factura, como el proceso de M3-013 (que actualiza la transmisión y luego el documento).
+- **Sede.** La nota crédito guarda la sede activa del administrador; la factura de reemplazo se emite con la sede de la factura anulada, porque la emisión exige que los cargos sean de esa sede.
+- **Cargos.** Los liberados quedan `PENDIENTE` con `factura_id = NULL`; los descartados quedan `DESCARTADO` con `factura_id = NULL`, `motivo_descarte = 'Anulación de la factura <número>: <observación>'` y `descartado_por` el administrador. Si los cargos cambiados no son todos los de la factura, la transacción se revierte con `VERSION_EN_CONFLICTO`.
+- **Estado de pago.** Al anular se fija `saldo = 0` y `version + 1`; `estado_pago` no se ajusta porque ningún CHECK lo exige.
+- **CUDE.** Es la fórmula del CUFE con el número, la fecha y la hora de la nota crédito, los valores y el documento del adquiriente de la factura anulada y, en lugar de la clave técnica, el PIN del software (`FE_PIN_SOFTWARE`, `12345` en local y en las pruebas; el proveedor real queda para la fase 2). Con la facturación electrónica activa crea la transmisión `PENDIENTE` y guarda `cude` y `estado_dian` en la nota; con la inactiva no hace nada. El contenido de una nota crédito lleva `facturaAnulada` (número de la factura que anula); el correo dice «Nota crédito NC-n», «Anula la factura FE-n» y «CUDE …». No exige clave técnica de la numeración.
+- **Detalle de la factura.** `GET /api/facturas/{id}` agrega `origen`, `notaCredito` y `reemplazaA` (campos nuevos, sin tocar los anteriores).
+- **Pantalla.** `/caja/facturas/:id/anular`, solo `ADMIN_CLINICA`. En una venta de mostrador, «Liberar los cargos» queda desmarcado y deshabilitado, no aparece «Refacturar» y se avisa que los productos no vuelven solos al inventario. Con pagos vigentes se avisa y se deshabilita el botón (el servidor sigue siendo la autoridad). Ante `VERSION_EN_CONFLICTO` se vuelve a leer la factura y se avisa. Las fechas se muestran en la zona de la clínica.
+- **Existencias.** La anulación de una venta de mostrador no escribe en el outbox ni consulta a farmacia: el cliente que devuelve producto se corrige con un ajuste de M4-005 (motivo `DEVOLUCION_CLIENTE`).

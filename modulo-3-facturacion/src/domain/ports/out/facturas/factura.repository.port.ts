@@ -1,5 +1,7 @@
 // Feature M3-010
+// Feature M3-013
 import type {
+  EstadoDian,
   FacturaGuardada,
   FiltroFacturas,
   NuevaFactura,
@@ -17,6 +19,12 @@ export interface FacturaRepositoryPort {
     tx: ContextoTransaccion,
   ): Promise<{ facturaId: string; emitidaEn: Date }>;
   buscarPorId(clinicaId: string, facturaId: string): Promise<FacturaGuardada | null>;
+  /** Estado DIAN de la factura leído con la transacción del llamador (ve lo aún sin confirmar). */
+  estadoDian(
+    clinicaId: string,
+    facturaId: string,
+    tx: ContextoTransaccion,
+  ): Promise<EstadoDian | null>;
   /** Por emisión descendente y consecutivo descendente. */
   buscar(
     clinicaId: string,

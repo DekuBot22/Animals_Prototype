@@ -54,3 +54,6 @@ El comportamiento del índice parcial, el bloqueo y el CHECK requiere PostgreSQL
 - Pasa la e2e «fecha histórica de Bogotá en desde». Comprueba el 400 DATOS_INVALIDOS con el campo desde para 1800-01-01.
 - Pasan las unitarias de `prisma-pago.repository.spec.ts` con el cliente del cierre y los filtros de clínica y sesión. Las de `registrar-pago.service.spec.ts` rechazan el desbordamiento del esperado o la diferencia por una centésima y los importes negativos fuera de rango.
 - Pasan en `registrar-pago.e2e-spec.ts` el arqueo del pago mixto con devolución de tarjeta y la sesión que queda abierta al exceder el tope. La integración «Cerrar» de M3-012 queda para PostgreSQL con base 100000, efectivo 250000 y contado 345000. Debe dar esperado 350000 y diferencia −5000. También quedan los dos órdenes de cierre y pago y la devolución en otra caja.
+
+<!-- Feature M3-012 -->
+Pasa «Mi caja admite el máximo y rechaza una centésima de exceso» en `abrir-y-cerrar-caja.service.spec.ts`. Con 9999999999.99 más 0.01, la consulta devuelve 400 DATOS_INVALIDOS. La e2e de desbordamiento verifica el mismo detalle que el cierre y la recuperación tras devolver el pago.

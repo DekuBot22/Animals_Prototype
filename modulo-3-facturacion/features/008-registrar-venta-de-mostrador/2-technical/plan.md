@@ -259,7 +259,7 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
 - [x] T023 Cubrir con prueba y código: Por defecto el adquiriente es consumidor final.
-- [ ] T024 Cubrir con prueba y código: Anular la factura de una venta (M3-014) no devuelve productos al inventario: si regresan, farmacia registra un ajuste (M4-005) con motivo `DEVOLUCION_CLIENTE`. — Se comprueba al implementar M3-014. M3-008 no modifica inventario.
+- [x] T024 Cubrir con prueba y código: Anular la factura de una venta (M3-014) no devuelve productos al inventario: si regresan, farmacia registra un ajuste (M4-005) con motivo `DEVOLUCION_CLIENTE`. — Se comprueba al implementar M3-014. M3-008 no modifica inventario. Cerrada con M3-014: la e2e «Venta de mostrador» de `anular-factura.e2e-spec.ts` comprueba que anular la factura de una venta deja los cargos `DESCARTADO` sin filas nuevas en el outbox ni consultas a farmacia.
 - [x] T025 Cubrir con prueba y código: Los productos no llevan recargo.
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.

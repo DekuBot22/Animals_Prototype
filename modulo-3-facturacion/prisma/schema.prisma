@@ -1,4 +1,5 @@
 // Feature BASE
+// Feature M3-013
 // Feature M3-001
 // Feature M3-002
 // Feature M3-003
@@ -7,6 +8,8 @@
 // Feature M3-011
 // Feature M3-008
 // Feature M3-012
+// Feature M3-005
+// Feature M3-014
 generator client {
   provider = "prisma-client-js"
 }
@@ -81,6 +84,7 @@ model TarifaImpuesto {
 
 model ResolucionNumeracion {
   facturas         Factura[]
+  notasCredito     NotaCredito[]
   id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   clinicaId        String    @map("clinica_id") @db.Uuid
   tipoDocumento    String    @map("tipo_documento")
@@ -136,6 +140,23 @@ model Festivo {
   @@map("festivo")
 }
 
+model Estancia {
+  clinicaId         String   @map("clinica_id") @db.Uuid
+  hospitalizacionId String   @map("hospitalizacion_id") @db.Uuid
+  sedeId            String   @map("sede_id") @db.Uuid
+  tutorId           String   @map("tutor_id") @db.Uuid
+  mascotaId         String   @map("mascota_id") @db.Uuid
+  mascotaNombre     String   @map("mascota_nombre")
+  ingresoEn         DateTime @map("ingreso_en") @db.Timestamptz(6)
+  altaEn            DateTime @map("alta_en") @db.Timestamptz(6)
+  motivoAlta        String   @map("motivo_alta")
+  noches            Int
+  procesadaEn       DateTime @default(now()) @map("procesada_en") @db.Timestamptz(6)
+
+  @@id([clinicaId, hospitalizacionId])
+  @@map("estancia")
+}
+
 model Cargo {
   lineasFactura        FacturaLinea[]
   id                   String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -174,6 +195,8 @@ model Cargo {
 
 model Factura {
   pagos                      Pago[]
+  notasCredito               NotaCredito[]        @relation("NotaDeFactura")
+  reemplazaA                 NotaCredito[]        @relation("FacturaDeReemplazo")
   ventas                     VentaMostrador[]
   resolucion                 ResolucionNumeracion @relation(fields: [resolucionId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "factura_resolucion_id_fkey")
   id                         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -304,4 +327,50 @@ model Pago {
   @@index([clinicaId, facturaId], map: "idx_pago_factura")
   @@index([clinicaId, sesionCajaId], map: "idx_pago_sesion")
   @@map("pago")
+}
+
+model TransmisionDocumento {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicaId        String    @map("clinica_id") @db.Uuid
+  tipoDocumento    String    @map("tipo_documento")
+  documentoId      String    @map("documento_id") @db.Uuid
+  cufe             String
+  contenido        Json      @db.JsonB
+  estado           String    @default("PENDIENTE")
+  intentos         Int       @default(0)
+  proximoIntentoEn DateTime  @default(now()) @map("proximo_intento_en") @db.Timestamptz(6)
+  respuesta        Json?     @db.JsonB
+  aceptadaEn       DateTime? @map("aceptada_en") @db.Timestamptz(6)
+  creadaEn         DateTime  @default(now()) @map("creada_en") @db.Timestamptz(6)
+
+  @@unique([clinicaId, tipoDocumento, documentoId], map: "uq_transmision_documento")
+  @@index([estado, proximoIntentoEn], map: "idx_transmision_pendiente")
+  @@map("transmision_documento")
+}
+
+model NotaCredito {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicaId          String               @map("clinica_id") @db.Uuid
+  sedeId             String               @map("sede_id") @db.Uuid
+  numero             String
+  resolucionId       String               @map("resolucion_id") @db.Uuid
+  consecutivo        BigInt
+  facturaId          String               @map("factura_id") @db.Uuid
+  motivo             String
+  observacion        String
+  total              Decimal              @db.Decimal(12, 2)
+  cargosLiberados    Boolean              @map("cargos_liberados")
+  facturaReemplazoId String?              @map("factura_reemplazo_id") @db.Uuid
+  emitidaEn          DateTime             @default(now()) @map("emitida_en") @db.Timestamptz(6)
+  emitidaPor         String               @map("emitida_por") @db.Uuid
+  cude               String?
+  estadoDian         String?              @map("estado_dian")
+  factura            Factura              @relation("NotaDeFactura", fields: [facturaId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "nota_credito_factura_id_fkey")
+  facturaReemplazo   Factura?             @relation("FacturaDeReemplazo", fields: [facturaReemplazoId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "nota_credito_factura_reemplazo_id_fkey")
+  resolucion         ResolucionNumeracion @relation(fields: [resolucionId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "nota_credito_resolucion_id_fkey")
+
+  @@unique([clinicaId, numero])
+  @@unique([clinicaId, facturaId])
+  @@index([clinicaId, facturaReemplazoId], map: "idx_nota_credito_reemplazo")
+  @@map("nota_credito")
 }

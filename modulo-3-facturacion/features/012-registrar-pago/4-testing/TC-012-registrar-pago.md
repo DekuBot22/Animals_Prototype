@@ -52,3 +52,7 @@ En [la integración](../../../test/integration/caja/registrar-pago.repository.sp
 | Aislamiento | Intentar leer, cobrar y devolver desde otra clínica con caja abierta. | 404 en HTTP, lista vacía en el acceso a datos de la clínica ajena y saldo original intacto. |
 
 Se considera crítico un sobrepago, una devolución duplicada o un movimiento en otra clínica o caja. Es mayor un bloqueo del cobro válido y menor un defecto de presentación sin efecto contable.
+
+## Auditoría de pagos y arqueo
+
+Pasan los dos casos «rechaza el pago por el campo» de `registrar-pago.e2e-spec.ts`. CHEQUE y efectivo sin recibido dan 400 DATOS_INVALIDOS en medio y recibido respectivamente. No hay pagos y la factura sigue pendiente con saldo 89400.00 y versión 1. El exceso da el mismo 400 al cerrar y consultar. Tras devolver el pago se recupera la consulta con el máximo y la sesión abierta.

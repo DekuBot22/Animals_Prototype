@@ -1,6 +1,8 @@
 // Feature M3-010
 // Feature M3-012
 // Feature M3-008
+// Feature M3-013
+// Feature M3-014
 import { historial } from '../caja/registrar-pago.service';
 import type { PagoRepositoryPort } from '../../../domain/ports/out/caja/pago.repository.port';
 import { CargoNoEncontradoError } from '../../../domain/errors/cargo-no-encontrado.error';
@@ -44,6 +46,7 @@ import type { ContextoPeticionPort } from '../../../domain/ports/out/contexto-pe
 import type { CargoFacturacionRepositoryPort } from '../../../domain/ports/out/facturas/cargo-facturacion.repository.port';
 import type { FacturaLineaRepositoryPort } from '../../../domain/ports/out/facturas/factura-linea.repository.port';
 import type { FacturaRepositoryPort } from '../../../domain/ports/out/facturas/factura.repository.port';
+import type { NotaCreditoRepositoryPort } from '../../../domain/ports/out/facturas/nota-credito.repository.port';
 import type { PacientesPort } from '../../../domain/ports/out/pacientes.port';
 import type { TransaccionPort } from '../../../domain/ports/out/transaccion.port';
 import type { CuentasPorFacturarService } from './cuentas-por-facturar.service';
@@ -65,6 +68,7 @@ export class FacturarCuentaService implements FacturarCuentaUseCase {
     private readonly facturas: Pick<FacturaRepositoryPort, 'buscar' | 'buscarPorId'>,
     private readonly lineas: Pick<FacturaLineaRepositoryPort, 'listar'>,
     private readonly pagos?: Pick<PagoRepositoryPort, 'listar'>,
+    private readonly notas?: Pick<NotaCreditoRepositoryPort, 'deFactura' | 'reemplazaA'>,
   ) {}
 
   listarCuentas(consulta: {
@@ -113,7 +117,7 @@ export class FacturarCuentaService implements FacturarCuentaUseCase {
       totalImpuestos: factura.totalImpuestos,
       total: factura.total,
       saldo: factura.saldo,
-      estadoDian: NO_APLICA,
+      estadoDian: estadoDianDe(factura.estadoDian),
     };
   }
 
@@ -152,6 +156,7 @@ export class FacturarCuentaService implements FacturarCuentaUseCase {
     return {
       facturaId: factura.facturaId,
       numero: factura.numero,
+      origen: factura.origen,
       sedeId: factura.sedeId,
       emitidaEn: fechaConOffset(factura.emitidaEn, zonaHoraria),
       emisor: factura.emisor,
@@ -168,6 +173,8 @@ export class FacturarCuentaService implements FacturarCuentaUseCase {
       estadoDian: estadoDianDe(factura.estadoDian),
       pagos: this.pagos ? await historial(this.pagos, clinicaId, id, zonaHoraria) : [],
       version: factura.version,
+      notaCredito: (await this.notas?.deFactura(clinicaId, id)) ?? null,
+      reemplazaA: (await this.notas?.reemplazaA(clinicaId, id)) ?? null,
     };
   }
 

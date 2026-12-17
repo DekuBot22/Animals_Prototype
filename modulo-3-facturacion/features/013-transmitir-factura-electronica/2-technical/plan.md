@@ -188,9 +188,9 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: dejar listos rama, esquema, wiring e infraestructura que usan todas las historias.
 
-- [ ] T001 Crear la rama `feature/M3-013-transmitir-factura-electronica` desde `develop`
-- [ ] T002 Migración Prisma `<fecha>_transmitir_factura_electronica` con `transmision_documento` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera)
-- [ ] T003 Registrar en `src/infrastructure/config/facturas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
+- [ ] T001 Crear la rama `feature/M3-013-transmitir-factura-electronica` desde `develop` — Rama a cargo de Jorge.
+- [x] T002 Migración Prisma `<fecha>_transmitir_factura_electronica` con `transmision_documento` según [Modelo de datos](#modelo-de-datos) (índices únicos con `clinica_id`; SQL manual para restricciones que Prisma no genera) — Migración escrita a mano, con `creada_en`, el CHECK de `aceptada_en` e índice `(estado, proximo_intento_en)`. El orquestador la aplicó en PostgreSQL el 16-dic (11 migraciones) y `prisma migrate diff` desde las migraciones contra el esquema salió vacío.
+- [x] T003 Registrar en `src/infrastructure/config/facturas.module.ts` los tokens de los puertos de esta feature y sus adaptadores
 
 **Checkpoint**: la migración corre en limpio y el módulo arranca con el contexto registrado.
 
@@ -202,10 +202,10 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **CRITICAL**: ninguna historia de esta feature empieza antes de completar esta fase.
 
-- [ ] T004 [P] Modelo de dominio en `src/domain/model/facturas/`: `Transmision` con sus invariantes (sin NestJS ni Prisma)
-- [ ] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TRANSMISION_NO_PERMITIDA` → 409. Reutiliza `FACTURA_NO_ENCONTRADA` (M3-010)
-- [ ] T006 Puerto de entrada `TransmitirFacturaElectronicaUseCase` y puertos de salida (acceso a datos de `transmision_documento`)
-- [ ] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas
+- [x] T004 [P] Modelo de dominio en `src/domain/model/facturas/`: `Transmision` con sus invariantes (sin NestJS ni Prisma)
+- [x] T005 [P] Errores de dominio tipados y su traducción en el `ExceptionFilter`: `TRANSMISION_NO_PERMITIDA` → 409. Reutiliza `FACTURA_NO_ENCONTRADA` (M3-010)
+- [x] T006 Puerto de entrada `TransmitirFacturaElectronicaUseCase` y puertos de salida (acceso a datos de `transmision_documento`)
+- [x] T007 Adaptadores Prisma que filtran siempre por `clinica_id`, con prueba de integración de aislamiento entre clínicas — Acceso a datos escrito con `clinica_id` en cada sentencia; la prueba «Aislamiento» pasó contra PostgreSQL (orquestador, 16-dic).
 
 **Checkpoint**: dominio, errores y puertos listos; las historias pueden implementarse en orden de prioridad.
 
@@ -219,21 +219,21 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Prueba «Aceptada»: dado facturación electrónica activa en ambiente de pruebas, cuando se emite una factura, entonces queda `PENDIENTE` con su CUFE, el proceso la envía y pasa a `ACEPTADA`; se envía al correo del adquiriente (`test/e2e/transmitir-factura-electronica.e2e-spec.ts`)
-- [ ] T009 [P] [US1] Prueba «Rechazada»: dado el proveedor rechaza por un dato del adquiriente, cuando se transmite, entonces queda `RECHAZADA` con el mensaje; se corrige anulando y refacturando (M3-014) (`test/e2e/transmitir-factura-electronica.e2e-spec.ts`)
-- [ ] T010 [P] [US1] Prueba «Sin conexión»: dado el proveedor no responde, cuando se transmite, entonces tras el primer envío se reintenta hasta 5 veces con esperas de 1, 2, 4, 8 y 16 minutos, y si el quinto reintento falla queda `FALLIDA` (`test/e2e/transmitir-factura-electronica.e2e-spec.ts`)
-- [ ] T011 [P] [US1] Prueba «Inactiva»: dado facturación electrónica inactiva, cuando se emite una factura, entonces no se crea ninguna transmisión y la factura muestra su estado DIAN como `NO_APLICA` — técnico: el valor se calcula al consultar, sin columna ni valor guardado (`test/e2e/transmitir-factura-electronica.e2e-spec.ts`)
-- [ ] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/facturas/transmitir-factura-electronica.service.spec.ts`)
-- [ ] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/facturas/transmitir-factura-electronica.repository.spec.ts`)
+- [x] T008 [P] [US1] Prueba «Aceptada»: dado facturación electrónica activa en ambiente de pruebas, cuando se emite una factura, entonces queda `PENDIENTE` con su CUFE, el proceso la envía y pasa a `ACEPTADA`; se envía al correo del adquiriente (`test/e2e/transmitir-factura-electronica.e2e-spec.ts`)
+- [x] T009 [P] [US1] Prueba «Rechazada»: dado el proveedor rechaza por un dato del adquiriente, cuando se transmite, entonces queda `RECHAZADA` con el mensaje; se corrige anulando y refacturando (M3-014) (`test/e2e/transmitir-factura-electronica.e2e-spec.ts`)
+- [x] T010 [P] [US1] Prueba «Sin conexión»: dado el proveedor no responde, cuando se transmite, entonces tras el primer envío se reintenta hasta 5 veces con esperas de 1, 2, 4, 8 y 16 minutos, y si el quinto reintento falla queda `FALLIDA` (`test/e2e/transmitir-factura-electronica.e2e-spec.ts`)
+- [x] T011 [P] [US1] Prueba «Inactiva»: dado facturación electrónica inactiva, cuando se emite una factura, entonces no se crea ninguna transmisión y la factura muestra su estado DIAN como `NO_APLICA` — técnico: el valor se calcula al consultar, sin columna ni valor guardado (`test/e2e/transmitir-factura-electronica.e2e-spec.ts`)
+- [x] T012 [P] [US1] Pruebas unitarias del dominio y del caso de uso con puertos simulados (`test/unit/facturas/transmitir-factura-electronica.service.spec.ts`)
+- [x] T013 [P] [US1] Prueba de integración del acceso a datos contra PostgreSQL, incluido el aislamiento por clínica (`test/integration/facturas/transmitir-factura-electronica.repository.spec.ts`) — Las 13 pruebas pasaron contra PostgreSQL y Mailpit (orquestador, 16-dic; 129 de 129 en la integración del módulo).
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] `GET /api/facturas/{facturaId}/transmision` (Estado de la transmisión): controller con `@Roles(CAJERO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `FACTURA_NO_ENCONTRADA`
-- [ ] T015 [US1] Servicio de dominio `CalculadoraCufe` (SHA-384, formato de importes con 2 decimales) con prueba contra un ejemplo del anexo técnico
-- [ ] T016 [US1] Adaptador de `EfectoEmisionDocumento` (reemplaza el neutro de M3-010): dentro de la transacción de la emisión crea la transmisión `PENDIENTE` con el CUFE o el CUDE si `facturacion_electronica_activa`, y no crea nada si está inactiva
-- [ ] T017 [US1] Job de transmisión: primer envío, y por cada falla de comunicación `intentos += 1` y `proximo_intento_en = ahora + 2^(intentos-1) min` mientras `intentos` <= 5 (esperas de 1, 2, 4, 8 y 16 min); si falla con `intentos` = 5 pasa a `FALLIDA`. Pruebas de los seis envíos y de la espera de cada reintento
-- [ ] T018 [US1] Puerto `ProveedorFacturaElectronica` con `SimuladorProveedorFe` (acepta por defecto; rechaza si el documento del adquiriente termina en `000`, para probar)
-- [ ] T019 [US1] Componente `TransmitirFacturaElectronica` dentro de la pantalla de M3-010 (`/caja/cuentas`), visible solo cuando aplica
+- [x] T014 [US1] `GET /api/facturas/{facturaId}/transmision` (Estado de la transmisión): controller con `@Roles(CAJERO, ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `FACTURA_NO_ENCONTRADA`
+- [x] T015 [US1] Servicio de dominio `CalculadoraCufe` (SHA-384, formato de importes con 2 decimales) con prueba contra un ejemplo del anexo técnico
+- [x] T016 [US1] Adaptador de `EfectoEmisionDocumento` (reemplaza el neutro de M3-010): dentro de la transacción de la emisión crea la transmisión `PENDIENTE` con el CUFE o el CUDE si `facturacion_electronica_activa`, y no crea nada si está inactiva — Adaptador `EfectoTransmision` hecho y verificado con unitarias y e2e (activa, inactiva, sin clave técnica); el SQL real de `datosFactura` y `crear` pasó en la integración con PostgreSQL («Aceptada», «Inactiva», «SC-001» y «Efecto fallido»; orquestador, 16-dic).
+- [x] T017 [US1] Job de transmisión: primer envío, y por cada falla de comunicación `intentos += 1` y `proximo_intento_en = ahora + 2^(intentos-1) min` mientras `intentos` <= 5 (esperas de 1, 2, 4, 8 y 16 min); si falla con `intentos` = 5 pasa a `FALLIDA`. Pruebas de los seis envíos y de la espera de cada reintento — Proceso, seis envíos, esperas de 1, 2, 4, 8 y 16 minutos, tiempo límite de 10 s y SQL de reclamo verificados con unitarias y e2e; el reclamo contra PostgreSQL real («Sin conexión», «Reintento») y el correo en Mailpit («Aceptada») pasaron en la integración (orquestador, 16-dic).
+- [x] T018 [US1] Puerto `ProveedorFacturaElectronica` con `SimuladorProveedorFe` (acepta por defecto; rechaza si el documento del adquiriente termina en `000`, para probar)
+- [x] T019 [US1] Componente `TransmitirFacturaElectronica` dentro de la pantalla de M3-010 (`/caja/cuentas`), visible solo cuando aplica
 
 **Checkpoint**: la historia 1 funciona y se puede demostrar sola.
 
@@ -247,13 +247,13 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ### Tests for User Story 2
 
-- [ ] T020 [P] [US2] Prueba «Reintento»: dada una transmisión `FALLIDA`, cuando se reintenta, entonces vuelve a `PENDIENTE` con los intentos en cero (`test/e2e/transmitir-factura-electronica.e2e-spec.ts`)
-- [ ] T021 [P] [US2] Prueba «No permitido»: dada una transmisión `ACEPTADA`, cuando se reintenta, entonces se rechaza con `TRANSMISION_NO_PERMITIDA` (`test/e2e/transmitir-factura-electronica.e2e-spec.ts`)
+- [x] T020 [P] [US2] Prueba «Reintento»: dada una transmisión `FALLIDA`, cuando se reintenta, entonces vuelve a `PENDIENTE` con los intentos en cero (`test/e2e/transmitir-factura-electronica.e2e-spec.ts`)
+- [x] T021 [P] [US2] Prueba «No permitido»: dada una transmisión `ACEPTADA`, cuando se reintenta, entonces se rechaza con `TRANSMISION_NO_PERMITIDA` (`test/e2e/transmitir-factura-electronica.e2e-spec.ts`)
 
 ### Implementation for User Story 2
 
-- [ ] T022 [US2] `POST /api/transmisiones/{transmisionId}/reintentar` (Reintenta una transmisión fallida): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `TRANSMISION_NO_PERMITIDA`
-- [ ] T023 [US2] `GET /api/transmisiones` (Panel de transmisiones): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
+- [x] T022 [US2] `POST /api/transmisiones/{transmisionId}/reintentar` (Reintenta una transmisión fallida): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos — errores: `TRANSMISION_NO_PERMITIDA`
+- [x] T023 [US2] `GET /api/transmisiones` (Panel de transmisiones): controller con `@Roles(ADMIN_CLINICA)` → caso de uso → acceso a datos
 
 **Checkpoint**: la historia 2 funciona y se puede demostrar sola.
 
@@ -263,8 +263,8 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 **Purpose**: cubrir los casos límite de la spec que no son el camino feliz.
 
-- [ ] T024 Cubrir con prueba y código: En local y en pruebas se usa un simulador del proveedor que acepta o rechaza según reglas configurables; el proveedor real queda para la fase 2 del módulo. — *técnico*: adaptador `SimuladorProveedorFe`
-- [ ] T025 Cubrir con prueba y código: El CUFE sigue la fórmula del anexo técnico de la DIAN (SHA-384 sobre número, fecha, hora, valores, impuestos, NIT del emisor, documento del adquiriente, clave técnica y ambiente).
+- [x] T024 Cubrir con prueba y código: En local y en pruebas se usa un simulador del proveedor que acepta o rechaza según reglas configurables; el proveedor real queda para la fase 2 del módulo. — *técnico*: adaptador `SimuladorProveedorFe`
+- [x] T025 Cubrir con prueba y código: El CUFE sigue la fórmula del anexo técnico de la DIAN (SHA-384 sobre número, fecha, hora, valores, impuestos, NIT del emisor, documento del adquiriente, clave técnica y ambiente).
 
 **Checkpoint**: todos los casos límite de la spec están representados en código y pruebas.
 
@@ -272,12 +272,12 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T026 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
-- [ ] T027 Verificar NFR-001 — La emisión no espera al proveedor: la transmisión es asíncrona.
-- [ ] T028 Verificar NFR-002 — Varias instancias no envían dos veces (`FOR UPDATE SKIP LOCKED`).
-- [ ] T029 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature
-- [ ] T030 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-013-transmitir-factura-electronica.md` con `docs/test-case-template.md`
-- [ ] T031 Revisar la marca `// Feature M3-013` en todos los archivos y que `npm test` y `npm run lint` pasen
+- [x] T026 Documentar en OpenAPI (`/docs`) los endpoints con roles, cabeceras, ejemplos y errores
+- [x] T027 Verificar NFR-001 — La emisión no espera al proveedor: la transmisión es asíncrona.
+- [x] T028 Verificar NFR-002 — Varias instancias no envían dos veces (`FOR UPDATE SKIP LOCKED`). — Con PostgreSQL (orquestador, 16-dic) pasan los dos reclamos y los dos procesos simultáneos sin envíos dobles. Sin el plazo de 5 minutos falla «si un proceso muere tras reclamar». Se agregó la prueba «Filas bloqueadas» (`test/integration/facturas/transmitir-factura-electronica.repository.spec.ts`), que debe fallar sin `SKIP LOCKED`, y tres pruebas de la guarda de `guardar`. Con PostgreSQL (orquestador, 16-dic) pasan las 17; sin `SKIP LOCKED` falla «Filas bloqueadas», y sin la guarda de `guardar` fallan sus 3 pruebas.
+- [x] T029 Medir los criterios de éxito SC-001, SC-002 con las pruebas de esta feature — SC-001 pasó con PostgreSQL (orquestador, 16-dic). SC-002 pasó con PostgreSQL (orquestador, 16-dic) (ver T028).
+- [x] T030 Escribir `3-implementation/implementacion.md` (archivos por capa) y `4-testing/TC-013-transmitir-factura-electronica.md` con `docs/test-case-template.md`
+- [x] T031 Revisar la marca `// Feature M3-013` en todos los archivos y que `npm test` y `npm run lint` pasen
 
 ---
 
@@ -314,3 +314,18 @@ Los errores de dominio se lanzan tipados y el `ExceptionFilter` global los tradu
 - Las decisiones técnicas que no vienen de la spec (nombres de clases, índices, puertos de extensión) se pueden cambiar sin tocar la spec.
 - Decisión de diseño (por confirmar con el equipo): un primer envío y hasta 5 reintentos con esperas de 1, 2, 4, 8 y 16 minutos; si el quinto reintento falla, la transmisión queda `FALLIDA` (seis envíos como máximo).
 - Decisión de diseño (por confirmar con el equipo): si la facturación electrónica está inactiva no se crea transmisión y la factura muestra `NO_APLICA`, valor calculado cuando no hay transmisión; no se guarda en ninguna columna.
+
+### Decisión de diseño (por confirmar con el equipo)
+
+- **Tabla.** `transmision_documento` agrega `creada_en timestamptz NOT NULL DEFAULT now()` (para el panel y sus filtros), `proximo_intento_en` con `now()` por defecto, `contenido` y `respuesta` como `jsonb`, `UNIQUE (clinica_id, tipo_documento, documento_id)`, CHECK de `tipo_documento`, de `estado` y de `intentos BETWEEN 0 AND 5`, CHECK de que `aceptada_en` no es nulo exactamente cuando el estado es `ACEPTADA`, e índice `(estado, proximo_intento_en)` para el proceso.
+- **CUFE.** Servicio de dominio puro `CalculadoraCufe`: SHA-384 en hexadecimal minúsculo de la concatenación, sin separadores, de `NumFac`, `FecFac`, `HorFac`, `ValFac`, `01` y `ValImp1`, `04` y `ValImp2`, `03` y `ValImp3`, `ValTot`, `NitOFE`, `NumAdq`, `ClTec` y `TipoAmbiente`. `NumFac` es el prefijo y el consecutivo sin separador; `FecFac` y `HorFac` (`HH:MM:SS±HH:MM`) son de `emitida_en` en la zona de la clínica; `ValFac = subtotal + total_recargos`, `ValImp1 = total_impuestos`, `ValImp2` y `ValImp3` valen `0.00`, `ValTot = total`, todos con 2 decimales; `NitOFE` es el NIT sin dígito de verificación; `NumAdq` es el documento del adquiriente; `ClTec` es la clave técnica de la resolución; `TipoAmbiente` es `1` en `PRODUCCION` y `2` en `PRUEBAS`. La prueba usa el ejemplo del anexo técnico (resultado `8bb918b1…30bcd4c3c3f156c506ed5908f9276f5bd9b4`). El CUDE de la nota crédito lo agrega M3-014: la tabla, el proceso y el reintento ya son genéricos por `tipo_documento`.
+- **Efecto de emisión.** `EfectoTransmision` reemplaza al neutro en `facturas.module.ts`. Con facturación electrónica inactiva no hace nada. Activa y sin clave técnica en la resolución lanza `CONFIGURACION_FISCAL_INCOMPLETA` (409) y la emisión se revierte. Activa y con clave calcula el CUFE, inserta la transmisión `PENDIENTE` (`intentos = 0`, `proximo_intento_en = now()`, `contenido` con emisor, adquiriente, líneas, totales y CUFE) y actualiza la factura (`cufe`, `estado_dian = 'PENDIENTE'`), todo en la transacción de la emisión y sin llamar nunca al proveedor (NFR-001). Con `NOTA_CREDITO` (M3-014) calcula el CUDE y crea la transmisión de la nota crédito.
+- **Proveedor.** Puerto `ProveedorFacturaElectronica.enviar(contenido)` con dos respuestas (`ACEPTADA` o `RECHAZADA`, con `mensajes`) y la falla tipada `FallaComunicacion`. `SimuladorProveedorFe` rechaza («Documento del adquiriente no válido») si el documento termina en `000`, simula que no responde si termina en `999` y acepta en los demás casos; los dos sufijos entran por el constructor.
+- **Proceso.** `@Cron('* * * * *')`, solo si `TRANSMISION_FE_ACTIVA` es verdadero (por defecto `true`; las pruebas lo ponen en `false`). Reclama el lote con una sola sentencia corta (`UPDATE ... SET proximo_intento_en = now() + interval '5 minutes' WHERE id IN (... LIMIT 50 FOR UPDATE SKIP LOCKED) RETURNING ...`): si el proceso muere, la transmisión vuelve a intentarse al vencer ese plazo. Envía fuera de toda transacción, con un tiempo límite de 10 s por envío, y guarda el resultado en una transacción que actualiza la transmisión con `WHERE estado = 'PENDIENTE'` y la factura con filtro por `clinica_id`. El correo se envía después de confirmar y su falla solo se registra como advertencia.
+- **Correo.** `SmtpCorreoFactura` con `nodemailer` 6.10.1 (versión de M2), con texto y HTML (número, fecha, emisor, adquiriente, líneas, totales y CUFE) y sin PDF (fase 2). Variables `SMTP_URL` (por defecto `smtp://localhost:1025`), `SMTP_REMITENTE` (por defecto `facturacion@example.test`) y `TRANSMISION_FE_ACTIVA`, solo en archivos BASE de M3 (`modulo.config.ts`, `entorno.ts`, `.env.example`, `jest-env.ts`, `e2e-env.ts`); no se replican a otros módulos.
+- **Endpoints.** `GET /api/facturas/{id}/transmision` sin transmisión responde `{ estado: 'NO_APLICA', cufe: null, intentos: 0, proximoIntentoEn: null, mensajes: [] }` (valor calculado, no guardado); un id que no es UUID o que no existe en la clínica da 404 `FACTURA_NO_ENCONTRADA`. `POST /api/transmisiones/{id}/reintentar` responde 202, solo cambia `FALLIDA` a `PENDIENTE` (con `intentos = 0`, `proximo_intento_en = now()` y la factura en `PENDIENTE`) y, como el plan no define un 404, un estado distinto, un id inexistente o un id que no es UUID dan 409 `TRANSMISION_NO_PERMITIDA`. `GET /api/transmisiones` filtra por `estado` y por `desde` y `hasta` (días locales de `creada_en`, patrón de `limite-fecha.ts`; un valor inválido da 400 `DATOS_INVALIDOS`), pagina como las demás listas de M3 y ordena por `creada_en DESC` y luego `id`.
+- **Pantallas.** Componente `TransmitirFacturaElectronica` dentro de `VistaFactura`, oculto con `NO_APLICA`; la hoja de la factura muestra siempre la fila «Estado DIAN» con su etiqueta legible («No aplica», «Pendiente», «Aceptada», etc.) y el CUFE solo si existe. Pantalla «Transmisiones» (`/caja/transmisiones`, `ADMIN_CLINICA`) que pide FR-005: filtros, paginación, «Reintentar» solo en las `FALLIDA` (deshabilitado mientras su petición está en curso, así un doble clic manda una sola) y recarga posterior.
+- **Estado DIAN en la emisión.** La respuesta de `POST /api/facturas` trae el `estadoDian` real (la venta de mostrador no devuelve ese campo), leído en la misma transacción después de los efectos de emisión: `PENDIENTE` con la facturación electrónica activa y `NO_APLICA` con la inactiva (corrección de M3-010 hecha con M3-014).
+- **Error inesperado del proveedor.** Cualquier error que no sea `FallaComunicacion` cuenta como un envío fallido (`Transmision.sinConexion(intentos, 'Error del proveedor.')`) y se registra con `advertir`, con el id de la transmisión y sin datos del adquiriente: si se relanzara, la fila no se guardaría y volvería cada 5 minutos con los mismos intentos sin llegar a `FALLIDA`.
+- **`proximoIntentoEn`.** Se devuelve solo mientras la transmisión está `PENDIENTE`; en los demás estados es `null`.
+- Decisión de diseño (por confirmar con el equipo): entrega al menos una vez. Si el proveedor acepta el documento y falla la confirmación local, la transmisión se reenvía al vencer el plazo de 5 minutos. En la fase 2, el CUFE o el CUDE sirven de clave de idempotencia ante el proveedor real. Si el correo falla, no se reintenta y solo queda la advertencia.

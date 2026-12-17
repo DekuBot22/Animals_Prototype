@@ -66,3 +66,6 @@ En «Mi caja» el conflicto recarga el esperado y la versión conservando los do
 | Quitar FOR UPDATE en prisma-sesion-caja.repository.ts | `b70ed884219773193b9e9457d0713aef134a69d7230d709935bcb67c5ab49895` | `ad76bd9da492109d9f1278e8809a84cce6837943add7cbb76078d1db670d5044` | `b70ed884219773193b9e9457d0713aef134a69d7230d709935bcb67c5ab49895` |
 | Guardar cadena vacía en el cierre | `20bb3250919355de651f25db89c260c67e1d8a493c3f54182d33f648773ae8b6` | `29a27408987e044c2b98c1c17c7ceef5dbe33c2d9c284efc198c04689dd8c921` | `20bb3250919355de651f25db89c260c67e1d8a493c3f54182d33f648773ae8b6` |
 | Permitir la fecha extrema en arqueos | `20bb3250919355de651f25db89c260c67e1d8a493c3f54182d33f648773ae8b6` | `1d0574b471d1b64b19757100d0f6e94b959d5fd05c988b69e6bf02fc9dda3641` | `20bb3250919355de651f25db89c260c67e1d8a493c3f54182d33f648773ae8b6` |
+
+<!-- Feature M3-012 -->
+La consulta «Mi caja» y el cierre comparten en `sesion-caja.ts` la validación del esperado. La diferencia conserva el mismo tope. Véanse las rupturas de auditoría de M3-012.

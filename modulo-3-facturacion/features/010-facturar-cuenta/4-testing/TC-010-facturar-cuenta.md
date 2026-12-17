@@ -1,4 +1,6 @@
 <!-- Feature M3-010 -->
+<!-- Feature M3-005 -->
+<!-- Feature M3-013 -->
 # Casos de prueba de «Facturar cuenta»
 
 **TC-010-facturar-cuenta** · 15 de diciembre de 2026 · Animals Prototype, Facturación y Caja 0.1.0 · Autor Claude (constructor de respaldo) · Revisión de Orquestación · P1.
@@ -21,7 +23,7 @@ Las pruebas unitarias y e2e usan acceso a datos en memoria con reversión real (
 |---|---|---|---|
 | US1.1 Factura (unitaria y e2e) | Facturar la consulta y el producto a nombre del tutor. | FE-1, subtotal 78.000,00, impuesto 11.400,00, total 89.400,00. Cargos `FACTURADO`. | Pasa en memoria. Con PostgreSQL: pendiente. |
 | US1.2 Selección | Elegir 2 de 3 cargos. | El tercero sigue `PENDIENTE`. | Pasa en memoria. |
-| US1.3 Hospitalización en curso | Facturar un cargo de una evolución sin alta. | 409 `HOSPITALIZACION_EN_CURSO`; nada cambia. | Pasa en memoria; con alta simulada se factura. |
+| US1.3 Hospitalización en curso | Facturar tres evoluciones antes del alta. Entregar el aviso y volver a facturar con la estancia. | 409 `HOSPITALIZACION_EN_CURSO` y luego una factura con cuatro cargos. | Pasa [Libera evoluciones](../../../test/e2e/liquidar-estancia-hospitalaria.e2e-spec.ts) en memoria con el consumidor de M3-005. Queda pendiente la integración con PostgreSQL. |
 | US1.4 Sin configuración | Clínica sin emisor ni numeración. | 409 `CONFIGURACION_FISCAL_INCOMPLETA`. | Pasa en memoria (e2e). |
 | US1.5 Facturación simultánea | Dos peticiones con los mismos cargos a la vez. | Una 201 y una 409 `CARGO_NO_PENDIENTE`; una sola factura. | Escrita en la integración; pendiente con PostgreSQL. |
 | US1.6 Agrupación | Dos mascotas y dos atenciones. | Grupos por mascota y atención, con totales estimados. | Pasa en memoria. |
@@ -80,3 +82,10 @@ La e2e «Venta» de M3-008 pasa con adquiriente consumidor final, tutor nulo, IV
 - Pasa «fecha histórica de Bogotá en desde» en `facturar-cuenta.e2e-spec.ts`. Con 1800-01-01 se obtiene 400 DATOS_INVALIDOS y el campo desde. Pasa «EmisionFacturaService emite VENTA_MOSTRADOR sin tutor» en `facturar-cuenta.service.spec.ts`.
 - Pasan «Pago total», «Pago mixto» y «Devolución» en `registrar-pago.e2e-spec.ts`. El detalle coincide con la lista, incluido el pago devuelto. Los casos anteriores sin movimientos siguen recibiendo una lista vacía.
 - En `RegistrarPagoPage.test.tsx` queda para Vitest el enlace «Cobrar» del cajero y su ausencia para administrador, factura anulada o saldo cero.
+
+<!-- Feature M3-013 -->
+## Regresión de M3-013 (efecto de emisión y estado DIAN)
+
+- M3-013 reemplaza el efecto neutro por `EfectoTransmision`. Las pruebas de M3-010 no se modificaron y siguen pasando: sus aplicaciones en memoria usan sus propios efectos (`opciones.efectos`) o clínicas con la facturación electrónica inactiva.
+- La respuesta de `POST /api/facturas` trae el `estadoDian` real desde M3-014 (`PENDIENTE` con la facturación activa, `NO_APLICA` con la inactiva; e2e de M3-013). `estadoDian` de la factura vale `NO_APLICA` sin transmisión (e2e «Inactiva» de M3-013) y el estado de la transmisión cuando existe (e2e «Aceptada», «Sin conexión»). Ver [TC-013](../../013-transmitir-factura-electronica/4-testing/TC-013-transmitir-factura-electronica.md).
+- El detalle agrega `origen`, `notaCredito` y `reemplazaA` (M3-014). Las pruebas de M3-010 siguen pasando sin cambios; los campos nuevos los prueba [TC-014](../../014-anular-factura/4-testing/TC-014-anular-factura.md).

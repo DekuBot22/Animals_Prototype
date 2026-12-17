@@ -1,4 +1,6 @@
 <!-- Feature M3-010 -->
+<!-- Feature M3-005 -->
+<!-- Feature M3-013 -->
 # Implementación de «Facturar cuenta»
 
 [Especificación](../1-functional/facturar_cuenta.md) · [Plan y decisiones](../2-technical/plan.md#notes) · [Casos de prueba](../4-testing/TC-010-facturar-cuenta.md)
@@ -13,7 +15,7 @@ Rutas desde `modulo-3-facturacion/`.
 | Puertos | `src/domain/ports/in/facturas/facturar-cuenta.use-case.ts`, `src/domain/ports/out/facturas/{cargo-facturacion.repository,factura.repository,factura-linea.repository,estancias-liquidadas,efecto-emision-documento}.port.ts` | T004, T007 y T023. Puerto de entrada, tres accesos a datos, estancias liquidadas y efectos de emisión. |
 | Aplicación | `src/application/services/facturas/{facturar-cuenta,emision-factura,cuentas-por-facturar}.service.ts` | FR-001, FR-002, FR-004 a FR-006. `EmisionFacturaService` es la pieza reutilizable por M3-008 y M3-014. |
 | Persistencia | `src/infrastructure/adapters/out/persistence/facturas/{prisma-cargo-facturacion,prisma-factura,prisma-factura-linea}.repository.ts`, `prisma/schema.prisma`, `prisma/migrations/20261218000000_facturar_cuenta/migration.sql` | T002 y T008. SQL con `clinica_id` en cada sentencia, restricciones de coherencia e índice único parcial por cargo vigente. |
-| Adaptadores neutros | `src/infrastructure/adapters/out/facturas/{estancias-liquidadas-neutra,efecto-emision-neutro}.ts` | T004 y T023. Ninguna hospitalización se factura hasta M3-005; ningún efecto hasta M3-013. |
+| Estancias y efectos | `src/infrastructure/adapters/out/persistence/cargos/prisma-estancia.repository.ts` | T004 y T023. Desde M3-005, la cuenta y la emisión consultan la estancia por clínica y hospitalización con la transacción recibida. El efecto neutro que traía esta feature se borró en M3-014, porque M3-013 lo reemplazó en `facturas.module.ts` por `efecto-transmision.ts`, que crea la transmisión dentro de la transacción de la emisión. |
 | Entrada HTTP | `src/infrastructure/adapters/in/http/facturas/{facturar-cuenta.controller,facturar-cuenta.dto}.ts` | T017 a T019, T026, T027, T030 y T035. Seis endpoints con roles, sede, ejemplos y errores en OpenAPI. |
 | Configuración | `src/infrastructure/config/facturas.module.ts` | T003. Proveedores, token del caso de uso y proveedor propio del acceso a datos del emisor. |
 | Frontend | `frontend/src/api/facturas.ts`, `frontend/src/pages/facturas/{FacturarCuentaPage,CuentasLista,CuentaAbierta,FacturasEmitidas,VistaFactura,usarCarga}.ts(x)`, `FacturaImpresion.module.css`, `frontend/src/lib/roles.ts`, `frontend/src/App.tsx` | T024. Pantalla `/caja/cuentas` para `CAJERO` y `ADMIN_CLINICA`. |
@@ -34,7 +36,7 @@ Rutas desde `modulo-3-facturacion/`.
    8. la factura, las líneas y los cargos `FACTURADO` (el conteo debe coincidir);
    9. los efectos de emisión con el mismo `tx`.
 4. Si cualquier paso falla, no queda factura, ni líneas, ni cargos facturados, ni consecutivo gastado. Un fallo inesperado sale como 422 `ERROR_INESPERADO`, nunca 5xx.
-5. La respuesta devuelve importes como texto decimal y `estadoDian: "NO_APLICA"`; la base guarda `estado_dian` nulo hasta M3-013.
+5. La respuesta devuelve importes como texto decimal y `estadoDian: "NO_APLICA"`; la base guarda `estado_dian` nulo mientras no exista transmisión. Con M3-013 y la facturación electrónica activa, el efecto de emisión guarda `cufe` y `estado_dian` (`PENDIENTE`, luego `ACEPTADA`, `RECHAZADA` o `FALLIDA`), y `GET /api/facturas/{id}` y la lista devuelven ese estado; sin transmisión siguen respondiendo `NO_APLICA`. Desde M3-014, la respuesta del propio `POST /api/facturas` también trae el estado real (`PENDIENTE` con la facturación activa): `EmisionFacturaService.emitir` lo lee con el `tx` después de los efectos (`FacturaRepositoryPort.estadoDian`) y lo devuelve en `FacturaEmitida`; la firma de `EfectoEmisionDocumento` no cambió.
 
 El descarte (`ADMIN_CLINICA`) bloquea el cargo con `FOR UPDATE`, exige un motivo de 10 a 500 caracteres y solo actúa sobre cargos `PENDIENTE`. Se permite descartar un cargo de una hospitalización en curso.
 
@@ -113,3 +115,14 @@ En `facturar-cuenta.service.ts` el filtro rechaza 9999-12-31 tanto en desde como
 El filtro de `facturar-cuenta.service.ts` usa `limiteFecha` para obtener el inicio local y el fin exclusivo. Ante un RangeError responde 400 DATOS_INVALIDOS con el campo correspondiente, también para fechas históricas de Bogotá. La emisión directa desde mostrador admite tutor nulo y mantiene la validación de cuentas.
 
 El detalle usa el puerto de pagos registrado en `facturas.module.ts` y la misma transformación del historial que GET /api/facturas/{id}/pagos. Devuelve los movimientos por fecha e identificador y una lista vacía si no hay ninguno. `VistaFactura.tsx` enlaza a «Cobrar» solo para CAJERO con factura EMITIDA y saldo positivo. Ver [M3-012](../../012-registrar-pago/3-implementation/implementacion.md).
+
+<!-- Feature M3-014 -->
+## Campos que agrega M3-014 al detalle
+
+`GET /api/facturas/{id}` agrega, sin cambiar los campos anteriores ni sus pruebas:
+
+- `origen`: `CUENTA` o `VENTA_MOSTRADOR`, para que la pantalla sepa si la factura se puede refacturar;
+- `notaCredito`: `{ notaCreditoId, numero, facturaReemplazoId }` o `null`, la nota crédito que anuló la factura;
+- `reemplazaA`: `{ facturaId, numero }` o `null`, la factura anulada a la que reemplaza esta.
+
+`FacturarCuentaService` los obtiene del puerto de notas crédito (parámetro opcional del constructor). `VistaFactura.tsx` muestra «Anulada · Nota crédito NC-n», «Reemplaza la factura anulada FE-n» y el botón «Anular» solo para `ADMIN_CLINICA` con la factura `EMITIDA`. Ver [M3-014](../../014-anular-factura/3-implementation/implementacion.md).

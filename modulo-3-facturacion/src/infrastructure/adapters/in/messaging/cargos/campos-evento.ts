@@ -1,4 +1,5 @@
 // Feature M3-006
+// Feature M3-005
 import { isIn, isObject } from 'class-validator';
 import { SobreEventoInvalidoError } from '../../../../../domain/errors/error-dominio';
 import { CATEGORIAS_CONFIGURABLES } from '../../../../../domain/model/configuracion/tarifa-impuesto';
@@ -10,7 +11,7 @@ import {
 import { PATRON_UUID } from '../../../../../domain/model/shared/sobre-evento';
 
 const DOCUMENTOS = ['CC', 'CE', 'NIT', 'PASAPORTE', 'PPT'];
-const IMPUESTOS = [...CATEGORIAS_CONFIGURABLES, 'EXENTO', 'EXCLUIDO'] as const;
+export const IMPUESTOS = [...CATEGORIAS_CONFIGURABLES, 'EXENTO', 'EXCLUIDO'] as const;
 export type Objeto = Record<string, unknown>;
 
 /**

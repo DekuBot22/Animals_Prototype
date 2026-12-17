@@ -5,6 +5,7 @@
 // Feature M3-010
 // Feature M3-011
 // Feature M3-008
+// Feature M3-013
 // Roles de la plataforma (plan de plataforma) y las pantallas de M3 que ve cada uno. Cada feature
 // con pantalla agrega la suya a `PANTALLAS`.
 
@@ -50,6 +51,7 @@ export const RUTA_CUENTAS = '/caja/cuentas';
 export const RUTA_CAJA = '/caja';
 export const RUTA_VENTA = '/caja/venta';
 export const RUTA_ARQUEOS = '/caja/arqueos';
+export const RUTA_TRANSMISIONES = '/caja/transmisiones';
 
 export const PANTALLAS: PantallaM3[] = [
   { ruta: RUTA_CONFIGURACION_FISCAL, titulo: 'Impuestos y facturación', roles: ['ADMIN_CLINICA'] },
@@ -59,6 +61,7 @@ export const PANTALLAS: PantallaM3[] = [
   { ruta: RUTA_CAJA, titulo: 'Mi caja', roles: ['CAJERO'], exacta: true },
   { ruta: RUTA_VENTA, titulo: 'Venta de mostrador', roles: ['CAJERO'] },
   { ruta: RUTA_ARQUEOS, titulo: 'Arqueos de caja', roles: ['ADMIN_CLINICA'] },
+  { ruta: RUTA_TRANSMISIONES, titulo: 'Transmisiones', roles: ['ADMIN_CLINICA'] },
 ];
 
 export function pantallasDe(roles: readonly string[]): PantallaM3[] {

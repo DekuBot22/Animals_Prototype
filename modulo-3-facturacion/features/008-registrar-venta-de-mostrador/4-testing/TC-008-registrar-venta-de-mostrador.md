@@ -38,7 +38,7 @@ La [suite e2e](../../../test/e2e/registrar-venta-de-mostrador.e2e-spec.ts) levan
 
 ## Criterios
 
-SC-001 se verifica localmente hasta la escritura del sobre. La entrega por el relevo requiere la integración. SC-002 se cumple en los casos ensayados, incluido el producto con receta en segunda posición. NFR-001 pasa en memoria y queda pendiente su comprobación transaccional real. T024 corresponde a M3-014.
+SC-001 se verifica localmente hasta la escritura del sobre. La entrega por el relevo requiere la integración. SC-002 se cumple en los casos ensayados, incluido el producto con receta en segunda posición. NFR-001 pasa en memoria y queda pendiente su comprobación transaccional real. T024 se cerró con M3-014 (la e2e «Venta de mostrador» de la anulación).
 
 <!-- Feature M3-012 -->
 ## Correcciones de la auditoría

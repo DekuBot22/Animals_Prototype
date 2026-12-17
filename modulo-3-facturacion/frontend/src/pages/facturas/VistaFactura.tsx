@@ -1,5 +1,7 @@
 // Feature M3-010
 // Feature M3-012
+// Feature M3-013
+// Feature M3-014
 import Decimal from 'decimal.js';
 import { Link } from 'react-router-dom';
 import boton from '../../components/ui/Button.module.css';
@@ -13,6 +15,8 @@ import tabla from '../../components/ui/Tabla.module.css';
 import { formatearFechaHora } from '../../lib/fechas';
 import { formatearCantidad, formatearImporte } from '../../lib/importes';
 import impresion from './FacturaImpresion.module.css';
+import { ETIQUETA_ESTADO_DIAN } from './estadosTransmision';
+import { TransmitirFacturaElectronica } from './TransmitirFacturaElectronica';
 import { usarCarga } from './usarCarga';
 
 const ESTADO_PAGO: Record<string, string> = {
@@ -42,12 +46,20 @@ function Hoja({ factura, zona }: { factura: FacturaDetalle; zona: string }) {
           <p className={impresion.numero}>Factura {factura.numero}</p>
           <p>Emitida: {formatearFechaHora(factura.emitidaEn, zona)}</p>
           {factura.cufe !== null && (
-            <>
-              <p style={{ overflowWrap: 'anywhere' }}>CUFE: {factura.cufe}</p>
-              <p>Estado DIAN: {factura.estadoDian}</p>
-            </>
+            <p style={{ overflowWrap: 'anywhere' }}>CUFE: {factura.cufe}</p>
           )}
-          <p>Estado de pago: {ESTADO_PAGO[factura.estadoPago] ?? factura.estadoPago}</p>
+          <p>Estado DIAN: {ETIQUETA_ESTADO_DIAN[factura.estadoDian] ?? factura.estadoDian}</p>
+          {factura.estado === 'ANULADA' ? (
+            <>
+              <p>
+                <strong>Estado: Anulada</strong>
+              </p>
+              {factura.notaCredito && <p>Nota crédito {factura.notaCredito.numero}</p>}
+            </>
+          ) : (
+            <p>Estado de pago: {ESTADO_PAGO[factura.estadoPago] ?? factura.estadoPago}</p>
+          )}
+          {factura.reemplazaA && <p>Reemplaza la factura anulada {factura.reemplazaA.numero}</p>}
         </div>
       </div>
       <div className={impresion.partes}>
@@ -155,6 +167,14 @@ export function VistaFactura({
                 Cobrar
               </Link>
             )}
+          {sesion?.roles.includes('ADMIN_CLINICA') && datos?.estado === 'EMITIDA' && (
+            <Link
+              className={boton.button + ' ' + boton.secondary}
+              to={'/caja/facturas/' + datos.facturaId + '/anular'}
+            >
+              Anular
+            </Link>
+          )}
           <Button disabled={!datos} onClick={() => window.print()}>
             Imprimir
           </Button>
@@ -170,7 +190,15 @@ export function VistaFactura({
       ) : !datos ? (
         <Cargando />
       ) : (
-        <Hoja factura={datos} zona={sesion?.zonaHoraria ?? ''} />
+        <>
+          <Hoja factura={datos} zona={sesion?.zonaHoraria ?? ''} />
+          <div className="no-imprimir">
+            <TransmitirFacturaElectronica
+              facturaId={datos.facturaId}
+              estadoDian={datos.estadoDian}
+            />
+          </div>
+        </>
       )}
     </div>
   );
