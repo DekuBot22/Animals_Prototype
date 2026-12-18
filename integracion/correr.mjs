@@ -1,9 +1,10 @@
 // Feature INTEGRACION
 // Feature M2-005
+// Feature ARRANQUE
 import { spawn, spawnSync } from 'node:child_process';
-import { generateKeyPairSync, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync } from 'node:fs';
-import { createServer } from 'node:net';
+import { claves, comprobarPuerto, gestionRabbit } from './soporte/infraestructura.mjs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,14 +68,6 @@ function ejecutar(programa, argumentos, cwd = raiz, env = entorno) {
   });
 }
 
-async function comprobarPuerto(puerto) {
-  await new Promise((resolver, rechazar) => {
-    const servidor = createServer();
-    servidor.once('error', error => rechazar(new Error(`Puerto ${puerto} ocupado o inaccesible (${error.code})`)));
-    servidor.listen(puerto, () => servidor.close(resolver));
-  });
-}
-
 async function recrearBases() {
   const sql = (base, ...sentencias) => ejecutar('docker', [
     'compose', 'exec', '-T', 'postgres', 'psql', '-U', 'vet', '-d', base, '-v', 'ON_ERROR_STOP=1',
@@ -88,31 +81,10 @@ async function recrearBases() {
 }
 
 async function recrearVhost() {
-  const api = 'http://localhost:15672/api/';
-  const headers = { Authorization: 'Basic ' + Buffer.from('vet:vet').toString('base64'), 'Content-Type': 'application/json' };
-  // El ping del contenedor puede preceder a la disponibilidad de la API de gestión.
-  await esperarHasta(limite => consultarArranque(api + 'overview', limite, { headers }),
-    { maxMs: 30_000, descripcion: 'Se esperaba la API de gestión de RabbitMQ', senal });
-  async function gestionar(method, ruta, datos) {
-    const respuesta = await fetch(api + ruta, {
-      method, headers, body: JSON.stringify(datos), signal: AbortSignal.any([senal, AbortSignal.timeout(15_000)]),
-    });
-    if (!respuesta.ok && !(method === 'DELETE' && respuesta.status === 404)) {
-      throw new Error(`RabbitMQ ${method} ${ruta}: HTTP ${respuesta.status} ${await respuesta.text()}`);
-    }
-  }
+  const gestionar = await gestionRabbit(senal);
   await gestionar('DELETE', 'vhosts/integracion');
   await gestionar('PUT', 'vhosts/integracion', {});
   await gestionar('PUT', 'permissions/integracion/vet', { configure: '.*', write: '.*', read: '.*' });
-}
-
-function claves() {
-  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-  return {
-    JWT_PRIVATE_KEY_PEM: privateKey.export({ type: 'pkcs8', format: 'pem' }),
-    PLATAFORMA_PUBLIC_KEY_PEM: publicKey.export({ type: 'spki', format: 'pem' }),
-    JWT_KID: randomUUID(),
-  };
 }
 
 function arrancar(modulo, i, medir = false) {

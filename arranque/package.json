@@ -1,0 +1,12 @@
+{
+  "// Feature ARRANQUE": true,
+  "name": "veterinaria-local",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "iniciar": "node iniciar.mjs",
+    "detener": "node detener.mjs",
+    "reiniciar-datos": "node reiniciar-datos.mjs",
+    "test": "node --test comprobaciones.test.mjs"
+  }
+}

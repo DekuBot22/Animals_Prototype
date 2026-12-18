@@ -1,13 +1,14 @@
 // Feature INTEGRACION
+// Feature ARRANQUE
 import comprobar from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { cliente } from './http.mjs';
 
-function calendario() {
+function calendario(zonaFija) {
   // M0 solo admite zonas de Intl.supportedValuesOf y UTC. Estas tres zonas
   // cubren las 24 horas con una franja local entre las 08:00 y las 15:59.
   const ahora = new Date();
-  const zonaHoraria = ['America/Bogota', 'Africa/Nairobi', 'Pacific/Noumea'].find(timeZone => {
+  const zonaHoraria = zonaFija ?? ['America/Bogota', 'Africa/Nairobi', 'Pacific/Noumea'].find(timeZone => {
     const reloj = new Intl.DateTimeFormat('es', { timeZone, hour: '2-digit', hourCycle: 'h23' });
     const hora = reloj.formatToParts(ahora).find(parte => parte.type === 'hour').value;
     return hora >= '08' && hora < '16';
@@ -19,14 +20,14 @@ function calendario() {
     cercano: fecha(90), lejano: fecha(180), finVigencia: fecha(365) };
 }
 
-async function identificar(contexto, rol, email, contrasena) {
+async function identificar(contexto, rol, email, contrasena, definitiva) {
   const paso = 'Preparación de ' + rol + ' (M0-001)';
   const publico = cliente(contexto, 0, null, paso);
   const entrar = clave => publico('POST', '/auth/login', { email, contrasena: clave }, 200);
   let sesion = await entrar(contrasena);
   if (sesion.usuario.debeCambiarContrasena) {
     contexto.tokens[rol] = sesion.tokenAcceso;
-    const contrasenaNueva = 'Nueva9-' + randomUUID();
+    const contrasenaNueva = definitiva ?? 'Nueva9-' + randomUUID();
     await cliente(contexto, 0, rol, paso)('POST', '/auth/cambiar-contrasena',
       { contrasenaActual: contrasena, contrasenaNueva }, 204);
     sesion = await entrar(contrasenaNueva);
@@ -37,27 +38,28 @@ async function identificar(contexto, rol, email, contrasena) {
   return sesion.usuario.usuarioId;
 }
 
-async function plataforma(c, email, contrasena) {
-  await identificar(c, 'SUPERADMIN', email, contrasena);
+async function plataforma(c, email, contrasena, definitiva) {
+  await identificar(c, 'SUPERADMIN', email, contrasena, definitiva);
   const operador = cliente(c, 0, 'SUPERADMIN', 'Preparación de clínica (M0-002)');
   const { clinicaId, sedeId, administrador } = await operador('POST', '/admin/clinicas', {
-    razonSocial: 'Clínica Integración SAS', nombreComercial: 'Integración', nit: '800197268-4',
+    razonSocial: c.demo ? 'Clínica Demo' : 'Clínica Integración SAS',
+    nombreComercial: c.demo ? 'Clínica Demo' : 'Integración', nit: '800197268-4',
     zonaHoraria: c.zonaHoraria, plan: 'PRO',
-    primeraSede: { nombre: 'Centro', ciudad: 'Bogotá', direccion: 'Calle 10', telefono: '6015550100' },
-    administrador: { nombre: 'Administración', email: 'admin-' + c.corrida + '@example.test' },
+    primeraSede: { nombre: c.demo ? 'Sede Principal' : 'Centro', ciudad: 'Bogotá', direccion: 'Calle 10', telefono: '6015550100' },
+    administrador: { nombre: 'Administración', email: c.demo?.ADMIN_CLINICA.email ?? 'admin-' + c.corrida + '@example.test' },
   });
   delete c.tokens.SUPERADMIN;
   c.clinicaId = clinicaId;
   c.sedeId = sedeId;
-  await identificar(c, 'ADMIN_CLINICA', administrador.email, administrador.contrasenaTemporal);
+  await identificar(c, 'ADMIN_CLINICA', administrador.email, administrador.contrasenaTemporal, definitiva);
   const admin = cliente(c, 0, 'ADMIN_CLINICA', 'Preparación de usuarios (M0-004)');
   for (const rol of ['VETERINARIO', 'RECEPCIONISTA', 'CAJERO', 'AUX_FARMACIA']) {
-    const correo = rol.toLowerCase() + '-' + c.corrida + '@example.test';
+    const correo = c.demo?.[rol].email ?? rol.toLowerCase() + '-' + c.corrida + '@example.test';
     const usuario = await admin('POST', '/admin/usuarios', {
-      nombre: 'Usuario ' + rol, email: correo, roles: [rol], sedes: [sedeId],
+      nombre: c.demo?.[rol].nombre ?? 'Usuario ' + rol, email: correo, roles: [rol], sedes: [sedeId],
       ...(rol === 'VETERINARIO' ? { tarjetaProfesional: 'TP-12345' } : {}),
     });
-    const id = await identificar(c, rol, correo, usuario.contrasenaTemporal);
+    const id = await identificar(c, rol, correo, usuario.contrasenaTemporal, definitiva);
     comprobar.equal(id, usuario.usuarioId, 'Preparación M0-004: la sesión debe pertenecer al usuario creado');
     if (rol === 'VETERINARIO') c.veterinarioId = id;
   }
@@ -80,15 +82,15 @@ async function pacientes(c) {
     });
     return creado.servicioId;
   }
-  c.consultaId = await servicio('INT-CON', 'Consulta de integración', 'CONSULTA', '60000.00');
-  c.vacunacionId = await servicio('INT-VAC', 'Vacunación de integración', 'VACUNACION', '30000.00');
+  c.consultaId = await servicio(c.demo ? 'CONSULTA' : 'INT-CON', c.demo ? 'Consulta general' : 'Consulta de integración', 'CONSULTA', '60000.00');
+  c.vacunacionId = await servicio(c.demo ? 'VACUNACION' : 'INT-VAC', c.demo ? 'Vacunación' : 'Vacunación de integración', 'VACUNACION', '30000.00');
 }
 
 async function agenda(c) {
   const admin = cliente(c, 2, 'ADMIN_CLINICA', 'Preparación de horario y jaulas (M2-001, M2-002)');
   await admin('POST', '/admin/plataforma/sincronizar', {}, 200);
   await admin('PUT', `/admin/veterinarios/${c.veterinarioId}/franjas`, {
-    franjas: Array.from({ length: 7 }, (_, i) => ({
+    franjas: Array.from({ length: c.demo ? 6 : 7 }, (_, i) => ({
       sedeId: c.sedeId, diaSemana: i + 1, horaInicio: '08:00', horaFin: '18:00',
     })),
   });
@@ -109,9 +111,10 @@ async function agenda(c) {
 async function facturacion(c) {
   const admin = cliente(c, 3, 'ADMIN_CLINICA', 'Preparación fiscal (M3-001)');
   await admin('PUT', '/admin/configuracion-fiscal', {
-    razonSocial: 'Clínica Integración SAS', nit: '800197268', digitoVerificacion: '4',
+    razonSocial: c.demo ? 'Clínica Demo' : 'Clínica Integración SAS', nit: '800197268', digitoVerificacion: '4',
     responsableIva: true, direccion: 'Calle 10', ciudad: 'Bogotá', telefono: '6015550100',
-    email: 'emisor-' + c.corrida + '@example.test', facturacionElectronicaActiva: true, ambiente: 'PRUEBAS',
+    email: c.demo ? 'facturas@demo.test' : 'emisor-' + c.corrida + '@example.test',
+    facturacionElectronicaActiva: true, ambiente: 'PRUEBAS',
   });
   for (const [categoria, porcentaje] of [['GENERAL', '19.00'], ['REDUCIDA', '5.00']]) {
     await admin('POST', '/admin/impuestos', { categoria, porcentaje, vigenteDesde: c.hoy });
@@ -124,6 +127,7 @@ async function facturacion(c) {
   await admin('POST', '/admin/numeraciones', {
     tipoDocumento: 'NOTA_CREDITO', prefijo: 'NC', rangoDesde: 1, rangoHasta: 5000,
   });
+  if (c.demo) return;
   // Recargo festivo del 10 % para las consultas (M3-002) y la fecha local de hoy como festivo propio
   // (M3-003): así todo cargo de consulta lleva el recargo sin depender de la hora ni del día de la corrida.
   // No hay regla nocturna, de modo que la hora no puede añadir otro recargo.
@@ -153,12 +157,12 @@ async function farmacia(c) {
     }
     return productoId;
   }
-  c.medicamento = await producto('MED-01', 'Medicamento de prueba', 'MEDICAMENTO', '10000.00',
+  c.medicamento = await producto('MED-01', c.demo ? 'Medicamento oral' : 'Medicamento de prueba', 'MEDICAMENTO', '10000.00',
     [['MED-B', c.lejano, '10.00'], ['MED-A', c.cercano, '10.00']]);
-  c.gasa = await producto('GAS-01', 'Gasa de prueba', 'INSUMO', '1000.00');
-  c.venta = await producto('VEN-01', 'Vendaje de prueba', 'INSUMO', '2000.00',
+  c.gasa = await producto('GAS-01', c.demo ? 'Gasa estéril' : 'Gasa de prueba', 'INSUMO', '1000.00');
+  c.venta = await producto('VEN-01', c.demo ? 'Vendaje elástico' : 'Vendaje de prueba', 'INSUMO', '2000.00',
     [['VEN-B', c.lejano, '4.00'], ['VEN-A', c.cercano, '2.00']]);
-  c.vacuna = await producto('VAC-01', 'Vacuna de prueba', 'VACUNA', '15000.00',
+  c.vacuna = await producto('VAC-01', c.demo ? 'Vacuna antirrábica' : 'Vacuna de prueba', 'VACUNA', '15000.00',
     [['VAC-A', c.cercano, '5.00']]);
   await auxiliar('POST', '/api/entradas', { proveedorId, documentoProveedor: 'FAC-01', items });
   for (const productoId of [c.medicamento, c.vacuna]) {
@@ -170,12 +174,16 @@ async function farmacia(c) {
   }
 }
 
-export async function preparar(urls, email, contrasena, senal) {
-  const c = { urls, tokens: {}, lotes: {}, corrida: randomUUID(), senal, recargoFestivo: '10.00', ...calendario() };
+export async function preparar(urls, email, contrasena, senal, demo) {
+  const c = { urls, tokens: {}, lotes: {}, corrida: randomUUID(), senal,
+    ...(demo ? { demo: demo.usuarios } : { recargoFestivo: '10.00' }),
+    ...calendario(demo && 'America/Bogota') };
   for (const paso of [plataforma, pacientes, agenda, facturacion, farmacia]) {
     console.log('Preparando ' + paso.name);
-    await paso(c, email, contrasena);
+    if (paso === plataforma) await plataforma(c, email, contrasena, demo?.definitiva);
+    else await paso(c);
   }
+  if (demo) return;
   delete c.senal;
   delete c.tokens.ADMIN_CLINICA;
   return c;
