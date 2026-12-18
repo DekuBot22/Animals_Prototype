@@ -89,3 +89,21 @@ SHA-256 antes de alterar y después de restaurar los archivos.
 La integración detuvo la transacción A tras insertar y comprobó en `pg_locks` y `pg_blocking_pids` que B esperaba en `advisory`. Al confirmar A, B devolvió `MASCOTA_CON_CITA_EN_ESE_HORARIO`. Veinte pares simultáneos con veterinarios de sedes distintas dejaron una sola cita por par.
 
 Al quitar los dos bloqueos, el caso determinista obtuvo `transactionid` en lugar de `advisory` y falló. El SHA-256 de `prisma-cita.repository.ts` antes y después de restaurar fue `8AADA1D92B4BBA8CF96E6E8CCF63413C1C85B063C547C2A87FD3CFF898028B34`.
+
+## Medición de NFR-002 (T039), 17-dic-2026
+
+La medición se hizo con los 5 servicios reales y M1 real, usando `npm run medir` de la suite `integracion/` (`integracion/medicion/disponibilidad.test.mjs`). No cambió ningún archivo de `modulo-2-agenda`.
+
+- **Qué mide:** `GET /api/disponibilidad` con la sesión de recepción, el servicio, el veterinario y la fecha local de hoy en la sede. Primero hace 20 peticiones de calentamiento y después 200 en serie, medidas desde el cliente hasta recibir el cuerpo completo.
+- **Método:** el p95 se toma por rango más cercano: la posición 190 de 200 en los tiempos ordenados.
+- **Consulta a M1:** cada consulta sin `citaId` llama a `S-M1-02` (`GET /api/servicios/{servicioId}`), sin caché. Un observador que solo se carga en M1 durante la medición registró 220 consultas de Agenda con correlaciones distintas: 20 de calentamiento y 200 medidas. La prueba exige las 200.
+- **Resultado:**
+  - primera corrida: p50 de 55,0 ms, p95 de 83,3 ms, p99 de 97,8 ms y máximo de 105,3 ms;
+  - corridas siguientes: p95 de 19 a 20 ms.
+  - El umbral es de 400 ms.
+- **Rupturas:** las dos se detectaron y cada archivo se restauró con su SHA-256 original.
+  - Con el umbral bajado a 1 ms, la medición falla.
+    - SHA-256 de `disponibilidad.test.mjs`: `f2f83cb7a22f7b4ab64e3fbb552fff38efccb4dab6f0e9b5e3ccfbae9c86e163` el original y `81bb9c50709c8d01b9e0a6110a3683454d5591b8c6f39c9ec5a86a3c954e9b14` el alterado.
+  - Con el observador de M1 filtrando otro cliente, falla con «M1 recibió 0 de 200 consultas medidas de S-M1-02».
+    - SHA-256 de `registrar-consultas-m1.mjs`: `f629b70f29e8998049c60483283e1d3c37f5f10451a7b377981d91241923d40e` el original y `4cd6ba95243816160a8731496c88202dd684a8e79326d34ec90fe42dd86f4f7c` el alterado.
+- **Límite:** es una medición local, en el equipo de desarrollo, con PostgreSQL y RabbitMQ en Docker y sin carga concurrente. No reemplaza una medición en el entorno desplegado.

@@ -67,3 +67,10 @@ SC-001 y NFR-001 tienen pruebas concurrentes en memoria y casos de PostgreSQL qu
 - Jest e2e aprobó 164 de 164 pruebas en 7 suites.
 - Vitest aprobó 70 de 70 pruebas en 10 archivos en la corrida inicial. La configuración se cargó mediante `startVitest()` tras el bloqueo de permisos al cargar `vite.config.ts` desde el CLI. La vuelta 1 solo requirió el cierre del backend.
 - La implementación registra las 16 rupturas previas y la restauración con SHA-256. En la vuelta 1 bastó comprobar la validación existente del motivo y la ruptura de las exclusiones reales queda a cargo de Orquestación. [Implementación](../3-implementation/implementacion.md#rupturas-controladas)
+
+## NFR-002 con M1 real (T039), 17-dic-2026
+
+- [x] La disponibilidad, incluida la consulta a M1, da un p95 menor de 400 ms. Se midió con `npm run medir` en `integracion/`, con los 5 servicios reales.
+  - Sobre 200 consultas en serie, después de 20 de calentamiento, el p95 fue de 83,3 ms en la primera corrida y de 19 a 20 ms en las siguientes.
+  - M1 registró una consulta de `S-M1-02` por cada petición medida.
+  - Las rupturas del umbral y del registro en M1 fallan. Están en `implementacion.md`.

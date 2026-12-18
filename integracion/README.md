@@ -1,4 +1,5 @@
 // Feature INTEGRACION
+// Feature M2-005
 
 # Integración de los cinco servicios veterinarios
 
@@ -9,6 +10,16 @@ Desde esta carpeta, con Node 22 o superior, npm y Docker Compose v2 disponibles,
 Una corrida completa de los cinco flujos, con las imágenes ya descargadas, tardó 171 s medidos el 17-dic-2026 en el equipo de desarrollo; el flujo 1 tardó 53 s, casi todo esperando la transmisión de la factura. El flujo 1 puede tardar hasta 100 s más según cuándo el proceso de M3 transmita la factura. La primera descarga puede tardar más. Cada efecto asíncrono se consulta cada 250 ms durante un máximo de 15 s, salvo la factura electrónica. El arranque tiene un límite de 60 s por servicio.
 
 Los registros de la última ejecución están en `os.tmpdir()/veterinaria-integracion/`, normalmente `%TEMP%\veterinaria-integracion\` en Windows. Los archivos son `plataforma.log`, `pacientes.log`, `agenda.log`, `facturacion.log` y `farmacia.log`. El lanzador muestra sus rutas y, si falla, las últimas 40 líneas de cada servicio iniciado. Las peticiones incluyen un identificador de correlación para localizar un error.
+
+## Medición de NFR-002 (M2-005)
+
+Desde `integracion/`, ejecute `npm run medir` (equivale a `node correr.mjs --medir`). Se recrean las bases y el vhost y se preparan los cinco servicios como en la corrida normal. Solo se mide `GET /api/disponibilidad` con la sesión de recepción, el servicio de consulta, el veterinario y la fecha local de hoy en la sede. La medición queda fuera de `npm test` porque depende de la carga del equipo.
+
+**Decisión de diseño (por confirmar con el equipo)**. Se descartan 20 peticiones de calentamiento y se miden 200 en serie. El p95 usa el rango más cercano, la posición `ceil(0.95 × n)` contando desde 1 en los tiempos ordenados de menor a mayor (190 de 200). Puede comprobar el cálculo sin Docker con `node --test medicion/percentiles.test.mjs`.
+
+El cliente mide hasta recibir el cuerpo completo e informa p50, p95, p99 y máximo en milisegundos. Cada petición, incluido el calentamiento, debe devolver HTTP 200 con espacios. Solo en esta corrida, un observador de Node registra en `pacientes.log` las consultas de Agenda al detalle del servicio (S-M1-02). Se exige una coincidencia por cada una de las 200 correlaciones medidas y un p95 inferior a 400 ms.
+
+**Resultado del 17-dic-2026**, en el equipo de desarrollo: la primera corrida dio p50 de 55,0 ms, p95 de 83,3 ms, p99 de 97,8 ms y máximo de 105,3 ms. Las siguientes dieron un p95 de 19 a 20 ms. M1 registró 220 consultas: las 20 de calentamiento y las 200 medidas. Con el umbral en 1 ms, o con el observador de M1 sin registrar, la medición falla. Cierra M2-005 T039.
 
 ## Cobertura
 

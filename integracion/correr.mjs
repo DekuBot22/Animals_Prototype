@@ -1,4 +1,5 @@
 // Feature INTEGRACION
+// Feature M2-005
 import { spawn, spawnSync } from 'node:child_process';
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync } from 'node:fs';
@@ -114,7 +115,7 @@ function claves() {
   };
 }
 
-function arrancar(modulo, i) {
+function arrancar(modulo, i, medir = false) {
   senal.throwIfAborted();
   const { puerto, nombre, registro, ruta } = modulo;
   const env = {
@@ -127,7 +128,10 @@ function arrancar(modulo, i) {
   console.log(`Arrancando ${nombre}. Registro en ${registro}`);
   const archivo = openSync(registro, 'w');
   try {
-    const hijo = spawn(process.execPath, ['dist/main'], {
+    const opciones = medir && i === 1
+      ? ['--import', new URL('./medicion/registrar-consultas-m1.mjs', import.meta.url).href]
+      : [];
+    const hijo = spawn(process.execPath, [...opciones, 'dist/main'], {
       cwd: ruta, env, stdio: ['ignore', archivo, archivo], windowsHide: true,
     });
     hijo.once('error', error => interrupcion.abort(new Error(`Error de ${nombre}: ${error.message}`)));
@@ -144,17 +148,23 @@ function arrancar(modulo, i) {
     { maxMs: 60_000, descripcion: `Se esperaba HTTP 200 en ${urls[i]}/health`, senal });
 }
 
-async function correr() {
-  if (Number(process.versions.node.split('.')[0]) < 22) throw new Error('Se necesita Node 22 o superior');
-  const argumentos = process.argv.slice(2);
+function seleccionarFlujos(argumentos) {
   if (argumentos.length && !(argumentos.length === 2 && argumentos[0] === '--flujo' && /^[1-5]$/.test(argumentos[1]))) {
-    throw new Error('Uso: npm test [-- --flujo N], con N de 1 a 5');
+    throw new Error('Uso: node correr.mjs [--flujo N | --medir], con N de 1 a 5');
   }
   const pruebas = readdirSync(join(carpeta, 'flujos')).sort()
     .filter(nombre => /^flujo-[1-5]-.*\.test\.mjs$/.test(nombre))
     .filter(nombre => !argumentos.length || nombre.startsWith('flujo-' + argumentos[1] + '-'))
     .map(nombre => join('flujos', nombre));
   if (pruebas.length !== (argumentos.length ? 1 : 5)) throw new Error('Faltan archivos de flujos');
+  return pruebas;
+}
+
+async function correr() {
+  if (Number(process.versions.node.split('.')[0]) < 22) throw new Error('Se necesita Node 22 o superior');
+  const argumentos = process.argv.slice(2);
+  const medir = argumentos.length === 1 && argumentos[0] === '--medir';
+  const pruebas = medir ? [join('medicion', 'disponibilidad.test.mjs')] : seleccionarFlujos(argumentos);
   for (const { puerto } of modulos) await comprobarPuerto(puerto);
   await ejecutar('docker', ['compose', 'up', '-d', '--wait']);
   await recrearBases();
@@ -168,13 +178,14 @@ async function correr() {
   }
   mkdirSync(registros, { recursive: true });
   await arrancar(modulos[0], 0);
-  await Promise.all(modulos.slice(1).map((modulo, i) => arrancar(modulo, i + 1)));
+  await Promise.all(modulos.slice(1).map((modulo, i) => arrancar(modulo, i + 1, medir)));
   const email = `super-${randomUUID()}@example.test`;
   const contrasena = 'Temporal9-' + randomUUID();
   await ejecutar(process.execPath, ['-r', 'ts-node/register', 'scripts/sembrar-superadmin.ts'], modulos[0].ruta, {
     ...conexion(modulos[0]), SEED_SUPERADMIN_EMAIL: email, SEED_SUPERADMIN_PASSWORD: contrasena,
   });
   const contexto = await preparar(urls, email, contrasena, senal);
+  if (medir) contexto.registroPacientes = modulos[1].registro;
   await ejecutar(process.execPath, ['--test', '--test-concurrency=1', ...pruebas], carpeta, {
     ...entorno, INTEGRACION_CONTEXTO: JSON.stringify(contexto),
   });

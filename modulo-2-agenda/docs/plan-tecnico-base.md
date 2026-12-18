@@ -270,7 +270,7 @@ Recurso de una sede que el usuario no puede ver (decidido el 12-dic-2026, aplica
 
 ## Phase 4: Fase global 2 — Flujo de consulta, receta y venta de mostrador
 
-- [x] T021 [M2-005 Agendar cita](../features/005-agendar-cita/2-technical/plan.md) (depende de M2-001, M2-003, M2-004) M2-005 completa salvo T001, que no aplica (pendiente 18) y T039, la medición con los servicios desplegados (categoría D). Cerrada por el orquestador el 16-dic-2026.
+- [x] T021 [M2-005 Agendar cita](../features/005-agendar-cita/2-technical/plan.md) (depende de M2-001, M2-003, M2-004) M2-005 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026; T039 se midió el 17-dic-2026 con la suite de integración.
 - [x] T022 [M2-006 Consultar agenda](../features/006-consultar-agenda/2-technical/plan.md) (depende de M2-005) M2-006 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 - [x] T023 [M2-007 Reprogramar o cancelar cita](../features/007-reprogramar-o-cancelar-cita/2-technical/plan.md) (depende de M2-006) M2-007 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
 - [x] T024 [M2-008 Registrar llegada del paciente](../features/008-registrar-llegada-del-paciente/2-technical/plan.md) (depende de M2-007) M2-008 completa salvo T001, que no aplica (pendiente 18). Cerrada por el orquestador el 16-dic-2026.
