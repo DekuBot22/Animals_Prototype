@@ -24,7 +24,7 @@
 
 - Sobre estándar `SobreEvento<T>` (plan de plataforma): `eventoId`, `tipoEvento`, `version`, `ocurridoEn`, `moduloOrigen`, `clinicaId`, `zonaHoraria`, `correlacionId`, `datos`.
 - Importes y cantidades como texto decimal (`"60000.00"`); fechas `YYYY-MM-DD`; fechas-hora ISO 8601 con offset.
-- Topes de las líneas con importe que consume Facturación: el precio, la tarifa y el total de la línea (cantidad por precio) no pasan de `9999999999.99`, lo que cabe en `numeric(12,2)`; la cantidad no pasa de `99999999.99`. M3 rechaza (`RECHAZADO`) el evento que traiga una línea fuera de esos topes. Acordado el 16-dic-2026 (pendiente 16).
+- Topes de las líneas con importe que consume Facturación: el precio, la tarifa y el total de la línea (cantidad por precio) no pasan de `9999999999.99`, lo que cabe en `numeric(12,2)`; la cantidad no pasa de `99999999.99`. M3 rechaza (`RECHAZADO`) el evento que traiga una línea fuera de esos topes. Acordado el 16-dic-2026 (pendiente 16). El total de la línea más el recargo que le aplique M3 (M3-002) tampoco puede pasar de `9999999999.99`; si lo pasa, M3 rechaza el evento igual. El publicador no conoce los recargos, así que una línea dentro de los topes puede quedar fuera con el recargo, aunque solo con importes muy cercanos al tope. Documentado el 17-dic-2026 (pendiente 20).
 - Entrega al menos una vez: cada consumidor es idempotente (`evento_procesado` + clave natural).
 - REST solo en el sentido M2→M1, M3→M1, M1→M4, M3→M4 y M2→M0, siempre con el token del usuario; ningún consumidor de eventos ni proceso llama por REST.
 - Errores con `ErrorApi`; las fallas del proveedor llegan al usuario como `424 <MODULO>_NO_DISPONIBLE`.
