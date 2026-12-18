@@ -19,6 +19,7 @@ import {
   elegirLote,
   esVacuna,
   exigirSinDatosDeVacuna,
+  exigirTopesDeLinea,
   resolverDosisAplicada,
   validarInsumoPedido,
   validarServicioPedido,
@@ -72,11 +73,19 @@ export class RegistrarServiciosEInsumosAplicadosService
   ): Promise<ServicioAgregado> {
     const clinicaId = this.clinicaDe(actor);
     return this.transaccion.ejecutar(async (tx) => {
-      await this.exigirBorradorPropio(clinicaId, atencionId, actor, tx);
+      const atencion = await this.exigirBorradorPropio(clinicaId, atencionId, actor, tx);
       const pedido = validarServicioPedido(comando);
       // Un servicio archivado ya no se ofrece (M1-002 BR-002): es como si no existiera.
       const servicio = await this.catalogo.buscarNoArchivado(clinicaId, pedido.servicioId, tx);
       if (!servicio) throw new ServicioNoEncontradoError();
+      // Tope del contrato: el precio de hoy según el tamaño de la mascota (se vuelve a comprobar al congelar).
+      const mascota = await this.mascotas.buscar(clinicaId, atencion.mascotaId, tx);
+      if (!mascota) throw new MascotaNoEncontradaError();
+      exigirTopesDeLinea(
+        pedido.cantidad,
+        servicio.resolverPrecio(mascota.tamano).valor,
+        'cantidad',
+      );
       await this.exigirQueSigaEnBorrador(clinicaId, atencionId, tx);
       const linea = new LineaServicio({
         id: this.generadorId.nuevoId(),
@@ -126,6 +135,8 @@ export class RegistrarServiciosEInsumosAplicadosService
     const producto = await this.farmacia.obtenerProducto(pedido.productoId);
     const hoy = fechaLocal(this.reloj.ahora(), actor.zonaHoraria);
     const lote = elegirLote(producto, pedido.loteId, hoy); // nulo si el producto no maneja lote
+    // Tope del contrato: M4 informa el precio y no cambia hasta que se finaliza (la línea lo copia).
+    exigirTopesDeLinea(pedido.cantidad, producto.precioBase, 'cantidad');
 
     // 3. Una vacuna exige la dosis del esquema de la especie de la mascota y propone la próxima.
     let dosis: DosisAplicada | null = null;

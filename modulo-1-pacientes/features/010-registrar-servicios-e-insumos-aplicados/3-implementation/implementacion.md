@@ -81,3 +81,44 @@ No se cambió código de `src/`. Solo pruebas y un apoyo de siembra.
 | «Hoy» es la fecha de la clínica, no la de UTC | `fechaLocal(this.reloj.ahora(), 'UTC')` en `agregarInsumo` | fallaron 8 pruebas de la unitaria (lote que vence hoy, próxima dosis, existencia, orden de llamadas) | Sí, SHA-256 igual antes y después |
 | El mismo lote se suma aunque el UUID cambie de mayúsculas (FR-006) | Se quitaron ambos `toLowerCase()` de la comparación de `loteId` en `agregarInsumo` | Falló «suma el mismo lote sin distinguir mayúsculas en el loteId». Con 9 previas y 2 nuevas para 10 disponibles, se recibió `undefined` en vez de `['EXISTENCIA_INSUFICIENTE']` | Sí, copia restaurada con SHA-256 idéntico `EC1258C30538D1445E416181DE016E503C6450B180365B4E90B9C6B892292DAE` |
 | Aislamiento de lo aplicado (T008, T015) | se quitó `clinicaId` del `where` de `eliminar` (servicios), `listarPorAtencion` (insumos) y `listarPorAtencion` (vacunas) | el orquestador la repitió el 17-dic-2026 con `pruebas-reales.ps1`: fallan 2 de las 6 pruebas nuevas, las de vacunas y de insumos (la clínica ajena veía lo de la otra). La de servicios no falla porque en `eliminar` queda el filtro anidado `atencion: { clinicaId, estado }`, que mantiene el aislamiento; las otras 3 no dependen de esos `where` | Sí, SHA-256 igual antes y después |
+
+<!-- // Feature M1-010 -->
+## 8. Tramo de integración (17-dic-2026) · Topes de las líneas que consume Facturación
+
+`docs/contratos-integracion.md` (línea 27, pendiente 16) dice que M3 rechaza un `ATENCION_FINALIZADA` con una línea fuera de estos topes: cantidad mayor que `99999999.99`, o precio o total de la línea (cantidad por precio) mayor que `9999999999.99`. M1 no los aplicaba al servicio (cantidad hasta 2147483647) ni al total: se finalizaba la atención, M2 la marcaba atendida y M4 descontaba, pero M3 rechazaba el evento completo y se perdían todos los cargos. Lo encontró una auditoría de solo lectura de la suite `integracion/`.
+
+| Archivo | Cambio |
+| ------ | ------ |
+| `src/domain/model/clinica/insumo-aplicado.ts` | La cantidad entera del servicio llega a 99999999. `exigirTopesDeLinea` comprueba por separado cantidad, precio y producto de ambos con decimal.js. Devuelve `DATOS_INVALIDOS` al exceder un límite. |
+| `src/application/services/clinica/registrar-servicios-e-insumos-aplicados.service.ts` | `agregarServicio` busca la mascota y comprueba el total con el precio de su tamaño. `agregarInsumo` lo comprueba con el precio de M4. |
+| `src/application/services/clinica/finalizar-atencion.service.ts` | Revalida los insumos con el precio copiado y los servicios con el precio que se va a congelar. Protege los borradores anteriores antes de guardar o publicar. |
+| `src/infrastructure/adapters/in/http/clinica/registrar-servicios-e-insumos-aplicados.dto.ts` | Descripciones de OpenAPI con los topes. |
+
+Pruebas nuevas (límite exacto: 3 x 3333333333.33 = 9999999999.99 pasa y 3 x 3333333333.34 no; cantidad 99999999 y 99999999.99 pasan, 100000000 no):
+
+- `test/unit/clinica/registrar-servicios-e-insumos-aplicados.dominio.spec.ts` comprueba los dos límites de cantidad, el precio con media unidad, el servicio gratuito de un borrador anterior y el total exacto frente a un centavo de exceso.
+- `test/unit/clinica/registrar-servicios-e-insumos-aplicados.service.spec.ts`: 4 pruebas nuevas. Una prueba existente del orden de las llamadas cambió: `agregarServicio` ahora consulta la mascota entre el catálogo y el bloqueo del borrador.
+- `test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts` cubre los nueve casos 27 a 35 del TC. Con dos unidades de 5000000000.00 se supera el máximo en un centavo, tanto en servicios como en insumos.
+- Caso 36. `validarServicioPedido` usa `MAXIMO_CANTIDAD_SERVICIO` para indicar el rango completo. Con `0` y `100000000`, las dos pruebas de dominio y las dos e2e fallaron al reponer el mensaje anterior y pasaron al restaurar la copia externa con el mismo SHA-256.
+
+**Decisión de implementación (por confirmar)**. Al agregar, el precio fuera de rango se informa en `precioBase` y el total en `cantidad`. Al finalizar un borrador, el error identifica `servicios` o `insumos`. Se conserva el borrador sin emitir el evento. Los topes de M1 se calculan antes del recargo, que solo conoce M3.
+
+Rupturas de la primera revisión, antes de ampliar `exigirTotalDeLinea` a `exigirTopesDeLinea`. Las copias externas conservaron el mismo SHA-256 al restaurarlas.
+
+| Ruptura | Resultado |
+| ------ | ------ |
+| Se quitó `exigirTotalDeLinea` de `agregarInsumo` | Fallan 2 de la unitaria del servicio |
+| Se quitó `exigirTotalDeLinea` de `agregarServicio` | Fallan 2 de la unitaria del servicio |
+| Se quitó `exigirTotalDeLinea` de `congelarPrecios` | Falla 1 de las e2e (finalizar con el precio que subió) |
+| El tope del servicio volvió a 2147483647 | Falla 1 de la unitaria del dominio |
+| El tope del total pasó a 10000000000.00 | Falla 1 de la unitaria del dominio |
+
+En la retoma se guardó una copia externa antes de cada cambio y se restauró en `finally`. Cada e2e esperaba HTTP 400 y falló por el estado recibido. Se verificó la huella tras cada restauración.
+
+| Ruptura | Resultado | SHA-256 original y restaurado | SHA-256 alterado |
+|---|---|---|---|
+| M1-R6 | Precio unitario de 10000000000.00 con media unidad. La e2e recibió 201. | `2F8973088BC9F66DF3C967850ECBE1BD8F6029444E7AF7A0786F6550AF423089` | `A428491DEDF30FD8CAC4DE8AB5E3BBF4707E63C0BF4C4ACC4B8B2FEB8A4E54C2` |
+| M1-R7 | Revalidación con una unidad fija. La e2e del borrador anterior recibió 200. | `3455BA53C6D7BC793BE1BFE638AB95335BE7289838476A200FB4E707122AE209` | `23ABB5B7BA026EA45A94731C598A6B3EF2E4421293BC8FAB7AD82B2BA9BD71AE` |
+| M1-R8 | Tope del total elevado un centavo. La e2e de exceso recibió 201. | `2F8973088BC9F66DF3C967850ECBE1BD8F6029444E7AF7A0786F6550AF423089` | `C453E14EC2BDDA23EB97202EE4A36C82D085A92C56FD1D5BE36BD6FDBD0B31A2` |
+
+Tras restaurar, `npx jest --config ./test/jest-e2e.json --runInBand --runTestsByPath test/e2e/registrar-servicios-e-insumos-aplicados.e2e-spec.ts -t "Topes de las líneas"` dio 9 aprobadas y 59 fuera del filtro. En la ejecución completa pasaron 529 de 529 e2e. Las huellas de la primera revisión están en `_orquestacion/INFORME.md`.

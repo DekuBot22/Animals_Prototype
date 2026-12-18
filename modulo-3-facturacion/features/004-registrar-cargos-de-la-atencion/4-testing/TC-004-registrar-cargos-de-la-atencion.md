@@ -54,3 +54,12 @@ T012 en `registrar-cargos-de-la-atencion.consumer.spec.ts` debe observar los dos
 El orquestador la ejecutó el 17-dic-2026 con PostgreSQL y RabbitMQ: pasa (facturación 146 de 146), y con el efecto fuera de la transacción del inbox falla.
 
 En `topologia-modulo.integracion.spec.ts`, comprobar que `veterinaria.events` dirige `pacientes.atencion.finalizada` a `facturacion.atencion-finalizada`. Comprobar también que `facturacion.direct` enlaza esa cola, su `.retry.30s` y su `.dlq` por sus nombres exactos. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (facturación 146 de 146).
+
+<!-- Feature M3-004 -->
+## Tramo de integración (17-dic-2026)
+
+| Caso | Preparación y acción | Resultado esperado | Prueba | Resultado real |
+|---|---|---|---|---|
+| `hospitalizacionId` ausente | Entregar el evento de ejemplo sin la clave `hospitalizacionId`. | Se procesa como una atención sin hospitalización: los cargos quedan con `hospitalizacionId` nulo. | `leer-atencion.spec.ts` y `atencion-finalizada.consumo.spec.ts` | Pasa |
+| Evolución sin la clave | Cambiar el tipo a `EVOLUCION` y quitar la clave. | `SOBRE_EVENTO_INVALIDO`: la evolución exige su hospitalización. | `leer-atencion.spec.ts` | Pasa |
+| Hospitalización en una consulta | Enviar una hospitalización con un tipo distinto de `EVOLUCION`. | `SOBRE_EVENTO_INVALIDO`. Con `EVOLUCION` se lee. | `leer-atencion.spec.ts` | Pasa |

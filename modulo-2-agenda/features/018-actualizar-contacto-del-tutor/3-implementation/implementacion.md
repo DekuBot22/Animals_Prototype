@@ -23,7 +23,7 @@ Rutas relativas a `modulo-2-agenda`.
 
 1. La cola recibe el sobre y el servicio de inbox valida la envoltura. Reclama el `eventoId` dentro de la transacción. Una entrega ya procesada termina sin invocar el efecto.
 2. El consumidor valida los datos del tutor, el motivo, el alcance y el instante del cambio. Una fecha sin offset, un campo obligatorio ausente o un valor inválido revierte la transacción y se registra como `RECHAZADO` antes de enviarse a la DLQ.
-3. El caso de uso bloquea por id las citas de la clínica que cumplen el filtro, luego los avisos pendientes. Ambos conjuntos se actualizan dentro de la misma transacción que el inbox. El filtro SQL compara el instante con cada copia. Una cita programada y futura acepta el primer evento si `contacto_actualizado_en` es nulo. La igualdad omite la copia incluso con otro `eventoId`.
+3. El caso de uso bloquea por id las citas de la clínica que cumplen el filtro, luego los avisos pendientes. Ambos conjuntos se actualizan dentro de la misma transacción que el inbox. Cada copia admite el primer evento cuando `contacto_actualizado_en` es nulo y los cambios con hora igual o posterior a la guardada. El inbox descarta las entregas repetidas del mismo `eventoId`.
 4. La revocación guarda la autorización en citas y suspende avisos programados. Una nueva autorización reactiva desde hoy en la zona del aviso. El contacto se puede actualizar en avisos suspendidos de fecha pasada, que siguen suspendidos.
 5. El caso de uso finaliza correctamente cuando el tutor o la mascota no tiene copias. M2-017 respetará el cambio al releer su origen antes del envío. Las colas de vacunas y de tutor son independientes. Si M2-016 crea un aviso después de que M2-018 procese el cambio, el aviso conserva el contacto anterior hasta el siguiente cambio.
 
@@ -53,3 +53,15 @@ Cada ejecución modificó el archivo indicado, falló por la aserción esperada 
 ## Tramo de cierre 3
 
 Para T011 de la base, `test/integration/mensajeria/topologia-modulo.integracion.spec.ts` inicia `MensajeriaModule` con la configuración real. Consulta de forma pasiva los exchanges y las colas del consumidor y lee los enlaces desde la API de gestión en el puerto 15672. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (agenda 203 de 203).
+
+<!-- Feature M2-018 -->
+## Tramo de integración (17-dic-2026): un evento con la misma hora no es más viejo
+
+El contrato (`docs/contratos-integracion.md`, `actualizadoEn`) dice que M2 «descarta un evento más viejo que el último aplicado». `prisma-contacto-copiado.repository.ts` descartaba también el de la misma hora (`<`). M1 publica `actualizadoEn` con precisión de segundos, así que el segundo de dos cambios hechos en el mismo segundo se perdía, por ejemplo un retiro de autorización.
+
+- Corrección: el filtro de las copias usa `<=` (`contacto_actualizado_en IS NULL OR contacto_actualizado_en <= actualizadoEn`) en `src/infrastructure/adapters/out/persistence/recordatorios/prisma-contacto-copiado.repository.ts`. Las citas y los avisos usan el mismo filtro. La entrega repetida del mismo `eventoId` ya la descarta el inbox.
+- Otras comparaciones revisadas en M2: `existeAplicacionPosterior` (`gt`) y `reemplazarPendientes` (`lte`) de M2-016 comparan `aplicadaEn`, la hora de la aplicación de la vacuna, no la hora del contacto, y no cambian. `vacuna-aplicada.consumer.ts` solo guarda `ocurridoEn` como marca inicial del contacto. No hay otra comparación con `actualizadoEn` o `contacto_actualizado_en`.
+- Prueba nueva con PostgreSQL y RabbitMQ reales: `T022 Misma hora` en `test/integration/recordatorios/actualizar-contacto-del-tutor.consumer.spec.ts`. Publica un retiro y una autorización con la misma `actualizadoEn` y distinto `eventoId`: ambos se aplican, la copia queda con el segundo y el reenvío del primero no la deshace. En `T013 Reenvío` se quitó la aserción final que decía que el evento de igual hora se omitía: ahora se aplica y vive en T022.
+- Ruptura: con `<` en lugar de `<=`, falla T022 (1 de 20). Los SHA-256 están en `_orquestacion/INFORME.md`.
+- Resultado: la suite del archivo pasa 20 de 20 con una base `agenda_constructor` migrada (PostgreSQL 16) y RabbitMQ de Compose.
+- Con la misma ruptura, el flujo 5 pasó en `suite-r1.log`. Entre las dos ediciones, el flujo espera la propagación a la cita y lee el aviso con Docker y psql. El reloj de M1 puede pasar al segundo siguiente. T022 fija el mismo instante para los dos eventos y verifica las dos copias y el reenvío sin depender de esa demora.

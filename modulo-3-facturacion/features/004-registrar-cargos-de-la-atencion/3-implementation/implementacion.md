@@ -32,7 +32,9 @@ Con igual eventoId, la segunda reclamación debe esperar la primera y devolver d
 
 **Decisión de implementación (por confirmar).** Los UUID se normalizan a minúsculas porque origen_linea es texto. Se conservan sin recorte los campos descriptivos. Cada categoría se consulta una vez por aviso. Se usa el sufijo `.consumo.spec.ts` que descubre Jest. El lector complementa la validación común porque Intl en Node 24 acepta desplazamientos como `+03:00` sin nombre IANA. No se modificó el validador compartido. Sin dependencias nuevas.
 
-**Contrato por aclarar.** En [contratos-integracion.md, línea 54](../../../../docs/contratos-integracion.md#L54), hospitalizacionId figura como opcional. La decisión 1 exige UUID o null explícito, como publica M1 en `src/domain/model/clinica/atencion-finalizada.ts:72`. Las [líneas 73 y 74](../../../../docs/contratos-integracion.md#L73) no acotan el resultado del recargo. Con cantidad 2, precio 6000000000.00 y porcentaje 100, se obtienen 12000000000.00, fuera de numeric(12,2). Queda por definir si el contrato debe fijar el tope. Corrección de la auditoría: el desbordamiento no lo «gestiona la base». Antes terminaba en un error de PostgreSQL (SQLSTATE 22003) que la clasificación de la base no trata como permanente, así que el aviso se reintentaba cinco veces y acababa en REVISION_MANUAL. Ahora el dominio rechaza la línea cuyo total pasa de 9999999999.99 y el aviso queda RECHAZADO directo a la DLQ, sin truncar el importe. Lo mismo ocurre con un texto que contenga el carácter nulo (SQLSTATE 22021), que rechaza el lector.
+**Contrato por aclarar.** El [tope de la línea](../../../../docs/contratos-integracion.md#L27) cubre cantidad por precio. Facturación comprueba además que la suma de ese importe y el recargo quepa en `numeric(12,2)` (`src/domain/model/cargos/cargo.ts:67–78`). Una unidad a 6000000000.00 cumple el contrato, pero con un recargo del 100 % suma 12000000000.00. M1 desconoce ese recargo. Falta acordar cómo tratar este caso entre los módulos.
+
+La corrección previa de la auditoría evita que el desbordamiento llegue a PostgreSQL (SQLSTATE 22003) y acabe tras cinco reintentos en `REVISION_MANUAL`. El dominio rechaza el aviso completo y lo envía a la DLQ sin truncar el importe. El lector también rechaza los textos con el carácter nulo (SQLSTATE 22021). La [opcionalidad de la hospitalización](../../../../docs/contratos-integracion.md#L55) se detalla al final.
 
 ## Cómo probar
 
@@ -86,3 +88,13 @@ Ruptura de T012. En una copia de la prueba, sustituir `await efecto(evento, tx)`
 El orquestador la corrió el 17-dic-2026 con PostgreSQL y RabbitMQ. Con la ruptura, T012 falla en `comprobarReversion` porque persisten los dos cargos. Restaurada con el SHA-256 igual, pasa (facturación 146 de 146). T012 de la base quedó marcada.
 
 Para T011 de la base, `test/integration/mensajeria/topologia-modulo.integracion.spec.ts` elimina las colas de prueba y sus enlaces antes de iniciar `MensajeriaModule` con el `MODULO` real, sin `AppModule`. Consulta de forma pasiva los exchanges y las colas del consumidor y lee los enlaces desde la API de gestión en el puerto 15672. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (facturación 146 de 146).
+
+<!-- Feature M3-004 -->
+## Tramo de integración (17-dic-2026): `hospitalizacionId` es opcional
+
+El contrato (`docs/contratos-integracion.md`, campos de `ATENCION_FINALIZADA`) declara `hospitalizacionId` como opcional («No»). `src/infrastructure/adapters/in/messaging/cargos/leer-atencion.ts` exigía la clave aunque fuera nula y rechazaba un evento sin ella.
+
+- Corrección: `datos.hospitalizacionId == null` (ausente o nulo) se lee como `null`, una atención sin hospitalización. Un valor que no es identificador sigue siendo `SOBRE_EVENTO_INVALIDO`, y la regla de que una evolución exige su hospitalización y las demás no la admiten sigue igual.
+- Pruebas nuevas: `test/unit/cargos/leer-atencion.spec.ts` (4 pruebas: sin la clave, nulo, evolución sin la clave y hospitalización en una atención que no es evolución) y, en `test/contract/atencion-finalizada.consumo.spec.ts`, un evento sin la clave se procesa y deja cargos con `hospitalizacionId` nulo.
+- Cambio de una prueba existente: en `test/unit/cargos/registrar-cargos-de-la-atencion.service.spec.ts` se quitó la fila `['datos.hospitalizacionId', undefined]` de las entradas que se rechazan, porque afirmaba justo la regla que el contrato no tiene.
+- Ruptura: con `=== null` en lugar de `== null` fallan las 2 pruebas nuevas (1 en cada archivo). El SHA-256 está en `_orquestacion/INFORME.md`.

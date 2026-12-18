@@ -73,3 +73,21 @@ Publicar por RabbitMQ real y probar la sección con el navegador.
 | 26 | T008 y T015: aislamiento con datos de dos clínicas | Cada acceso a datos solo lee y escribe lo de su clínica; con los ids de la otra no ve ni cambia nada | `registrar-servicios-e-insumos-aplicados.repository.spec.ts`, bloque «aislamiento entre clínicas de lo aplicado» (6 casos) | La prueba pasa con PostgreSQL real (`pruebas-reales.ps1`, 17-dic-2026: 137 de 141, 4 omitidas). El orquestador decide la marca `[x]` |
 
 Rupturas: ver `implementacion.md`, sección 7.
+
+<!-- // Feature M1-010 -->
+#### Tramo de integración (17-dic-2026): topes de las líneas que consume Facturación
+
+| # | Escenario | Resultado esperado | Prueba | Estado |
+| ------ | ------ | ------ | ------ | ------ |
+| 27 | Cantidad de un servicio | 99999999 pasa; 100000000 es `DATOS_INVALIDOS` en `cantidad` | e2e «Servicio: la cantidad llega hasta 99999999…» y dominio | Pasa (`npx jest --config ./test/jest-e2e.json --runInBand`) |
+| 28 | Total de un servicio | 3 x 3333333333.33 pasa; 3 x 3333333333.34 es `DATOS_INVALIDOS` y no guarda nada | e2e «Servicio: el total…» y unitaria del caso de uso | Pasa |
+| 29 | Precio por tamaño | El tope usa el precio del tamaño de la mascota | e2e «Servicio: el tope usa el precio del tamaño…» y unitaria | Pasa |
+| 30 | El precio sube después de agregar la línea | Finalizar es `DATOS_INVALIDOS` en `servicios`, la atención sigue en borrador y, al quitar la línea, se finaliza | e2e «Servicio: si el precio sube…» | Pasa |
+| 31 | Cantidad de un insumo | 99999999.99 pasa; 100000000.00 es `DATOS_INVALIDOS` | e2e «Insumo: la cantidad llega hasta…» y dominio | Pasa |
+| 32 | Total de un insumo | Se acepta 3 × 3333333333.33. Se rechazan 3 × 3333333333.34 y 2.5 × 4000000000.00 sin guardar la línea. | e2e «Insumo: el total…» y unitaria | Pasa |
+| 33 | Precio unitario con media unidad | Se acepta 9999999999.99 y se rechaza 10000000000.00 en `precioBase` aunque el total quepa. | «El precio unitario tiene su propio tope» en dominio y e2e | Pasa |
+| 34 | Un centavo sobre el total máximo | Dos unidades de 5000000000.00 dan `DATOS_INVALIDOS` en `cantidad` sin guardar servicio ni insumo. | e2e «Rechaza un centavo…» y dominio | Pasa |
+| 35 | Borrador anterior | Un servicio gratuito con 100000000 unidades o un insumo con total de 10000000000.00 impiden finalizar y publicar. | e2e «Un borrador anterior…» y dominio para la cantidad | Pasa |
+| 36 | Cantidad de servicio de 0 o 100000000 | HTTP 400 y `DATOS_INVALIDOS` en `cantidad` con «Debe ser un número entero de 1 a 99999999» | «indica el rango de la cantidad del servicio» en dominio y e2e | Pasan los cuatro casos |
+
+Rupturas: ver `implementacion.md`, sección 8.

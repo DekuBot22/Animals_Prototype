@@ -129,6 +129,17 @@ describe('ATENCION_FINALIZADA en Facturación', () => {
     expect(canal.acks).toHaveLength(1);
     expect(canal.nacks).toEqual([]);
   });
+  it('hospitalizacionId es opcional en el contrato: sin la clave se procesa como una atención sin hospitalización', async () => {
+    const aviso = avisoAtencion();
+    Reflect.deleteProperty(aviso.datos, 'hospitalizacionId');
+    const { eventos, insertar, entregar } = preparar();
+    await entregar(aviso);
+    expect(eventos.estadoDe(aviso.eventoId)).toBe('PROCESADO');
+    expect(insertar).toHaveBeenCalledTimes(1);
+    const cargos = insertar.mock.calls[0][0] as Array<{ hospitalizacionId: string | null }>;
+    expect(cargos.length).toBeGreaterThan(0);
+    expect(cargos.every((cargo) => cargo.hospitalizacionId === null)).toBe(true);
+  });
   it('revierte la reclamación si falla el lote y acepta la siguiente entrega', async () => {
     const { canal, eventos, insertar, entregar } = preparar();
     const aviso = avisoAtencion();

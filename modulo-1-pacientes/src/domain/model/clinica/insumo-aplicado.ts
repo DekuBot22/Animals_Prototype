@@ -9,6 +9,7 @@ import { DosisRequeridaError } from '../../errors/dosis-requerida.error';
 import { LoteNoValidoError } from '../../errors/lote-no-valido.error';
 import { ProximaDosisInvalidaError } from '../../errors/proxima-dosis-invalida.error';
 import type { DosisEsquema } from '../catalogos/esquema-vacunacion';
+import { PRECIO_MAXIMO } from '../catalogos/precio-base';
 import { aDecimal, esDecimalTexto } from '../shared/decimal-texto';
 import { esFechaYmd } from '../shared/fechas';
 import { PATRON_UUID } from '../shared/sobre-evento';
@@ -18,12 +19,50 @@ import type { LoteDisponible, ProductoDisponible } from './producto-disponible';
 export const ADVERTENCIA_EXISTENCIA_INSUFICIENTE = 'EXISTENCIA_INSUFICIENTE';
 export type AdvertenciaDeInsumo = typeof ADVERTENCIA_EXISTENCIA_INSUFICIENTE;
 
-/** Lo que cabe en `atencion_insumo.cantidad` (numeric(10,2)). */
-const MAXIMO_CANTIDAD_INSUMO = '99999999.99';
-/** Lo que cabe en `atencion_servicio.cantidad` (integer). */
-const MAXIMO_CANTIDAD_SERVICIO = 2_147_483_647;
+/** Lo que cabe en la cantidad de una línea de Facturación (numeric(10,2)). */
+const MAXIMO_CANTIDAD_LINEA = '99999999.99';
+/**
+ * Tope de la cantidad de un servicio: el de `docs/contratos-integracion.md` (99999999.99; como la
+ * cantidad es entera, 99999999). Lo que Facturación (M3) rechazaría en el aviso no se acepta aquí.
+ */
+const MAXIMO_CANTIDAD_SERVICIO = 99_999_999;
 
 export const CATEGORIA_VACUNA = 'VACUNA';
+
+/**
+ * M3 rechaza el aviso completo si una línea supera cualquiera de los tres topes del contrato.
+ * Se comprueban también al finalizar para cubrir los borradores anteriores a esta validación.
+ */
+export function exigirTopesDeLinea(
+  cantidad: string | number,
+  precioBase: string,
+  campo: 'cantidad' | 'servicios' | 'insumos',
+): void {
+  const unidades = aDecimal(String(cantidad));
+  const precio = aDecimal(precioBase);
+  if (unidades.gt(MAXIMO_CANTIDAD_LINEA)) {
+    throw new DatosInvalidosError([
+      { campo, problema: `La cantidad de la línea no puede pasar de ${MAXIMO_CANTIDAD_LINEA}` },
+    ]);
+  }
+  // Con menos de una unidad el total puede caber aunque el precio de Farmacia exceda el tope.
+  if (precio.gt(PRECIO_MAXIMO)) {
+    throw new DatosInvalidosError([
+      {
+        campo: campo === 'cantidad' ? 'precioBase' : campo,
+        problema: `El precio unitario no puede pasar de ${PRECIO_MAXIMO}`,
+      },
+    ]);
+  }
+  if (unidades.times(precio).gt(PRECIO_MAXIMO)) {
+    throw new DatosInvalidosError([
+      {
+        campo,
+        problema: `El total de la línea (cantidad por precio) no puede pasar de ${PRECIO_MAXIMO}`,
+      },
+    ]);
+  }
+}
 
 export interface ComandoAgregarServicio {
   servicioId: unknown;
@@ -69,7 +108,10 @@ export function validarServicioPedido(comando: ComandoAgregarServicio): Servicio
     cantidad < 1 ||
     cantidad > MAXIMO_CANTIDAD_SERVICIO
   ) {
-    problemas.push({ campo: 'cantidad', problema: 'Debe ser un número entero desde 1' });
+    problemas.push({
+      campo: 'cantidad',
+      problema: `Debe ser un número entero de 1 a ${MAXIMO_CANTIDAD_SERVICIO}`,
+    });
   }
   if (problemas.length > 0) throw new DatosInvalidosError(problemas);
   return { servicioId: comando.servicioId as string, cantidad: cantidad as number };
@@ -92,7 +134,7 @@ export function validarInsumoPedido(comando: ComandoAgregarInsumo): InsumoPedido
     !esDecimalTexto(comando.cantidad, {
       maxDecimales: 2,
       permitirCero: false,
-      maximo: MAXIMO_CANTIDAD_INSUMO,
+      maximo: MAXIMO_CANTIDAD_LINEA,
     })
   ) {
     problemas.push({

@@ -461,13 +461,14 @@ describe('agregarServicio (FR-001)', () => {
     expect(a.servicios.agregadas.map((l) => l.id)).toEqual([uno.lineaId, dos.lineaId]);
   });
 
-  it('todo ocurre en UNA transacción y en este orden: atención, servicio, bloqueo del borrador, escritura', async () => {
+  it('todo ocurre en UNA transacción y en este orden: atención, servicio, mascota (para el tope), bloqueo del borrador, escritura', async () => {
     const a = armar();
     await a.servicio.agregarServicio(actor(), ATENCION, comando);
     expect(a.log).toEqual([
       'tx:inicio',
       `atenciones.buscar(${CLINICA},${ATENCION},tx)`,
       `catalogo.buscarNoArchivado(${CLINICA},${SERVICIO_ID},tx)`,
+      'mascotas.buscar(c-1,m-1)',
       `atenciones.bloquearBorrador(${CLINICA},${ATENCION},tx)`,
       'servicios.agregar(tx)',
       'tx:confirmada',
@@ -1282,5 +1283,103 @@ describe('quitarInsumo (FR-001)', () => {
       await errorDe(b.servicio.quitarInsumo(actor({ clinicaId: null }), ATENCION, 'l-9')),
     ).toBeInstanceOf(ProhibidoError);
     expect(b.log).toEqual([]);
+  });
+});
+
+// Tramo de integración: topes de las líneas que consume Facturación (`docs/contratos-integracion.md`,
+// pendiente 16). M3 rechaza el aviso completo si una línea pasa de 9999999999.99 (cantidad por precio):
+// M1 la rechaza al agregarla. El límite exacto es 3 x 3333333333.33 = 9999999999.99.
+describe('topes del total de la línea que consume Facturación (tramo de integración)', () => {
+  const PRECIO_TOPE = '3333333333.33';
+  const PRECIO_PASADO = '3333333333.34';
+
+  describe('servicio', () => {
+    it('en el límite exacto del total (3 x 3333333333.33) se agrega; un centavo más por unidad es DATOS_INVALIDOS en cantidad y no se escribe', async () => {
+      const enElLimite = armar();
+      enElLimite.catalogo.servicios = [servicioDelCatalogo({ precioBase: PRECIO_TOPE })];
+      await enElLimite.servicio.agregarServicio(actor(), ATENCION, {
+        servicioId: SERVICIO_ID,
+        cantidad: 3,
+      });
+      expect(enElLimite.servicios.agregadas).toHaveLength(1);
+
+      const pasado = armar();
+      pasado.catalogo.servicios = [servicioDelCatalogo({ precioBase: PRECIO_PASADO })];
+      const error = await errorDe(
+        pasado.servicio.agregarServicio(actor(), ATENCION, {
+          servicioId: SERVICIO_ID,
+          cantidad: 3,
+        }),
+      );
+      expect(error).toBeInstanceOf(DatosInvalidosError);
+      expect(error.detalles).toEqual([
+        {
+          campo: 'cantidad',
+          problema: 'El total de la línea (cantidad por precio) no puede pasar de 9999999999.99',
+        },
+      ]);
+      expect(pasado.servicios.agregadas).toEqual([]);
+      expect(pasado.log).not.toContain('servicios.agregar(tx)');
+      expect(pasado.log.at(-1)).toBe('tx:revertida');
+    });
+
+    it('usa el precio que se congelaría para el tamaño de la mascota: el de MEDIANO pasa de largo aunque el base quepa', async () => {
+      const a = armar();
+      a.catalogo.servicios = [
+        servicioDelCatalogo({
+          precioBase: '1000.00',
+          preciosPorTamano: { MEDIANO: PRECIO_PASADO },
+        }),
+      ];
+      const error = await errorDe(
+        a.servicio.agregarServicio(actor(), ATENCION, { servicioId: SERVICIO_ID, cantidad: 3 }),
+      );
+      expect(error).toBeInstanceOf(DatosInvalidosError);
+      expect(a.servicios.agregadas).toEqual([]);
+    });
+  });
+
+  describe('insumo', () => {
+    const pedido = (p: ProductoDisponible, cantidad: string) => ({
+      productoId: p.productoId,
+      cantidad,
+    });
+
+    it('en el límite exacto del total (3 x 3333333333.33) se agrega; un centavo más por unidad es DATOS_INVALIDOS en cantidad y no se escribe', async () => {
+      const enElLimite = armar();
+      const bueno = producto({ ...productoJeringa(), precioBase: PRECIO_TOPE });
+      enElLimite.farmacia.productos = [bueno];
+      await enElLimite.servicio.agregarInsumo(actor(), ATENCION, pedido(bueno, '3'));
+      expect(enElLimite.insumos.agregadas).toHaveLength(1);
+
+      const pasado = armar();
+      const malo = producto({ ...productoJeringa(), precioBase: PRECIO_PASADO });
+      pasado.farmacia.productos = [malo];
+      const error = await errorDe(
+        pasado.servicio.agregarInsumo(actor(), ATENCION, pedido(malo, '3')),
+      );
+      expect(error).toBeInstanceOf(DatosInvalidosError);
+      expect(error.detalles).toEqual([
+        {
+          campo: 'cantidad',
+          problema: 'El total de la línea (cantidad por precio) no puede pasar de 9999999999.99',
+        },
+      ]);
+      expect(pasado.insumos.agregadas).toEqual([]);
+      expect(pasado.log).not.toContain('tx:inicio');
+    });
+
+    it('la cantidad también cuenta con decimales: 2.5 x 4000000000.00 pasa del tope y 2.5 x 3999999999.99 no', async () => {
+      const a = armar();
+      const caro = producto({ ...productoJeringa(), precioBase: '4000000000.00' });
+      a.farmacia.productos = [caro];
+      await expect(
+        a.servicio.agregarInsumo(actor(), ATENCION, pedido(caro, '2.5')),
+      ).rejects.toBeInstanceOf(DatosInvalidosError);
+      const justo = producto({ ...productoJeringa(), precioBase: '3999999999.99' });
+      a.farmacia.productos = [justo];
+      await a.servicio.agregarInsumo(actor(), ATENCION, pedido(justo, '2.5'));
+      expect(a.insumos.agregadas).toHaveLength(1);
+    });
   });
 });

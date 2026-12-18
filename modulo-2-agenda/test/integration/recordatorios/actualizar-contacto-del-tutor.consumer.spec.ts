@@ -418,12 +418,58 @@ describirIntegracion('M2-018: PostgreSQL y RabbitMQ reales', () => {
     await entregar(sobre, 3);
     expect(cambio).toHaveBeenCalledTimes(2);
     expect(await registro(sobre.eventoId)).toEqual(procesado);
-
-    await entregar(
-      avisoTutor({ tutor: { ...sobre.datos.tutor, email: 'misma-hora@example.com' } }),
-    );
     expect(await leerCita(cita)).toEqual(citaActualizada);
     expect(await leerAviso(aviso)).toEqual(avisoActualizado);
+  });
+
+  // Tramo de integración: M1 publica `actualizadoEn` con precisión de segundos; dos cambios en el mismo
+  // segundo son dos eventos distintos con la misma hora y el segundo no se pierde.
+  it('T022 Misma hora: un evento distinto con la misma actualizadoEn también se aplica, y su reenvío no cambia nada', async () => {
+    const cita = await crearCita();
+    const aviso = await crearAviso();
+    const retiro = avisoTutor({
+      tutor: {
+        ...ejemplo.datos.tutor,
+        tutorId,
+        email: 'retiro@example.com',
+        aceptaRecordatorios: false,
+      },
+    });
+    const autoriza = avisoTutor({
+      tutor: {
+        ...ejemplo.datos.tutor,
+        tutorId,
+        email: 'autoriza@example.com',
+        aceptaRecordatorios: true,
+      },
+    });
+    expect(autoriza.datos.actualizadoEn).toBe(retiro.datos.actualizadoEn);
+    expect(autoriza.eventoId).not.toBe(retiro.eventoId);
+
+    await entregar(retiro);
+    expect(await leerCita(cita)).toMatchObject({
+      tutorEmail: 'retiro@example.com',
+      aceptaRecordatorios: false,
+    });
+    expect(await leerAviso(aviso)).toMatchObject({
+      tutorEmail: 'retiro@example.com',
+      estado: 'SIN_AUTORIZACION',
+    });
+
+    await entregar(autoriza);
+    const final = {
+      tutorEmail: 'autoriza@example.com',
+      aceptaRecordatorios: true,
+      contactoActualizadoEn: new Date(retiro.datos.actualizadoEn),
+    };
+    expect(await leerCita(cita)).toMatchObject(final);
+    expect(await leerAviso(aviso)).toMatchObject({ ...final, estado: 'PROGRAMADO' });
+
+    // La entrega repetida del primero la descarta el inbox: no deshace el segundo.
+    await publicador.publicar(routingKey, retiro);
+    await esperarEntrega(retiro.eventoId, 2);
+    expect(await leerCita(cita)).toMatchObject(final);
+    expect(await leerAviso(aviso)).toMatchObject({ ...final, estado: 'PROGRAMADO' });
   });
 
   it('espera el bloqueo de la cita futura durante el SELECT y confirma el cambio al liberarlo', async () => {

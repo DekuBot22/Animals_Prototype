@@ -19,6 +19,7 @@ import { MascotaNoEncontradaError } from '../../../domain/errors/mascota-no-enco
 import { ServicioNoEncontradoError } from '../../../domain/errors/servicio-no-encontrado.error';
 import { TutorNoEncontradoError } from '../../../domain/errors/tutor-no-encontrado.error';
 import type { Atencion } from '../../../domain/model/clinica/atencion';
+import { exigirTopesDeLinea } from '../../../domain/model/clinica/insumo-aplicado';
 import type { ContextoFinalizacionAtencion } from '../../../domain/model/clinica/contexto-finalizacion-atencion';
 import type { LineaServicio } from '../../../domain/model/clinica/linea-servicio-insumo';
 import type { UsuarioAutenticado } from '../../../domain/model/shared/claims-token';
@@ -100,6 +101,10 @@ export class FinalizarAtencionService {
       await regla.verificar(antes, tx);
     }
 
+    // Los borradores anteriores al tope pueden contener insumos con un total fuera de rango.
+    for (const linea of insumos) {
+      exigirTopesDeLinea(linea.cantidad, linea.precioBase, 'insumos');
+    }
     // 3. BR-002: el precio se congela ahora, con el vigente del catálogo y el tamaño de la mascota.
     const congeladas = await this.congelarPrecios(
       clinicaId,
@@ -156,6 +161,8 @@ export class FinalizarAtencionService {
         precio = servicio.resolverPrecio(tamano).valor;
         enCatalogo.set(linea.servicioId, precio);
       }
+      // El precio de hoy pudo cambiar desde que se agregó la línea: el tope del contrato se vuelve a comprobar.
+      exigirTopesDeLinea(linea.cantidad, precio, 'servicios');
       precios.set(linea.id, precio);
     }
     await this.lineasDeServicio.congelarPrecios(clinicaId, atencionId, precios, tx);

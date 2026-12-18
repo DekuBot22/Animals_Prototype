@@ -23,7 +23,7 @@ describe('Validación de la atención', () => {
     ['datos.sedeId', null],
     ['datos.tipo', 'OTRA'],
     ['datos.hospitalizacionId', 'x'],
-    ['datos.hospitalizacionId', undefined],
+    // `hospitalizacionId` ausente ya no se rechaza: es opcional en el contrato (test/unit/cargos/leer-atencion.spec.ts).
     ['datos.mascota', null],
     ['datos.tutor', []],
     ['datos.mascota.mascotaId', 'x'],

@@ -36,7 +36,8 @@ Las pruebas de los escenarios y casos límite están en `test/integration/record
 | T010 · Cambio de correo | Publicar un correo con espacios para el tutor de dos citas y conservar una de otro tutor. | Se guarda el correo normalizado en ambas copias y la ajena queda igual. | Pasa |
 | T011 · Cambio de tutor | Cambiar a Luna a un tutor que autoriza los recordatorios. Luna tiene una cita futura y un aviso futuro `SIN_AUTORIZACION`. | Se actualizan las dos copias de Luna, el aviso pasa a `PROGRAMADO` y las copias de la otra mascota siguen iguales. | Pasa |
 | T012 · Evento viejo | Publicar el cambio de las 10:00 y luego el de las 09:00. | Las copias de las 10:00 quedan intactas. Una copia sin fecha acepta el aviso de las 09:00. | Pasa |
-| T013 · Reenvío | Fallar tras las escrituras, volver a entregar, reenviar con el mismo id y publicar con otro id a la misma hora. | El fallo revierte el inbox y las copias. La entrega correcta aplica una vez y el evento de igual hora se omite por copia. | Pasa |
+| T013 · Reenvío | Fallar tras las escrituras, volver a entregar y reenviar con el mismo id. | El fallo revierte el inbox y las copias. La entrega correcta aplica una vez y el reenvío no cambia nada. | Pasa |
+| T022 · Misma hora | Publicar un retiro y una autorización con la misma `actualizadoEn` y distinto `eventoId`, y reenviar el retiro. | Se aplican los dos: la cita y el aviso quedan con la autorización (`PROGRAMADO`) y el reenvío del retiro no la deshace. Solo un evento más viejo se descarta (T012). | Pasa con PostgreSQL y RabbitMQ reales (20 de 20 en el archivo). |
 | T017 · Estados y hora | Publicar el cambio con citas pasadas, en el instante actual, en sala, en atención, atendidas, canceladas o ausentes, y avisos en estado terminal. | Solo cambia la cita futura programada. | Pasa |
 | T018 · Estancia | Cambiar de tutor mientras hay una estancia activa. | La estancia conserva el tutor de ingreso. | Pasa |
 | T019 · Eventos fuera de orden | Publicar `DATOS_DE_CONTACTO` y luego entregar un `VACUNA_APLICADA` generado antes. | Se crea el aviso con el contacto anterior. Un `DATOS_DE_CONTACTO` posterior lo actualiza. | Pasa |
@@ -65,3 +66,8 @@ Las pruebas republicaron las cinco entregas con sus cabeceras para llegar al ago
 ## Tramo de cierre 3
 
 En `topologia-modulo.integracion.spec.ts`, comprobar que `veterinaria.events` dirige `pacientes.tutor.actualizado` a `agenda.tutor-actualizado`. Comprobar también que `agenda.direct` enlaza esa cola, su `.retry.30s` y su `.dlq` por sus nombres exactos. Caso omitido sin `TEST_RABBITMQ_URL`. T011 de la base quedó marcada por el orquestador: pasa con `pruebas-reales.ps1` el 17-dic-2026 (agenda 203 de 203).
+
+<!-- Feature M2-018 -->
+## Tramo de integración (17-dic-2026)
+
+Un evento con la misma hora que el último aplicado ya no se descarta: el contrato descarta solo el más viejo. La prueba T022 lo cubre y T013 ya no afirma lo contrario. Ruptura y SHA-256 en `implementacion.md` y en `_orquestacion/INFORME.md`.

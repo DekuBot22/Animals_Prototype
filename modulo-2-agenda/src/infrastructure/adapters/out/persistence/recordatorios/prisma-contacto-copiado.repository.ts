@@ -10,6 +10,10 @@ import type {
 import type { ContextoTransaccion } from '../../../../../domain/ports/out/transaccion.port';
 import { clienteDe } from '../transaccion-prisma.adapter';
 
+// Solo se descarta un evento MÁS VIEJO que el último aplicado (contrato y FR-005). Con la misma hora,
+// que M1 publica con precisión de segundos, el evento distinto (otro `eventoId`) se aplica: el inbox ya
+// descarta la entrega repetida del mismo evento. Con `<` se perdía, por ejemplo, un retiro de
+// autorización hecho en el mismo segundo que el cambio anterior.
 function filtroDeCopias(datos: ActualizacionContactoTutor): Prisma.Sql {
   const alcance =
     datos.motivo === 'CAMBIO_DE_TUTOR'
@@ -17,7 +21,7 @@ function filtroDeCopias(datos: ActualizacionContactoTutor): Prisma.Sql {
       : Prisma.sql`tutor_id = ${datos.contacto.tutorId}::uuid`;
   return Prisma.sql`
     clinica_id = ${datos.clinicaId}::uuid AND ${alcance}
-    AND (contacto_actualizado_en IS NULL OR contacto_actualizado_en < ${datos.actualizadoEn})
+    AND (contacto_actualizado_en IS NULL OR contacto_actualizado_en <= ${datos.actualizadoEn})
   `;
 }
 

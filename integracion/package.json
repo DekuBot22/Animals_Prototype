@@ -1,0 +1,7 @@
+{
+  "// Feature INTEGRACION": true,
+  "name": "veterinaria-integracion",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node correr.mjs" }
+}

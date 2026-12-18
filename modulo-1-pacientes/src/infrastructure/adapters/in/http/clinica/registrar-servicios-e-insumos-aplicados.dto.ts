@@ -11,7 +11,11 @@ export class AgregarServicioDto {
   @IsDefined()
   servicioId!: unknown;
 
-  @ApiProperty({ example: 1, description: 'Entero desde 1.' })
+  @ApiProperty({
+    example: 1,
+    description:
+      'Entero de 1 a 99999999; con el precio, el total de la línea no pasa de 9999999999.99.',
+  })
   @IsDefined()
   cantidad!: unknown;
 }
@@ -32,7 +36,8 @@ export class AgregarInsumoDto {
 
   @ApiProperty({
     example: '1',
-    description: 'Texto decimal mayor que 0 con hasta 2 decimales (nunca un número JSON).',
+    description:
+      'Texto decimal mayor que 0 con hasta 2 decimales, hasta 99999999.99. El precio unitario de Farmacia y el total de la línea tienen un máximo de 9999999999.99 cada uno.',
   })
   @IsDefined()
   cantidad!: unknown;

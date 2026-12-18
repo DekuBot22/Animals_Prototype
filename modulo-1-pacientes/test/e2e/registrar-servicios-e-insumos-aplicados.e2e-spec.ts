@@ -1470,6 +1470,211 @@ describe('Quién puede y cuándo', () => {
   });
 });
 
+// Tramo de integración: M3 rechaza el aviso completo si una línea pasa de los topes de
+// `docs/contratos-integracion.md` (cantidad 99999999.99; precio y total 9999999999.99). M1 los aplica al
+// agregar la línea (y, en un servicio, otra vez al congelar el precio al finalizar). Límite exacto del
+// total: 3 x 3333333333.33 = 9999999999.99.
+describe('Topes de las líneas que consume Facturación (tramo de integración)', () => {
+  const MENSAJE_TOTAL =
+    'El total de la línea (cantidad por precio) no puede pasar de 9999999999.99';
+
+  it.each([100_000_000, 0])(
+    'indica el rango de la cantidad del servicio para %i',
+    async (cantidad) => {
+      const { atencionId } = await atencionNueva();
+      const { servicioId } = await servicioNuevo({ precioBase: '0' });
+      const res = await agregarServicio(dra(), atencionId, { servicioId, cantidad }).expect(400);
+      expect(res.body).toMatchObject({
+        codigoError: 'DATOS_INVALIDOS',
+        detalles: [{ campo: 'cantidad', problema: 'Debe ser un número entero de 1 a 99999999' }],
+      });
+    },
+  );
+
+  it('Servicio: la cantidad llega hasta 99999999 y 100000000 es DATOS_INVALIDOS en cantidad', async () => {
+    const { atencionId } = await atencionNueva();
+    const gratis = await servicioNuevo({ precioBase: '0' });
+    const res = await agregarServicio(dra(), atencionId, {
+      servicioId: gratis.servicioId,
+      cantidad: 100_000_000,
+    }).expect(400);
+    expect(res.body.codigoError).toBe('DATOS_INVALIDOS');
+    expect(res.body.detalles?.[0]?.campo).toBe('cantidad');
+    await agregarServicio(dra(), atencionId, {
+      servicioId: gratis.servicioId,
+      cantidad: 99_999_999,
+    }).expect(201);
+  });
+
+  it('Servicio: el total (cantidad por precio) de 9999999999.99 exactos pasa y un centavo más por unidad es DATOS_INVALIDOS sin guardar nada', async () => {
+    const { atencionId } = await atencionNueva();
+    const justo = await servicioNuevo({ precioBase: '3333333333.33' });
+    const pasado = await servicioNuevo({ precioBase: '3333333333.34' });
+    const res = await agregarServicio(dra(), atencionId, {
+      servicioId: pasado.servicioId,
+      cantidad: 3,
+    }).expect(400);
+    expect(res.body).toMatchObject({
+      codigoError: 'DATOS_INVALIDOS',
+      detalles: [{ campo: 'cantidad', problema: MENSAJE_TOTAL }],
+    });
+    expect((await ver(dra(), atencionId).expect(200)).body.servicios).toEqual([]);
+    await agregarServicio(dra(), atencionId, {
+      servicioId: justo.servicioId,
+      cantidad: 3,
+    }).expect(201);
+    await agregarServicio(dra(), atencionId, {
+      servicioId: justo.servicioId,
+      cantidad: 4,
+    }).expect(400);
+    expect((await ver(dra(), atencionId).expect(200)).body.servicios).toHaveLength(1);
+  });
+
+  it('Servicio: el tope usa el precio del tamaño de la mascota', async () => {
+    const { atencionId } = await atencionNueva();
+    const porTamano = await servicioNuevo({
+      precioBase: '1000',
+      preciosPorTamano: { MEDIANO: '3333333333.34' },
+    });
+    await agregarServicio(dra(), atencionId, {
+      servicioId: porTamano.servicioId,
+      cantidad: 3,
+    }).expect(400);
+    const pequeno = await mascotaNueva(await tutorNuevo(), { nombre: 'Toby', tamano: 'PEQUENO' });
+    const otra = await atencionNueva({}, pequeno);
+    await agregarServicio(dra(), otra.atencionId, {
+      servicioId: porTamano.servicioId,
+      cantidad: 3,
+    }).expect(201);
+  });
+
+  it('Servicio: si el precio sube después de agregar la línea y el total pasa el tope, finalizar es DATOS_INVALIDOS y la atención sigue en borrador; al quitar la línea se finaliza', async () => {
+    const { atencionId } = await atencionNueva();
+    const caro = await servicioNuevo({ precioBase: '3333333333.33' });
+    const normal = await servicioNuevo();
+    const linea = (
+      await agregarServicio(dra(), atencionId, { servicioId: caro.servicioId, cantidad: 3 }).expect(
+        201,
+      )
+    ).body.lineaId;
+    await agregarServicio(dra(), atencionId, { servicioId: normal.servicioId, cantidad: 1 }).expect(
+      201,
+    );
+    await cambiarPrecio(caro, '3333333333.34');
+
+    const res = await finalizar(dra(), atencionId, 1).expect(400);
+    expect(res.body).toMatchObject({
+      codigoError: 'DATOS_INVALIDOS',
+      detalles: [{ campo: 'servicios', problema: MENSAJE_TOTAL }],
+    });
+    const borrador = (await ver(dra(), atencionId).expect(200)).body;
+    expect(borrador.estado).toBe('BORRADOR');
+    expect(borrador.servicios.map((l: any) => l.precioBase)).toEqual([null, null]);
+    expect(avisos('ATENCION_FINALIZADA')).toEqual([]);
+
+    await quitarServicio(dra(), atencionId, linea).expect(204);
+    await finalizar(dra(), atencionId, 1).expect(200);
+    expect(avisos('ATENCION_FINALIZADA')).toHaveLength(1);
+  });
+
+  it('Insumo: la cantidad llega hasta 99999999.99 y 100000000.00 es DATOS_INVALIDOS', async () => {
+    const { atencionId } = await atencionNueva();
+    m1.farmacia.productos = [meloxicam({ precioBase: '0.00' })];
+    const base = { productoId: PRODUCTO_MELOXICAM, loteId: LOTE_MELOXICAM };
+    const res = await agregarInsumo(dra(), atencionId, {
+      ...base,
+      cantidad: '100000000.00',
+    }).expect(400);
+    expect(res.body.detalles?.[0]?.campo).toBe('cantidad');
+    await agregarInsumo(dra(), atencionId, { ...base, cantidad: '99999999.99' }).expect(201);
+  });
+
+  it('Insumo: el precio unitario tiene su propio tope incluso con media unidad', async () => {
+    const { atencionId } = await atencionNueva();
+    const base = { productoId: PRODUCTO_MELOXICAM, loteId: LOTE_MELOXICAM, cantidad: '0.50' };
+    m1.farmacia.productos = [meloxicam({ precioBase: '10000000000.00' })];
+    const res = await agregarInsumo(dra(), atencionId, base).expect(400);
+    expect(res.body).toMatchObject({
+      codigoError: 'DATOS_INVALIDOS',
+      detalles: [
+        { campo: 'precioBase', problema: 'El precio unitario no puede pasar de 9999999999.99' },
+      ],
+    });
+    expect((await ver(dra(), atencionId).expect(200)).body.insumos).toEqual([]);
+    m1.farmacia.productos = [meloxicam({ precioBase: '9999999999.99' })];
+    await agregarInsumo(dra(), atencionId, base).expect(201);
+  });
+
+  it('Rechaza un centavo sobre el total máximo de un servicio y de un insumo', async () => {
+    const { atencionId } = await atencionNueva();
+    const precioBase = '5000000000.00';
+    const { servicioId } = await servicioNuevo({ precioBase });
+    m1.farmacia.productos = [meloxicam({ precioBase })];
+    const rechazo = {
+      codigoError: 'DATOS_INVALIDOS',
+      detalles: [{ campo: 'cantidad', problema: MENSAJE_TOTAL }],
+    };
+    const servicio = await agregarServicio(dra(), atencionId, { servicioId, cantidad: 2 }).expect(
+      400,
+    );
+    expect(servicio.body).toMatchObject(rechazo);
+    const insumo = await agregarInsumo(dra(), atencionId, {
+      productoId: PRODUCTO_MELOXICAM,
+      loteId: LOTE_MELOXICAM,
+      cantidad: '2.00',
+    }).expect(400);
+    expect(insumo.body).toMatchObject(rechazo);
+    expect((await ver(dra(), atencionId).expect(200)).body).toMatchObject({
+      servicios: [],
+      insumos: [],
+    });
+  });
+
+  it('Un borrador anterior con cantidad o total fuera de tope no publica la atención', async () => {
+    const { atencionId } = await atencionNueva();
+    const { servicioId } = await servicioNuevo({ precioBase: '0.00' });
+    await agregarServicio(dra(), atencionId, { servicioId, cantidad: 1 }).expect(201);
+    m1.farmacia.productos = [meloxicam({ precioBase: '5000000000.00' })];
+    await agregarInsumo(dra(), atencionId, {
+      productoId: PRODUCTO_MELOXICAM,
+      loteId: LOTE_MELOXICAM,
+      cantidad: '1.00',
+    }).expect(201);
+    // Simula líneas que se podían guardar antes de aplicar los topes de Facturación.
+    const { serviciosDeAtencion, insumosDeAtencion } = m1.dobles.atenciones;
+    Object.assign(serviciosDeAtencion[0], { cantidad: 100_000_000 });
+    const servicio = await finalizar(dra(), atencionId, 1).expect(400);
+    expect(servicio.body).toMatchObject({
+      codigoError: 'DATOS_INVALIDOS',
+      detalles: [{ campo: 'servicios' }],
+    });
+    Object.assign(serviciosDeAtencion[0], { cantidad: 1 });
+    Object.assign(insumosDeAtencion[0], { cantidad: '2.00' });
+    const insumo = await finalizar(dra(), atencionId, 1).expect(400);
+    expect(insumo.body).toMatchObject({
+      codigoError: 'DATOS_INVALIDOS',
+      detalles: [{ campo: 'insumos' }],
+    });
+    expect((await ver(dra(), atencionId).expect(200)).body.estado).toBe('BORRADOR');
+    expect(avisos('ATENCION_FINALIZADA')).toHaveLength(0);
+  });
+
+  it('Insumo: el total de 9999999999.99 exactos pasa y un centavo más por unidad es DATOS_INVALIDOS sin guardar nada', async () => {
+    const { atencionId } = await atencionNueva();
+    const base = { productoId: PRODUCTO_MELOXICAM, loteId: LOTE_MELOXICAM, cantidad: '3' };
+    m1.farmacia.productos = [meloxicam({ precioBase: '3333333333.34' })];
+    const res = await agregarInsumo(dra(), atencionId, base).expect(400);
+    expect(res.body).toMatchObject({
+      codigoError: 'DATOS_INVALIDOS',
+      detalles: [{ campo: 'cantidad', problema: MENSAJE_TOTAL }],
+    });
+    expect((await ver(dra(), atencionId).expect(200)).body.insumos).toEqual([]);
+    m1.farmacia.productos = [meloxicam({ precioBase: '3333333333.33' })];
+    await agregarInsumo(dra(), atencionId, base).expect(201);
+    expect((await ver(dra(), atencionId).expect(200)).body.insumos).toHaveLength(1);
+  });
+});
+
 describe('OpenAPI', () => {
   it('Los 4 endpoints están documentados con su rol, la sede activa y sus errores', async () => {
     const doc = (await request(m1.url).get('/docs-json').expect(200)).body;

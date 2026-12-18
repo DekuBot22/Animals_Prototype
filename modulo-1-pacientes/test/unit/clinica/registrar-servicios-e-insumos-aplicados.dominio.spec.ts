@@ -11,6 +11,7 @@ import {
   elegirLote,
   esVacuna,
   exigirSinDatosDeVacuna,
+  exigirTopesDeLinea,
   resolverDosisAplicada,
   validarInsumoPedido,
   validarServicioPedido,
@@ -45,6 +46,22 @@ describe('validarServicioPedido', () => {
       DatosInvalidosError,
     );
   });
+  it('la cantidad llega hasta 99999999 (tope del contrato con Facturación): 100000000 se rechaza', () => {
+    expect(validarServicioPedido({ servicioId: UUID, cantidad: 99_999_999 }).cantidad).toBe(
+      99_999_999,
+    );
+    expect(() => validarServicioPedido({ servicioId: UUID, cantidad: 100_000_000 })).toThrow(
+      DatosInvalidosError,
+    );
+  });
+  it.each([100_000_000, 0])('indica el rango de la cantidad del servicio para %i', (cantidad) => {
+    expect(() => validarServicioPedido({ servicioId: UUID, cantidad })).toThrow(
+      expect.objectContaining({
+        codigo: 'DATOS_INVALIDOS',
+        detalles: [{ campo: 'cantidad', problema: 'Debe ser un número entero de 1 a 99999999' }],
+      }),
+    );
+  });
   it('rechaza un servicioId que no es identificador', () => {
     expect(() => validarServicioPedido({ servicioId: 'x', cantidad: 1 })).toThrow(
       DatosInvalidosError,
@@ -75,6 +92,35 @@ describe('validarInsumoPedido', () => {
       DatosInvalidosError,
     );
     expect(() => validarInsumoPedido({ ...base, dosisCodigo: '  ' })).toThrow(DatosInvalidosError);
+  });
+});
+
+describe('topes del contrato con Facturación (tramo de integración)', () => {
+  it('la cantidad de un insumo llega hasta 99999999.99; 100000000.00 se rechaza', () => {
+    const base = { productoId: UUID, loteId: UUID };
+    expect(validarInsumoPedido({ ...base, cantidad: '99999999.99' }).cantidad).toBe('99999999.99');
+    expect(() => validarInsumoPedido({ ...base, cantidad: '100000000.00' })).toThrow(
+      DatosInvalidosError,
+    );
+  });
+  it('el precio unitario tiene su propio tope incluso con media unidad', () => {
+    expect(() => exigirTopesDeLinea('0.50', '9999999999.99', 'cantidad')).not.toThrow();
+    expect(() => exigirTopesDeLinea('0.50', '10000000000.00', 'cantidad')).toThrow(
+      DatosInvalidosError,
+    );
+  });
+  it('la cantidad de un servicio de un borrador anterior se comprueba aunque sea gratis', () => {
+    expect(() => exigirTopesDeLinea(100_000_000, '0.00', 'servicios')).toThrow(DatosInvalidosError);
+  });
+  it('el total de la línea llega hasta 9999999999.99 exactos; un centavo más se rechaza', () => {
+    expect(() => exigirTopesDeLinea(1, '9999999999.99', 'cantidad')).not.toThrow();
+    expect(() => exigirTopesDeLinea('3', '3333333333.33', 'cantidad')).not.toThrow();
+    expect(() => exigirTopesDeLinea('99999999.99', '100.00', 'cantidad')).not.toThrow();
+    expect(() => exigirTopesDeLinea('3', '3333333333.34', 'cantidad')).toThrow(DatosInvalidosError);
+    expect(() => exigirTopesDeLinea('99999999.99', '100.01', 'cantidad')).toThrow(
+      DatosInvalidosError,
+    );
+    expect(() => exigirTopesDeLinea(2, '5000000000.00', 'servicios')).toThrow(DatosInvalidosError);
   });
 });
 

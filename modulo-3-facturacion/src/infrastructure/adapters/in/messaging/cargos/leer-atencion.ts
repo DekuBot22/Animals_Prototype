@@ -25,8 +25,9 @@ export function leerAtencion(sobre: SobreEvento): AtencionParaCobro {
   if (/^[+-]/.test(sobre.zonaHoraria)) invalido('zonaHoraria');
   const datos = objeto(sobre.datos, 'datos');
   const tipo = opcion(datos.tipo, TIPOS, 'tipo');
+  // El contrato lo declara opcional («No»): sin la clave, o nulo, es una atención sin hospitalización.
   const hospitalizacionId =
-    datos.hospitalizacionId === null ? null : uuid(datos.hospitalizacionId, 'hospitalizacionId');
+    datos.hospitalizacionId == null ? null : uuid(datos.hospitalizacionId, 'hospitalizacionId');
   if ((tipo === 'EVOLUCION') !== (hospitalizacionId !== null)) invalido('hospitalizacionId');
   const iniciadaEn = parsearFechaHoraConOffset(datos.iniciadaEn);
   if (!iniciadaEn) invalido('iniciadaEn');
